@@ -1,0 +1,582 @@
+import { useEffect, useMemo, useState, type KeyboardEvent } from "react";
+import { BATTLES, terrainFor } from "./game/battles";
+import {
+  createInitialState,
+  dispatchScout,
+  getBattleReplay,
+  getPlayerView,
+  issueOrder,
+  isValidDestination,
+  tick,
+} from "./game/engine";
+import {
+  MAP_HEIGHT,
+  MAP_WIDTH,
+  type BattleId,
+  type EncounterPolicy,
+  type GameState,
+  type OrderKind,
+  type Position,
+  type Terrain,
+} from "./game/model";
+
+const CELL = 38;
+
+const terrainLabels: Record<Terrain, string> = {
+  plain: "平地",
+  forest: "森林",
+  hill: "丘陵",
+  water: "河川",
+  road: "街道",
+  impassable: "通行不可",
+};
+
+const terrainColors: Record<Terrain, string> = {
+  plain: "#c6b985",
+  forest: "#557552",
+  hill: "#8c8060",
+  water: "#668e9a",
+  road: "#b69e68",
+  impassable: "#374239",
+};
+
+const orderLabels: Record<OrderKind, string> = {
+  move: "移動せよ",
+  attack: "攻撃せよ",
+  defend: "防御せよ",
+  retreat: "撤退せよ",
+  wait: "待機せよ",
+};
+
+const encounterLabels: Record<EncounterPolicy, string> = {
+  attack: "敵を見たら撃破した上で作戦遂行せよ",
+  stop: "敵を見たらこちらから仕掛けるな",
+  avoid: "敵を見たら迂回して敵本陣を狙え",
+  retreat: "敵を見たら自陣に撤退せよ",
+};
+
+type WizardStep = "type" | "unit" | "order" | "policy" | "scout-target" | "order-target";
+type InfoPanel = "units" | "reports" | "log" | "replay" | "battle";
+
+function formatTime(seconds: number): string {
+  const hours = 6 + Math.floor(seconds / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  const remainingSeconds = seconds % 60;
+  return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}:${String(remainingSeconds).padStart(2, "0")}`;
+}
+
+function App() {
+  const [game, setGame] = useState<GameState>(() => createInitialState());
+  const [paused, setPaused] = useState(true);
+  const [speed, setSpeed] = useState(1);
+  const [selectedUnitId, setSelectedUnitId] = useState<string | null>(null);
+  const [orderKind, setOrderKind] = useState<OrderKind>("move");
+  const [encounterPolicy, setEncounterPolicy] = useState<EncounterPolicy>("stop");
+  const [wizard, setWizard] = useState<WizardStep | null>(null);
+  const [infoPanel, setInfoPanel] = useState<InfoPanel | null>(null);
+  const [error, setError] = useState("");
+  const [replayIndex, setReplayIndex] = useState<number | null>(null);
+
+  const view = useMemo(() => getPlayerView(game), [game]);
+  const replay = useMemo(() => getBattleReplay(game), [game]);
+  const frameIndex = replay ? replayIndex ?? replay.frames.length - 1 : 0;
+  const frame = replay?.frames[frameIndex];
+  const battle = BATTLES[game.battleId];
+  const bases = battle.bases;
+  const selectedUnit = view.units.find((unit) => unit.id === selectedUnitId);
+  const mapSelection = wizard === "unit" || wizard === "scout-target" || wizard === "order-target";
+
+  useEffect(() => {
+    if (paused || game.status !== "playing") return undefined;
+    const timer = window.setInterval(() => {
+      setGame((current) => tick(current));
+    }, 1000 / speed);
+    return () => window.clearInterval(timer);
+  }, [paused, speed, game.status]);
+
+  useEffect(() => {
+    if (wizard === "type" || wizard === "order" || wizard === "policy" || infoPanel) {
+      document.querySelector<HTMLButtonElement>(".modal button")?.focus();
+    } else if (wizard === "unit") {
+      document.querySelector<SVGElement>('.friendly-unit[role="button"]')?.focus();
+    } else if (wizard === "scout-target" || wizard === "order-target") {
+      document.querySelector<SVGElement>('.map-tile[role="button"]')?.focus();
+    }
+  }, [wizard, infoPanel]);
+
+  function handleModalKeyDown(event: KeyboardEvent<HTMLDivElement>, close: () => void) {
+    if (event.key === "Escape") {
+      close();
+      return;
+    }
+    if (event.key !== "Tab") return;
+    const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>("button:not(:disabled)"));
+    const first = buttons[0];
+    const last = buttons[buttons.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last?.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first?.focus();
+    }
+  }
+
+  function handleTileClick(position: Position) {
+    setError("");
+    if (view.status !== "playing" || (wizard !== "scout-target" && wizard !== "order-target")) return;
+    if (!isValidDestination(position, game.battleId)) {
+      setError(terrainFor(position, game.battleId) === "water"
+        ? "河川は通行できません。橋を経由してください。"
+        : "この地点は通行できません。通路を選択してください。");
+      return;
+    }
+
+    try {
+      if (wizard === "scout-target") {
+        setGame(dispatchScout(game, position));
+      } else {
+        if (!selectedUnitId || !selectedUnit || selectedUnit.troops <= 0) {
+          setError("対象部隊が存在しないか、潰走しました。軍令をやり直してください。");
+          return;
+        }
+        const target = [...view.visibleEnemies, ...view.knownEnemies].find(
+          (enemy) => enemy.x === position.x && enemy.y === position.y,
+        );
+        setGame(issueOrder(game, selectedUnitId, orderKind, position,
+          orderKind === "attack" ? target?.unitId : undefined, encounterPolicy));
+      }
+      setWizard(null);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "命令に失敗しました。");
+    }
+  }
+
+  function choosePolicy(policy: EncounterPolicy) {
+    setEncounterPolicy(policy);
+    setError("");
+    if (orderKind !== "wait" && orderKind !== "defend") {
+      setWizard("order-target");
+      return;
+    }
+    if (!selectedUnit || selectedUnit.troops <= 0) {
+      setError("対象部隊が存在しないか、潰走しました。軍令をやり直してください。");
+      return;
+    }
+    try {
+      setGame(issueOrder(game, selectedUnit.id, orderKind, selectedUnit, undefined, policy));
+      setWizard(null);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "命令に失敗しました。");
+    }
+  }
+
+  function selectUnit(unitId: string) {
+    const unit = view.units.find((item) => item.id === unitId);
+    if (wizard !== "unit" || !unit || unit.troops <= 0) return;
+    setSelectedUnitId(unitId);
+    setError("");
+    setWizard("order");
+  }
+
+  function resetGame(battleId: BattleId) {
+    setGame(createInitialState(undefined, battleId));
+    setPaused(true);
+    setSpeed(1);
+    setSelectedUnitId(null);
+    setOrderKind("move");
+    setEncounterPolicy("stop");
+    setWizard(null);
+    setInfoPanel(null);
+    setError("");
+    setReplayIndex(null);
+  }
+
+  return (
+    <main className="game-shell">
+      <header className="topbar">
+        <div>
+          <p className="eyebrow">見えざる戦場の軍師</p>
+          <h1>風聞 <span>FUUBUN</span></h1>
+        </div>
+        <div className="clock-block">
+          <span className="clock-label">戦場時刻</span>
+          <strong>{formatTime(view.time)}</strong>
+          <span className={`status-pill status-${view.status}`}>
+            {view.status === "playing"
+              ? paused
+                ? "停止中"
+                : "進行中"
+              : view.status === "player-won"
+                ? "勝利"
+                : "敗北"}
+          </span>
+        </div>
+      </header>
+
+      <section className="controls" aria-label="時間操作">
+        <button
+          className="primary-button"
+          onClick={() => setPaused((value) => !value)}
+          disabled={view.status !== "playing"}
+        >
+          {paused ? "▶ 再開" : "Ⅱ 停止"}
+        </button>
+        <span className="control-label">進行速度</span>
+        {[1, 2, 4].map((value) => (
+          <button
+            key={value}
+            className={`speed-button ${speed === value ? "active" : ""}`}
+            onClick={() => setSpeed(value)}
+            aria-pressed={speed === value}
+          >
+            {value}x
+          </button>
+        ))}
+        <button className="primary-button command-button" disabled={view.status !== "playing"}
+          onClick={() => { setError(""); setSelectedUnitId(null); setWizard("type"); }}>
+          ＋ 新規軍令
+        </button>
+        <button className="reset-button" onClick={() => setInfoPanel("units")}>部隊</button>
+        <button className="reset-button" onClick={() => setInfoPanel("reports")}>斥候報告 ({view.reports.length})</button>
+        <button className="reset-button" onClick={() => setInfoPanel("log")}>戦況記録</button>
+        <button className="reset-button" onClick={() => setInfoPanel("battle")}>新しい軍議</button>
+      </section>
+
+      <div className="status-area">
+        {replay && frame ? (
+          <section className="replay-panel" aria-labelledby="replay-heading">
+            <div className="replay-heading">
+              <h2 id="replay-heading">{view.status === "player-won" ? "勝利" : "敗北"} — 戦場の種明かし</h2>
+              <strong>振り返り時刻 {formatTime(frame.time)}</strong>
+              <button onClick={() => setInfoPanel("replay")}>種明かしの詳細</button>
+            </div>
+            <div className="replay-controls">
+              <button
+                onClick={() => setReplayIndex(Math.max(0, frameIndex - 1))}
+                disabled={frameIndex === 0}
+              >前へ</button>
+              <label htmlFor="replay-time">時刻を選択</label>
+              <input
+                id="replay-time"
+                type="range"
+                min={0}
+                max={replay.frames.length - 1}
+                value={frameIndex}
+                onChange={(event) => setReplayIndex(Number(event.target.value))}
+                aria-valuetext={formatTime(frame.time)}
+              />
+              <button
+                onClick={() => setReplayIndex(Math.min(replay.frames.length - 1, frameIndex + 1))}
+                disabled={frameIndex === replay.frames.length - 1}
+              >次へ</button>
+            </div>
+          </section>
+        ) : (
+          <>
+            <div className="latest-event" aria-live="polite">
+              {view.events.at(-1) && <><time>{formatTime(view.events.at(-1)!.time)}</time> {view.events.at(-1)!.text}</>}
+            </div>
+            {mapSelection && (
+              <div className="map-prompt scout-prompt" role="status">
+                <strong>{wizard === "unit" ? "命令する武将の部隊を選択" : wizard === "scout-target" ? "斥候の行き先を選択" : `${selectedUnit?.name}の行き先を選択`}</strong>
+                <span>{wizard === "unit" ? "味方の青い部隊を選んでください。" : "マップの地点を選ぶと発令します。"}</span>
+                <button onClick={() => { setWizard(wizard === "unit" || wizard === "scout-target" ? "type" : "policy"); setError(""); }}>戻る</button>
+                <button onClick={() => { setWizard(null); setError(""); }}>取消</button>
+              </div>
+            )}
+            {error && mapSelection && <p className="error-message" role="alert">{error}</p>}
+          </>
+        )}
+      </div>
+
+      <div className="main-layout">
+        <section className="map-panel">
+          <div className="panel-heading">
+            <div>
+              <p className="eyebrow">BATTLEFIELD</p>
+              <h2>{battle.name} · {frame ? "実際の戦場図" : "戦場図"}{battle.id === "crossroads-seven" && <small className="terrain-hint">（暗色は通行不可）</small>}</h2>
+            </div>
+            <div className="legend">
+              <span><i className="legend-dot friendly" />味方</span>
+              <span><i className="legend-dot hostile" />{frame ? "敵" : "視認中の敵"}</span>
+              {!frame && <span><i className="legend-dot reported" />報告された敵（過去）</span>}
+              {!frame && <span><i className="legend-dot scout" />斥候</span>}
+              {!frame && <span><i className="legend-dot courier" />伝令</span>}
+            </div>
+          </div>
+
+          <div className="map-scroll">
+            <svg
+              className="battlefield"
+              viewBox={`0 0 ${MAP_WIDTH * CELL} ${MAP_HEIGHT * CELL}`}
+              role="img"
+              aria-label={frame ? `実際の戦場マップ ${formatTime(frame.time)}` : "情報制限付き戦場マップ"}
+            >
+              {Array.from({ length: MAP_HEIGHT }, (_, y) =>
+                Array.from({ length: MAP_WIDTH }, (_, x) => {
+                  const position = { x, y };
+                  const terrain = terrainFor(position, game.battleId);
+                  return (
+                    <g
+                      key={`${x}-${y}`}
+                      onClick={() => handleTileClick(position)}
+                      className="map-tile"
+                      role={wizard === "scout-target" || wizard === "order-target" ? "button" : undefined}
+                      tabIndex={wizard === "scout-target" || wizard === "order-target" ? 0 : undefined}
+                      onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); handleTileClick(position); } }}
+                      aria-label={`${x + 1},${y + 1} ${terrainLabels[terrain]}`}
+                    >
+                      <rect
+                        x={x * CELL}
+                        y={y * CELL}
+                        width={CELL}
+                        height={CELL}
+                        fill={terrainColors[terrain]}
+                        stroke="#17251e"
+                        strokeOpacity="0.28"
+                      />
+                      {terrain === "forest" && (
+                        <text
+                          x={x * CELL + CELL / 2}
+                          y={y * CELL + CELL / 2 + 5}
+                          textAnchor="middle"
+                          className="terrain-mark"
+                        >
+                          ♠
+                        </text>
+                      )}
+                      {terrain === "water" && (
+                        <text
+                          x={x * CELL + CELL / 2}
+                          y={y * CELL + CELL / 2 + 4}
+                          textAnchor="middle"
+                          className="terrain-mark water-mark"
+                        >
+                          ≋
+                        </text>
+                      )}
+                    </g>
+                  );
+                }),
+              )}
+              <g className="base-marker">
+                <rect
+                  x={bases.player.x * CELL + 4}
+                  y={bases.player.y * CELL + 4}
+                  width={CELL - 8}
+                  height={CELL - 8}
+                  rx="5"
+                  className="friendly-base"
+                />
+                <text
+                  x={bases.player.x * CELL + CELL / 2}
+                  y={bases.player.y * CELL + CELL / 2 + 5}
+                  textAnchor="middle"
+                >
+                  本
+                </text>
+                <rect
+                  x={bases.enemy.x * CELL + 4}
+                  y={bases.enemy.y * CELL + 4}
+                  width={CELL - 8}
+                  height={CELL - 8}
+                  rx="5"
+                  className="enemy-base"
+                />
+                <text
+                  x={bases.enemy.x * CELL + CELL / 2}
+                  y={bases.enemy.y * CELL + CELL / 2 + 5}
+                  textAnchor="middle"
+                >
+                  敵
+                </text>
+              </g>
+
+              {!frame && view.knownEnemies
+                .filter((enemy) => !view.visibleEnemies.some((visible) => visible.unitId === enemy.unitId))
+                .map((enemy) => {
+                const age = view.time - enemy.observedAt;
+                return (
+                  <g
+                    key={`known-${enemy.unitId}`}
+                    className="unit-marker known-enemy"
+                    opacity={Math.max(0.35, 1 - age / 500)}
+                    transform={`translate(${enemy.x * CELL + CELL / 2}, ${enemy.y * CELL + CELL / 2})`}
+                    pointerEvents="none"
+                  >
+                    <circle r="13" />
+                    <text y="4" textAnchor="middle">敵</text>
+                    <text y="25" textAnchor="middle" className="unit-count">
+                      約{enemy.estimatedTroops}
+                    </text>
+                  </g>
+                );
+              })}
+
+              {!frame && view.visibleEnemies.map((enemy) => (
+                <g
+                  key={`visible-${enemy.unitId}`}
+                  className="unit-marker known-enemy visible-enemy"
+                  transform={`translate(${enemy.x * CELL + CELL / 2}, ${enemy.y * CELL + CELL / 2})`}
+                  pointerEvents="none"
+                  aria-label={`視認中の敵 (${enemy.x + 1}, ${enemy.y + 1})`}
+                >
+                  <circle r="13" />
+                  <text y="4" textAnchor="middle">敵</text>
+                </g>
+              ))}
+
+              {frame && frame.units.filter((unit) => unit.troops > 0).map((unit) => (
+                <g
+                  key={unit.id}
+                  className={`unit-marker ${unit.faction === "player" ? "friendly-unit" : "known-enemy actual-enemy"}`}
+                  transform={`translate(${unit.x * CELL + CELL / 2}, ${unit.y * CELL + CELL / 2})`}
+                  pointerEvents="none"
+                >
+                  <title>{unit.name} · {unit.troops}兵</title>
+                  <circle r="13" />
+                  <text y="4" textAnchor="middle">{unit.faction === "player" ? unit.name.slice(0, 1) : "敵"}</text>
+                  <text y="25" textAnchor="middle" className="unit-count">{unit.troops}</text>
+                </g>
+              ))}
+
+              {!frame && view.units.map((unit) => (
+                <g
+                  key={unit.id}
+                  className={`unit-marker friendly-unit ${selectedUnitId === unit.id ? "selected" : ""}`}
+                  transform={`translate(${unit.x * CELL + CELL / 2}, ${unit.y * CELL + CELL / 2})`}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    if (wizard === "unit") selectUnit(unit.id);
+                    else handleTileClick({ x: unit.x, y: unit.y });
+                  }}
+                  role={wizard === "unit" && unit.troops > 0 ? "button" : undefined}
+                  tabIndex={wizard === "unit" && unit.troops > 0 ? 0 : undefined}
+                  onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); selectUnit(unit.id); } }}
+                  aria-label={`${unit.name}・${view.officers.find((officer) => officer.id === unit.officerId)?.name ?? ""}を選択`}
+                >
+                  <circle r="13" />
+                  <text y="4" textAnchor="middle">{unit.name.slice(0, 1)}</text>
+                  <text y="25" textAnchor="middle" className="unit-count">
+                    {unit.troops}
+                  </text>
+                </g>
+              ))}
+
+              {!frame && view.scouts
+                .filter((scout) => !scout.completed)
+                .map((scout) => (
+                  <g
+                    key={scout.id}
+                    className="scout-marker"
+                    transform={`translate(${scout.x * CELL + CELL / 2}, ${scout.y * CELL + CELL / 2})`}
+                    pointerEvents="none"
+                  >
+                    <circle r="9" />
+                    <text y="4" textAnchor="middle">斥</text>
+                  </g>
+                ))}
+
+              {!frame && view.messengers.map((messenger) => (
+                  <g
+                    key={messenger.id}
+                    className="messenger-marker"
+                    transform={`translate(${messenger.x * CELL + CELL / 2}, ${messenger.y * CELL + CELL / 2})`}
+                    pointerEvents="none"
+                  >
+                    <circle r="7" />
+                    <text y="4" textAnchor="middle">伝</text>
+                  </g>
+                ))}
+            </svg>
+          </div>
+          <div className="map-footer">
+            <span>{battle.id === "crossroads-seven" ? "暗い地形は通行できません。　" : ""}{frame ? "両軍の実際の位置と兵力を表示しています。" : "実線は軍団が視認中の敵、破線は過去の斥候報告です。"}</span>
+            <span>本＝味方本陣　敵＝敵本陣</span>
+          </div>
+        </section>
+
+      </div>
+      {(wizard === "type" || wizard === "order" || wizard === "policy") && view.status === "playing" && (
+        <div className="modal-backdrop" onKeyDown={(event) => handleModalKeyDown(event, () => setWizard(null))}>
+          <section className="modal" role="dialog" aria-modal="true" aria-labelledby="wizard-title">
+            <div className="modal-heading">
+              <h2 id="wizard-title">{wizard === "type" ? "新規軍令" : wizard === "order" ? "命令を選択" : "敵を発見したら"}</h2>
+              <button onClick={() => setWizard(null)} aria-label="軍令を閉じる">×</button>
+            </div>
+            {wizard !== "type" && <p>{selectedUnit?.name} · {view.officers.find((officer) => officer.id === selectedUnit?.officerId)?.name}</p>}
+            <div className="wizard-options">
+              {wizard === "type" && <>
+                <button onClick={() => setWizard("scout-target")}>斥候を派遣</button>
+                <button onClick={() => setWizard("unit")}>武将に命令</button>
+              </>}
+              {wizard === "order" && (Object.entries(orderLabels) as [OrderKind, string][]).map(([kind, label]) => (
+                <button key={kind} onClick={() => { setOrderKind(kind); setWizard("policy"); }}>{label}</button>
+              ))}
+              {wizard === "policy" && (Object.entries(encounterLabels) as [EncounterPolicy, string][]).map(([policy, label]) => (
+                <button key={policy} onClick={() => choosePolicy(policy)}>{label}</button>
+              ))}
+            </div>
+            {wizard === "policy" && <p className="instruction">「仕掛けるな」は停止し、攻撃を受ければ反撃します。迂回できない場合は待機します。</p>}
+            {error && <p className="error-message" role="alert">{error}</p>}
+            {wizard !== "type" && <button className="modal-back" onClick={() => { setError(""); setWizard(wizard === "policy" ? "order" : "unit"); }}>戻る</button>}
+          </section>
+        </div>
+      )}
+      {infoPanel && (
+        <div className="modal-backdrop" onKeyDown={(event) => handleModalKeyDown(event, () => setInfoPanel(null))}>
+          <section className="modal info-modal" role="dialog" aria-modal="true" aria-labelledby="info-title">
+            <div className="modal-heading">
+              <h2 id="info-title">{{ units: "味方部隊", reports: "斥候報告", log: "戦況記録", replay: "種明かしの詳細", battle: "新しい軍議" }[infoPanel]}</h2>
+              <button onClick={() => setInfoPanel(null)} aria-label="閉じる">×</button>
+            </div>
+            {infoPanel === "battle" && <>
+              <p>戦場を選ぶと、現在の戦いを終了して最初から始めます。</p>
+              <div className="wizard-options">
+                {Object.values(BATTLES).map((option) => (
+                  <button key={option.id} onClick={() => resetGame(option.id)}>
+                    <strong>{option.name}を開始</strong><br />{option.description}
+                  </button>
+                ))}
+              </div>
+            </>}
+            {infoPanel === "units" && <ul className="report-list">
+              {view.units.map((unit) => <li key={unit.id}>
+                <div className="report-title"><strong>{unit.name} · {view.officers.find((officer) => officer.id === unit.officerId)?.name}</strong></div>
+                <p>{unit.troops}兵 · 士気 {unit.morale} · 疲労 {unit.fatigue}</p>
+                <p>現在の命令：{unit.order ? `${orderLabels[unit.order.kind]}${unit.order.encounterPolicy ? `（${encounterLabels[unit.order.encounterPolicy]}）` : ""}` : "なし"}</p>
+              </li>)}
+            </ul>}
+            {infoPanel === "reports" && (view.reports.length === 0 ? <p>報告はまだありません。斥候を派遣してください。</p> :
+              <ul className="report-list">{[...view.reports].reverse().map((report) => <li key={report.id}>
+                <div className="report-title"><strong>{report.name}</strong><span>信頼度 {report.confidence}%</span></div>
+                <p>兵力推定 {report.estimatedTroops}（幅 {report.estimatedRange[0]}〜{report.estimatedRange[1]}）</p>
+                <small>発見 {formatTime(report.observedAt)} · 到着 {formatTime(report.arrivedAt ?? 0)} · {Math.max(0, view.time - report.observedAt)}秒前の情報</small>
+              </li>)}</ul>)}
+            {infoPanel === "log" && <ul className="event-list">{[...view.events].reverse().map((event) =>
+              <li key={event.id}><time>{formatTime(event.time)}</time><span>{event.text}</span></li>)}</ul>}
+            {infoPanel === "replay" && replay && frame && <>
+              <p>{replay.outcome}</p>
+              <h3>この時刻の部隊</h3>
+              <ul className="replay-units">{frame.units.map((unit) => <li key={unit.id}>
+                <span>{unit.faction === "player" ? "味方" : "敵"} · {unit.name}</span>
+                <span>{unit.troops > 0 ? `${unit.troops}兵 · (${unit.x + 1}, ${unit.y + 1})` : "潰走"}</span>
+              </li>)}</ul>
+              <h3>実際の出来事（選択するとその時刻へ移動）</h3>
+              <ol className="replay-events">{replay.events.map((event) => <li key={event.id}>
+                <button onClick={() => {
+                  const index = replay.frames.findIndex((item) => item.time >= event.time);
+                  setReplayIndex(index === -1 ? replay.frames.length - 1 : index);
+                  setInfoPanel(null);
+                }}><time>{formatTime(event.time)}</time><span>{event.text}</span></button>
+              </li>)}</ol>
+            </>}
+          </section>
+        </div>
+      )}
+    </main>
+  );
+}
+
+export default App;

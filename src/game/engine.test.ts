@@ -1,0 +1,728 @@
+import { describe, expect, it } from "vitest";
+import { BATTLES, terrainFor } from "./battles";
+import {
+  createInitialState,
+  dispatchScout,
+  getBattleReplay,
+  getPlayerView,
+  issueOrder,
+  isValidDestination,
+  tick,
+} from "./engine";
+import type { BattleId, GameState } from "./model";
+
+function advance(state: GameState, seconds: number): GameState {
+  let current = state;
+  for (let index = 0; index < seconds; index += 1) {
+    current = tick(current);
+  }
+  return current;
+}
+
+describe("simulation", () => {
+  it.each([
+    ["river-three", 3],
+    ["bridges-five", 5],
+    ["crossroads-seven", 7],
+  ] as const)("initializes %s with %i units per side on passable distinct tiles", (battleId, count) => {
+    const state = createInitialState(42, battleId);
+    for (const faction of ["player", "enemy"] as const) {
+      const units = state.units.filter((unit) => unit.faction === faction);
+      expect(units).toHaveLength(count);
+      expect(isValidDestination(BATTLES[battleId].bases[faction], battleId)).toBe(true);
+      expect(units.every((unit) =>
+        isValidDestination(unit, battleId) && state.officers.some((officer) => officer.id === unit.officerId),
+      )).toBe(true);
+    }
+    expect(new Set(state.units.map((unit) => `${unit.x},${unit.y}`)).size).toBe(count * 2);
+    expect(getPlayerView(state).units).toHaveLength(count);
+    expect(getPlayerView(state).knownEnemies).toHaveLength(0);
+    expect(advance(state, 40)).toEqual(advance(createInitialState(42, battleId), 40));
+  });
+
+  it("uses each battlefield's own terrain, bases and command destinations", () => {
+    expect(terrainFor({ x: 10, y: 3 }, "bridges-five")).toBe("road");
+    expect(terrainFor({ x: 10, y: 6 }, "bridges-five")).toBe("water");
+    expect(terrainFor({ x: 9, y: 5 }, "crossroads-seven")).toBe("road");
+    expect(terrainFor({ x: 4, y: 4 }, "crossroads-seven")).toBe("impassable");
+
+    const state = createInitialState(42, "crossroads-seven");
+    expect(() => dispatchScout(state, { x: 4, y: 4 })).toThrow();
+    expect(() => issueOrder(state, "p1", "move", { x: 4, y: 4 })).toThrow();
+    const scout = dispatchScout(state, { x: 9, y: 5 });
+    expect(scout.scouts[0]).toMatchObject({ x: 1, y: 10, target: { x: 9, y: 5 } });
+    const ordered = issueOrder(state, "p1", "wait", { x: 5, y: 10 });
+    expect(ordered.messengers[0]).toMatchObject({ x: 1, y: 10 });
+    expect(advance(ordered, 12).units.find((unit) => unit.id === "p1")?.order?.kind).toBe("wait");
+    const enemyCommand = advance(state, 20).messengers.find((messenger) => messenger.faction === "enemy");
+    expect(enemyCommand).toMatchObject({ x: 18, y: 1, order: { target: { x: 1, y: 10 } } });
+  });
+
+  it("makes every outer and central crossroads corridor two tiles wide", () => {
+    const rows = [
+      "....................",
+      "....................",
+      "..#######..#######..",
+      "..#######..#######..",
+      "..#######..#######..",
+      "....................",
+      "....................",
+      "..#######..#######..",
+      "..#######..#######..",
+      "..#######..#######..",
+      "....................",
+      "....................",
+    ];
+    for (let y = 0; y < rows.length; y += 1) {
+      for (let x = 0; x < rows[y].length; x += 1) {
+        expect(terrainFor({ x, y }, "crossroads-seven"))
+          .toBe(rows[y][x] === "." ? "road" : "impassable");
+      }
+    }
+  });
+
+  it("uses the second lane to pass a stationary friendly unit", () => {
+    const state = createInitialState(42, "crossroads-seven");
+    for (const unit of state.units) if (!["p1", "p2"].includes(unit.id)) unit.troops = 0;
+    const blocker = state.units.find((unit) => unit.id === "p1")!;
+    const moving = state.units.find((unit) => unit.id === "p2")!;
+    Object.assign(blocker, { x: 4, y: 10, order: { id: "hold", kind: "wait", target: { x: 4, y: 10 }, issuedAt: 0 } });
+    Object.assign(moving, { x: 3, y: 10, order: { id: "move", kind: "move", target: { x: 5, y: 10 }, issuedAt: 0 } });
+    const result = advance(state, 15);
+    expect(result.units.find((unit) => unit.id === "p2")).toMatchObject({ x: 5, y: 10 });
+    expect(result.replay.frames.some((frame) =>
+      frame.units.find((unit) => unit.id === "p2")?.y === 11,
+    )).toBe(true);
+  });
+
+  it("returns scouting reports to the selected battlefield's base", () => {
+    let state = createInitialState(42, "crossroads-seven");
+    for (const unit of state.units) if (unit.faction === "enemy" && unit.id !== "e1") unit.troops = 0;
+    const enemy = state.units.find((unit) => unit.id === "e1")!;
+    Object.assign(enemy, { x: 9, y: 5, order: {
+      id: "hold", kind: "wait", target: { x: 9, y: 5 }, issuedAt: 0,
+    } });
+    state = dispatchScout(state, { x: 9, y: 1 });
+    const result = advance(state, 80);
+    expect(result.reports.some((report) => report.unitId === "e1")).toBe(true);
+    expect(result.scouts[0]).toMatchObject({ x: 1, y: 10, completed: true });
+  });
+
+  it("does not report routed enemies as active forces", () => {
+    let state = createInitialState(42, "crossroads-seven");
+    for (const unit of state.units) if (unit.faction === "enemy") unit.troops = 0;
+    state = dispatchScout(state, { x: 14, y: 1 });
+    const result = advance(state, 60);
+    expect(result.reports).toHaveLength(0);
+    expect(result.messengers.filter((messenger) => messenger.purpose === "report")).toHaveLength(0);
+    expect(result.scouts[0].reportedUnitIds).toHaveLength(0);
+  });
+
+  it("does not deliver an order to a unit that has routed", () => {
+    const state = issueOrder(createInitialState(42, "crossroads-seven"), "p1", "wait", { x: 5, y: 10 });
+    state.units.find((unit) => unit.id === "p1")!.troops = 0;
+    const result = advance(state, 12);
+    expect(result.units.find((unit) => unit.id === "p1")?.order).toBeNull();
+    expect(result.messengers[0].status).toBe("captured");
+    expect(getPlayerView(result).events.some((event) => event.text.includes("目的地に到着できませんでした"))).toBe(true);
+  });
+
+  it("uses the central crossroads on a clear route between opposite bases", () => {
+    const state = createInitialState(42, "crossroads-seven");
+    for (const unit of state.units) if (unit.id !== "p1") unit.troops = 0;
+    state.units.find((unit) => unit.id === "p1")!.order = {
+      id: "advance", kind: "move", target: { ...BATTLES["crossroads-seven"].bases.enemy },
+      encounterPolicy: "attack", issuedAt: 0,
+    };
+    const result = advance(state, 70);
+    const path = result.replay.frames.map((frame) => frame.units.find((unit) => unit.id === "p1")!);
+    expect(path.some((unit) => unit.x === 9 && unit.y === 5)).toBe(true);
+    expect(path.every((unit) => isValidDestination(unit, state.battleId))).toBe(true);
+    expect(result.status).toBe("player-won");
+  });
+
+  it("advances behind allies when every complete route is temporarily blocked", () => {
+    const state = createInitialState(42, "crossroads-seven");
+    for (const unit of state.units) if (!["p1", "p2", "p3", "p4", "p5"].includes(unit.id)) unit.troops = 0;
+    const leader = state.units.find((unit) => unit.id === "p1")!;
+    const follower = state.units.find((unit) => unit.id === "p2")!;
+    const blocker = state.units.find((unit) => unit.id === "p3")!;
+    const lowerBlocker = state.units.find((unit) => unit.id === "p4")!;
+    const outerBlocker = state.units.find((unit) => unit.id === "p5")!;
+    Object.assign(leader, { x: 5, y: 10, order: { id: "hold", kind: "wait", target: { x: 5, y: 10 }, issuedAt: 0 } });
+    Object.assign(blocker, { x: 1, y: 9, order: { id: "hold", kind: "wait", target: { x: 1, y: 9 }, issuedAt: 0 } });
+    Object.assign(lowerBlocker, { x: 5, y: 11, order: { id: "hold", kind: "wait", target: { x: 5, y: 11 }, issuedAt: 0 } });
+    Object.assign(outerBlocker, { x: 0, y: 9, order: { id: "hold", kind: "wait", target: { x: 0, y: 9 }, issuedAt: 0 } });
+    Object.assign(follower, { x: 3, y: 10, order: { id: "move", kind: "move", target: { x: 9, y: 10 }, issuedAt: 0 } });
+    const result = advance(state, 12);
+    expect(result.units.find((unit) => unit.id === "p2")).toMatchObject({ x: 4, y: 10 });
+    expect(result.replay.frames.every((frame) => {
+      const alive = frame.units.filter((unit) => unit.troops > 0);
+      return new Set(alive.map((unit) => `${unit.x},${unit.y}`)).size === alive.length;
+    })).toBe(true);
+  });
+
+  it("routs units whose morale reaches zero, even when both sides have very low morale", () => {
+    const state = createInitialState(42, "crossroads-seven");
+    for (const unit of state.units) if (!["p1", "e1"].includes(unit.id)) unit.troops = 0;
+    const friendly = state.units.find((unit) => unit.id === "p1")!;
+    const enemy = state.units.find((unit) => unit.id === "e1")!;
+    Object.assign(friendly, { x: 8, y: 5, morale: 1, order: {
+      id: "hold", kind: "wait", target: { x: 8, y: 5 }, issuedAt: 0,
+    } });
+    Object.assign(enemy, { x: 9, y: 5, morale: 1, order: {
+      id: "hold", kind: "wait", target: { x: 9, y: 5 }, issuedAt: 0,
+    } });
+    const result = advance(state, 5);
+    expect(result.units.find((unit) => unit.id === "p1")).toMatchObject({ troops: 0, morale: 0, order: null });
+    expect(result.units.find((unit) => unit.id === "e1")).toMatchObject({ troops: 0, morale: 0, order: null });
+    expect(result.replay.events.filter((event) => event.text.includes("士気を失い、潰走"))).toHaveLength(2);
+  });
+
+  it("plays the seven-unit crossroads battle through to a result", () => {
+    let state = createInitialState(42, "crossroads-seven");
+    for (let index = 1; index <= 7; index += 1) {
+      state = issueOrder(state, `p${index}`, "attack", BATTLES["crossroads-seven"].bases.enemy, undefined, "attack");
+    }
+    const result = advance(state, 750);
+    expect(result.status).not.toBe("playing");
+    expect(result.replay.frames.some((frame) =>
+      frame.units.some((unit) => unit.faction === "player" && unit.x === 9 && unit.y === 5),
+    )).toBe(true);
+    expect(result.replay.events.some((event) => event.text.includes("交戦"))).toBe(true);
+    expect(result.replay.frames.every((frame) =>
+      frame.units.every((unit) => unit.troops === 0 || isValidDestination(unit, state.battleId)),
+    )).toBe(true);
+  });
+
+  it.each(["bridges-five", "crossroads-seven"] as BattleId[])(
+    "uses %s bases for victory and replay",
+    (battleId) => {
+      let state = createInitialState(42, battleId);
+      const base = BATTLES[battleId].bases.player;
+      Object.assign(state.units.find((unit) => unit.id === "e1")!, base);
+      state = tick(state);
+      expect(state.status).toBe("player-lost");
+      expect(getBattleReplay(state)?.frames.at(-1)?.units.find((unit) => unit.id === "e1"))
+        .toMatchObject(base);
+    },
+  );
+
+  it("replays the same seeded simulation identically", () => {
+    const initial = createInitialState(42);
+    const first = advance(initial, 120);
+    const second = advance(initial, 120);
+    expect(first).toEqual(second);
+  });
+
+  it("reveals actual unit positions and events only after the battle ends", () => {
+    let state = advance(createInitialState(42), 21);
+    expect(getBattleReplay(state)).toBeNull();
+    expect(JSON.stringify(getPlayerView(state))).not.toContain("敵軍が");
+
+    state.units.find((unit) => unit.id === "e1")!.x = 1;
+    state.units.find((unit) => unit.id === "e1")!.y = 6;
+    state = tick(state);
+    expect(state.status).toBe("player-lost");
+    const replay = getBattleReplay(state)!;
+    expect(replay.frames[0].units.find((unit) => unit.id === "e1")?.x).toBe(16);
+    expect(replay.frames.at(-1)?.units.find((unit) => unit.id === "e1")?.x).toBe(1);
+    expect(replay.outcome).toBe("敵先鋒が自陣を占領しました。");
+    expect(replay.events.some((event) => event.text.includes("敵軍が"))).toBe(true);
+    expect(replay.events.some((event) => event.text.includes("敵先鋒が自陣を占領"))).toBe(true);
+    expect(getPlayerView(state).events.some((event) => event.audience === "internal"))
+      .toBe(false);
+    replay.frames[0].units[0].x = 99;
+    expect(getBattleReplay(state)!.frames[0].units[0].x).not.toBe(99);
+  });
+
+  it("does not expose unseen enemy units to the player view", () => {
+    const state = createInitialState(7);
+    const view = getPlayerView(state);
+    expect(view.units.every((unit) => unit.faction === "player")).toBe(true);
+    expect(view.knownEnemies).toHaveLength(0);
+    expect(JSON.stringify(view)).not.toContain('"e1"');
+  });
+
+  it("does not expose command payloads or undelivered report details", () => {
+    let state = createInitialState(1);
+    state = dispatchScout(state, { x: 15, y: 4 });
+    state.scouts[0].x = 13;
+    state.scouts[0].y = 4;
+    state = tick(state);
+    const view = getPlayerView(state);
+    expect(view.messengers.every((messenger) => !("report" in messenger)))
+      .toBe(true);
+    expect(view.messengers.every((messenger) => !("order" in messenger)))
+      .toBe(true);
+    expect(view.scouts.every((scout) => !("reportedUnitIds" in scout)))
+      .toBe(true);
+    expect(
+      view.units.every(
+        (unit) =>
+          !unit.order ||
+          (!("target" in unit.order) && !("targetUnitId" in unit.order)),
+      ),
+    ).toBe(true);
+    expect(view.reports).toHaveLength(0);
+    expect(JSON.stringify(view)).not.toContain("敵先鋒");
+    expect(JSON.stringify(view)).not.toContain('"e1"');
+  });
+
+  it("delivers an order only after its messenger reaches the unit", () => {
+    const initial = createInitialState(13);
+    const ordered = issueOrder(initial, "p2", "move", { x: 5, y: 6 });
+    expect(ordered.units.find((unit) => unit.id === "p2")?.order).toBeNull();
+    expect(ordered.messengers[0].status).toBe("traveling");
+
+    const afterDelivery = advance(ordered, 4);
+    expect(afterDelivery.units.find((unit) => unit.id === "p2")?.order?.kind)
+      .toBe("move");
+  });
+
+  it("can lose a messenger without delivering its command", () => {
+    const initial = createInitialState(1);
+    initial.units.find((unit) => unit.id === "e1")!.x = 2;
+    initial.units.find((unit) => unit.id === "e1")!.y = 6;
+    initial.units.find((unit) => unit.id === "p2")!.order = {
+      id: "previous-order",
+      kind: "wait",
+      target: { x: 3, y: 6 },
+      issuedAt: 0,
+    };
+    const ordered = issueOrder(initial, "p2", "move", { x: 5, y: 6 });
+    const afterInterception = tick(ordered);
+    expect(afterInterception.messengers[0].status).toBe("captured");
+    expect(afterInterception.units.find((unit) => unit.id === "p2")?.order?.id)
+      .toBe("previous-order");
+    expect(
+      getPlayerView(afterInterception).events.some((event) =>
+        event.text.includes("連絡が途絶え"),
+      ),
+    ).toBe(true);
+    expect(getBattleReplay(afterInterception)).toBeNull();
+    expect(JSON.stringify(getPlayerView(afterInterception))).not.toContain("捕獲");
+    afterInterception.units.find((unit) => unit.id === "e1")!.x = 1;
+    const ended = tick(afterInterception);
+    expect(getBattleReplay(ended)?.events.some((event) => event.text.includes("捕獲")))
+      .toBe(true);
+  });
+
+  it("returns scout findings as delayed reports with an estimate range", () => {
+    let state = createInitialState(23);
+    state = dispatchScout(state, { x: 15, y: 4 });
+    const result = advance(state, 180);
+    expect(result.reports.length).toBeGreaterThan(0);
+    expect(result.reports[0].arrivedAt).not.toBeNull();
+    expect(result.reports[0].estimatedRange[0])
+      .toBeLessThanOrEqual(result.reports[0].estimatedTroops);
+    expect(result.reports[0].estimatedRange[1])
+      .toBeGreaterThanOrEqual(result.reports[0].estimatedTroops);
+    expect(getPlayerView(result).knownEnemies.length).toBeGreaterThan(0);
+  });
+
+  it("announces the scout destination without issuing an order to a unit", () => {
+    const state = dispatchScout(createInitialState(23), { x: 15, y: 4 });
+    expect(state.events.at(-1)?.text).toBe("本陣から斥候を地点 (16, 5) へ派遣しました。");
+    expect(state.units.filter((unit) => unit.faction === "player").every((unit) => unit.order === null)).toBe(true);
+    expect(state.messengers).toHaveLength(0);
+  });
+
+  it("wins when a friendly unit reaches the enemy base", () => {
+    const initial = createInitialState(31);
+    for (const unit of initial.units) {
+      if (unit.faction === "enemy") unit.troops = 0;
+    }
+    initial.units.find((unit) => unit.id === "p1")!.x = 17;
+    initial.units.find((unit) => unit.id === "p1")!.y = 6;
+
+    const ordered = issueOrder(initial, "p1", "move", { x: 18, y: 6 });
+    expect(advance(ordered, 50).status).toBe("player-won");
+  });
+
+  it("loses when an enemy unit reaches the friendly base", () => {
+    const initial = createInitialState(37);
+    initial.units.find((unit) => unit.id === "e1")!.x = 1;
+    initial.units.find((unit) => unit.id === "e1")!.y = 6;
+    expect(tick(initial).status).toBe("player-lost");
+  });
+
+  it("does not capture a base occupied by its defender", () => {
+    const initial = createInitialState(39);
+    initial.units.find((unit) => unit.id === "e1")!.x = 2;
+    initial.units.find((unit) => unit.id === "e1")!.y = 6;
+    initial.units.find((unit) => unit.id === "p1")!.x = 1;
+    initial.units.find((unit) => unit.id === "p1")!.y = 6;
+    initial.units.find((unit) => unit.id === "e1")!.order = {
+      id: "capture",
+      kind: "attack",
+      target: { x: 1, y: 6 },
+      issuedAt: 0,
+    };
+    const result = advance(initial, 10);
+    expect(result.status).toBe("playing");
+    expect(result.units.find((unit) => unit.id === "e1")?.x).toBe(2);
+  });
+
+  it("uses officer personality in autonomous decisions only without an order", () => {
+    const aggressive = createInitialState(41);
+    aggressive.units.find((unit) => unit.id === "p1")!.troops = 100;
+    aggressive.units.find((unit) => unit.id === "e1")!.x = 4;
+    aggressive.units.find((unit) => unit.id === "e1")!.y = 4;
+    const aggressiveOfficer = aggressive.officers.find(
+      (officer) => officer.id === "p-officer-1",
+    )!;
+    aggressiveOfficer.aggression = 90;
+    aggressiveOfficer.caution = 20;
+    const aggressiveResult = tick(aggressive);
+    expect(aggressiveResult.units.find((unit) => unit.id === "p1")?.order?.kind)
+      .toBe("attack");
+    expect(
+      aggressiveResult.units.find((unit) => unit.id === "p1")
+        ?.localKnownEnemies.length,
+    ).toBeGreaterThan(0);
+    expect(
+      "localKnownEnemies" in getPlayerView(aggressiveResult).units[0],
+    ).toBe(false);
+
+    const cautious = createInitialState(41);
+    cautious.units.find((unit) => unit.id === "p1")!.troops = 100;
+    cautious.units.find((unit) => unit.id === "e1")!.x = 4;
+    cautious.units.find((unit) => unit.id === "e1")!.y = 4;
+    const cautiousOfficer = cautious.officers.find(
+      (officer) => officer.id === "p-officer-1",
+    )!;
+    cautiousOfficer.aggression = 10;
+    cautiousOfficer.caution = 90;
+    expect(tick(cautious).units.find((unit) => unit.id === "p1")?.order?.kind)
+      .toBe("retreat");
+
+    const commanded = createInitialState(43);
+    commanded.units.find((unit) => unit.id === "e1")!.x = 4;
+    commanded.units.find((unit) => unit.id === "e1")!.y = 4;
+    commanded.units.find((unit) => unit.id === "p1")!.order = {
+      id: "active-order",
+      kind: "wait",
+      target: { x: 3, y: 4 },
+      issuedAt: 0,
+    };
+    expect(tick(commanded).units.find((unit) => unit.id === "p1")?.order?.kind)
+      .toBe("wait");
+  });
+
+  it("lets both factions see the full two-tile square and shows only a friendly sighting", () => {
+    const initial = createInitialState(123);
+    for (const unit of initial.units) {
+      if (unit.id !== "p1" && unit.id !== "e1") unit.troops = 0;
+    }
+    const friendly = initial.units.find((unit) => unit.id === "p1")!;
+    const enemy = initial.units.find((unit) => unit.id === "e1")!;
+    Object.assign(friendly, { x: 4, y: 4 });
+    Object.assign(enemy, { x: 6, y: 6 });
+    const seen = tick(initial);
+    expect(seen.units.find((unit) => unit.id === "p1")?.localKnownEnemies[0]?.unitId).toBe("e1");
+    expect(seen.units.find((unit) => unit.id === "e1")?.localKnownEnemies[0]?.unitId).toBe("p1");
+    expect(getPlayerView(seen).knownEnemies).toHaveLength(0);
+    expect(getPlayerView(seen).visibleEnemies).toEqual([{ unitId: "e1", x: 6, y: 6 }]);
+    expect(JSON.stringify(getPlayerView(seen))).not.toContain("敵先鋒");
+
+    enemy.x = 7;
+    const unseen = tick(initial);
+    expect(unseen.units.find((unit) => unit.id === "p1")?.localKnownEnemies).toHaveLength(0);
+    expect(unseen.units.find((unit) => unit.id === "e1")?.localKnownEnemies).toHaveLength(0);
+    expect(getPlayerView(unseen).visibleEnemies).toHaveLength(0);
+  });
+
+  it("shows a sighting once until the last friendly observer loses sight", () => {
+    const state = createInitialState(124);
+    for (const unit of state.units) if (!["p1", "p2", "e1"].includes(unit.id)) unit.troops = 0;
+    const first = state.units.find((unit) => unit.id === "p1")!;
+    const second = state.units.find((unit) => unit.id === "p2")!;
+    const enemy = state.units.find((unit) => unit.id === "e1")!;
+    Object.assign(first, { x: 3, y: 4 });
+    Object.assign(second, { x: 3, y: 5 });
+    Object.assign(enemy, { x: 5, y: 4 });
+    for (const unit of [first, second, enemy]) {
+      unit.order = { id: unit.id, kind: "wait", target: { x: unit.x, y: unit.y }, issuedAt: 0 };
+    }
+    let result = tick(state);
+    expect(getPlayerView(result).visibleEnemies).toEqual([{ unitId: "e1", x: 5, y: 4 }]);
+    result.units.find((unit) => unit.id === "e1")!.y = 5;
+    result = tick(result);
+    expect(getPlayerView(result).visibleEnemies).toEqual([{ unitId: "e1", x: 5, y: 5 }]);
+    result.units.find((unit) => unit.id === "p1")!.x = 0;
+    result = tick(result);
+    expect(getPlayerView(result).visibleEnemies).toHaveLength(1);
+    result.units.find((unit) => unit.id === "p2")!.x = 0;
+    result = tick(result);
+    expect(getPlayerView(result).visibleEnemies).toHaveLength(0);
+    expect(getPlayerView(result).knownEnemies).toHaveLength(0);
+  });
+
+  it("removes a defeated enemy from current sightings in the combat tick", () => {
+    const state = createInitialState(125);
+    state.time = 4;
+    for (const unit of state.units) if (!["p1", "e1"].includes(unit.id)) unit.troops = 0;
+    const friendly = state.units.find((unit) => unit.id === "p1")!;
+    const enemy = state.units.find((unit) => unit.id === "e1")!;
+    Object.assign(friendly, { x: 3, y: 4 });
+    Object.assign(enemy, { x: 4, y: 4, troops: 1 });
+    for (const unit of [friendly, enemy]) {
+      unit.order = { id: unit.id, kind: "wait", target: { x: unit.x, y: unit.y }, issuedAt: 0 };
+    }
+    const result = tick(state);
+    expect(result.units.find((unit) => unit.id === "e1")?.troops).toBe(0);
+    expect(getPlayerView(result).visibleEnemies).toHaveLength(0);
+  });
+
+  it("keeps historical scout information separate from current sightings", () => {
+    const state = createInitialState(126);
+    for (const unit of state.units) if (!["p1", "e1"].includes(unit.id)) unit.troops = 0;
+    const friendly = state.units.find((unit) => unit.id === "p1")!;
+    const enemy = state.units.find((unit) => unit.id === "e1")!;
+    Object.assign(friendly, { x: 3, y: 4 });
+    Object.assign(enemy, { x: 5, y: 4 });
+    for (const unit of [friendly, enemy]) {
+      unit.order = { id: unit.id, kind: "wait", target: { x: unit.x, y: unit.y }, issuedAt: 0 };
+    }
+    const report = {
+      unitId: "e1", name: "敵先鋒", x: 8, y: 4, observedAt: 0,
+      estimatedTroops: 500, confidence: 80, estimatedRange: [400, 600] as [number, number],
+    };
+    state.knownEnemies.player.push(report);
+    state.reports.push({ ...report, id: "report", arrivedAt: 0 });
+
+    let result = tick(state);
+    expect(getPlayerView(result).visibleEnemies).toEqual([{ unitId: "e1", x: 5, y: 4 }]);
+    expect(getPlayerView(result).knownEnemies).toEqual([report]);
+    result.units.find((unit) => unit.id === "p1")!.troops = 0;
+    result = tick(result);
+    expect(getPlayerView(result).visibleEnemies).toHaveLength(0);
+    expect(getPlayerView(result).knownEnemies).toEqual([report]);
+    expect(getPlayerView(result).reports[0].x).toBe(8);
+  });
+
+  it("blocks occupied tiles, deterministically resolving simultaneous moves", () => {
+    const initial = createInitialState(55);
+    for (const unit of initial.units) {
+      if (unit.id !== "p1" && unit.id !== "p2") unit.troops = 0;
+    }
+    const first = initial.units.find((unit) => unit.id === "p1")!;
+    const second = initial.units.find((unit) => unit.id === "p2")!;
+    Object.assign(first, { x: 3, y: 5 });
+    Object.assign(second, { x: 5, y: 5 });
+    for (const unit of [first, second]) {
+      unit.order = { id: unit.id, kind: "move", target: { x: 4, y: 5 }, issuedAt: 0 };
+    }
+    const result = advance(initial, 10);
+    expect(result.units.find((unit) => unit.id === "p1")?.x).toBe(4);
+    expect(result.units.find((unit) => unit.id === "p2")?.x).toBe(5);
+    expect(result.units.find((unit) => unit.id === "p2")?.order?.kind).toBe("move");
+    expect(result.replay.frames.every((frame) => {
+      const alive = frame.units.filter((unit) => unit.troops > 0);
+      return new Set(alive.map((unit) => `${unit.x},${unit.y}`)).size === alive.length;
+    })).toBe(true);
+    result.units.find((unit) => unit.id === "p1")!.troops = 0;
+    expect(advance(result, 5).units.find((unit) => unit.id === "p2"))
+      .toMatchObject({ x: 4, y: 5 });
+  });
+
+  it("routes around a friendly unit and ignores defeated units as obstacles", () => {
+    const initial = createInitialState(56);
+    for (const unit of initial.units) {
+      if (unit.id !== "p1" && unit.id !== "p2") unit.troops = 0;
+    }
+    const moving = initial.units.find((unit) => unit.id === "p1")!;
+    const blocker = initial.units.find((unit) => unit.id === "p2")!;
+    Object.assign(moving, { x: 3, y: 5 });
+    Object.assign(blocker, { x: 4, y: 5 });
+    blocker.order = { id: "hold", kind: "wait", target: { x: 4, y: 5 }, issuedAt: 0 };
+    moving.order = { id: "move", kind: "move", target: { x: 5, y: 5 }, issuedAt: 0 };
+    const result = advance(initial, 25);
+    expect(result.units.find((unit) => unit.id === "p1")).toMatchObject({ x: 5, y: 5 });
+
+    const defeated = createInitialState(57);
+    for (const unit of defeated.units) if (unit.id !== "p1") unit.troops = 0;
+    const unit = defeated.units.find((item) => item.id === "p1")!;
+    Object.assign(unit, { x: 3, y: 5 });
+    Object.assign(defeated.units.find((item) => item.id === "p2")!, { x: 4, y: 5 });
+    unit.order = { id: "move", kind: "move", target: { x: 4, y: 5 }, issuedAt: 0 };
+    expect(advance(defeated, 4).units.find((item) => item.id === "p1")).toMatchObject({ x: 4, y: 5 });
+  });
+
+  it("stops a moving unit on sight and keeps it stopped when the enemy disappears", () => {
+    const initial = createInitialState(58);
+    for (const unit of initial.units) if (unit.id !== "p1" && unit.id !== "e1") unit.troops = 0;
+    const friendly = initial.units.find((unit) => unit.id === "p1")!;
+    const enemy = initial.units.find((unit) => unit.id === "e1")!;
+    Object.assign(friendly, { x: 3, y: 4 });
+    Object.assign(enemy, { x: 5, y: 4 });
+    friendly.order = {
+      id: "move", kind: "move", target: { x: 8, y: 4 },
+      encounterPolicy: "stop", issuedAt: 0,
+    };
+    const stopped = tick(initial);
+    expect(stopped.units.find((unit) => unit.id === "p1")).toMatchObject({
+      x: 3, y: 4, order: { kind: "wait" },
+    });
+    stopped.units.find((unit) => unit.id === "e1")!.troops = 0;
+    expect(advance(stopped, 10).units.find((unit) => unit.id === "p1"))
+      .toMatchObject({ x: 3, y: 4, order: { kind: "wait" } });
+  });
+
+  it("attacks a spotted enemy, then resumes the original move", () => {
+    const initial = createInitialState(59);
+    for (const unit of initial.units) if (unit.id !== "p1" && unit.id !== "e1") unit.troops = 0;
+    const friendly = initial.units.find((unit) => unit.id === "p1")!;
+    const enemy = initial.units.find((unit) => unit.id === "e1")!;
+    Object.assign(friendly, { x: 3, y: 4 });
+    Object.assign(enemy, { x: 5, y: 4, troops: 1 });
+    enemy.order = { id: "hold", kind: "wait", target: { x: 5, y: 4 }, issuedAt: 0 };
+    friendly.order = {
+      id: "move", kind: "move", target: { x: 8, y: 4 },
+      encounterPolicy: "attack", issuedAt: 0,
+    };
+    const engaged = tick(initial);
+    expect(engaged.units.find((unit) => unit.id === "p1")?.engagement?.targetUnitId).toBe("e1");
+    expect(getPlayerView(engaged).knownEnemies).toHaveLength(0);
+    expect(getPlayerView(engaged).visibleEnemies).toEqual([{ unitId: "e1", x: 5, y: 4 }]);
+    const result = advance(engaged, 35);
+    expect(result.units.find((unit) => unit.id === "e1")?.troops).toBe(0);
+    expect(result.units.find((unit) => unit.id === "p1")).toMatchObject({ x: 8, y: 4 });
+  });
+
+  it("transmits the selected encounter policy with the move order", () => {
+    const initial = createInitialState(60);
+    const ordered = issueOrder(initial, "p2", "move", { x: 5, y: 6 }, undefined, "attack");
+    expect(ordered.units.find((unit) => unit.id === "p2")?.order).toBeNull();
+    expect(advance(ordered, 4).units.find((unit) => unit.id === "p2")?.order)
+      .toMatchObject({ kind: "move", encounterPolicy: "attack" });
+  });
+
+  it("transmits encounter policies for stationary orders and stops an attack on sight", () => {
+    const initial = createInitialState(60);
+    const ordered = issueOrder(initial, "p2", "defend", { x: 3, y: 6 }, undefined, "retreat");
+    expect(advance(ordered, 4).units.find((unit) => unit.id === "p2")?.order)
+      .toMatchObject({ kind: "defend", encounterPolicy: "retreat" });
+
+    for (const unit of initial.units) if (unit.id !== "p1" && unit.id !== "e1") unit.troops = 0;
+    const friendly = initial.units.find((unit) => unit.id === "p1")!;
+    const enemy = initial.units.find((unit) => unit.id === "e1")!;
+    Object.assign(friendly, { x: 3, y: 4, order: {
+      id: "attack", kind: "attack", target: { x: 8, y: 4 }, encounterPolicy: "stop", issuedAt: 0,
+    } });
+    Object.assign(enemy, { x: 5, y: 4, order: {
+      id: "hold", kind: "wait", target: { x: 5, y: 4 }, issuedAt: 0,
+    } });
+    expect(tick(initial).units.find((unit) => unit.id === "p1"))
+      .toMatchObject({ x: 3, y: 4, engagement: null, order: { kind: "wait" } });
+  });
+
+  it("redirects to its own base when the retreat policy sees an enemy", () => {
+    const initial = createInitialState(62);
+    for (const unit of initial.units) if (unit.id !== "p1" && unit.id !== "e1") unit.troops = 0;
+    const friendly = initial.units.find((unit) => unit.id === "p1")!;
+    const enemy = initial.units.find((unit) => unit.id === "e1")!;
+    Object.assign(friendly, { x: 4, y: 4, order: {
+      id: "hold", kind: "defend", target: { x: 4, y: 4 }, encounterPolicy: "retreat", issuedAt: 0,
+    } });
+    Object.assign(enemy, { x: 6, y: 4, order: {
+      id: "hold", kind: "wait", target: { x: 6, y: 4 }, issuedAt: 0,
+    } });
+    const result = advance(initial, 4).units.find((unit) => unit.id === "p1")!;
+    expect(result.order).toMatchObject({ kind: "retreat", target: { x: 1, y: 6 } });
+    expect(result.x).toBeLessThan(4);
+    expect(result.engagement).toBeNull();
+  });
+
+  it("returns to the position where a defensive order arrived after attacking", () => {
+    const initial = createInitialState(64);
+    for (const unit of initial.units) if (unit.id !== "p1" && unit.id !== "e1") unit.troops = 0;
+    const friendly = initial.units.find((unit) => unit.id === "p1")!;
+    const enemy = initial.units.find((unit) => unit.id === "e1")!;
+    Object.assign(friendly, { x: 3, y: 4, order: {
+      id: "defend", kind: "defend", target: { x: 3, y: 4 }, encounterPolicy: "attack", issuedAt: 0,
+    } });
+    Object.assign(enemy, { x: 5, y: 4, troops: 1, order: {
+      id: "hold", kind: "wait", target: { x: 5, y: 4 }, issuedAt: 0,
+    } });
+    const result = advance(initial, 25);
+    expect(result.units.find((unit) => unit.id === "e1")?.troops).toBe(0);
+    expect(result.units.find((unit) => unit.id === "p1"))
+      .toMatchObject({ x: 3, y: 4, order: { kind: "defend" } });
+  });
+
+  it("holds the unit's location at delivery rather than its position when ordered", () => {
+    const ordered = issueOrder(createInitialState(65), "p2", "defend", { x: 3, y: 6 }, undefined, "attack");
+    const unit = ordered.units.find((item) => item.id === "p2")!;
+    unit.x = 5;
+    const result = advance(ordered, 12).units.find((item) => item.id === "p2")!;
+    expect(result).toMatchObject({ x: 5, y: 6, order: { kind: "defend", target: { x: 5, y: 6 } } });
+  });
+
+  it("routes toward the enemy base without entering a visible enemy's adjacent tiles", () => {
+    const initial = createInitialState(63);
+    for (const unit of initial.units) if (unit.id !== "p1" && unit.id !== "e1") unit.troops = 0;
+    const friendly = initial.units.find((unit) => unit.id === "p1")!;
+    const enemy = initial.units.find((unit) => unit.id === "e1")!;
+    Object.assign(friendly, { x: 4, y: 5, order: {
+      id: "move", kind: "move", target: { x: 8, y: 5 }, encounterPolicy: "avoid", issuedAt: 0,
+    } });
+    Object.assign(enemy, { x: 6, y: 5, order: {
+      id: "hold", kind: "wait", target: { x: 6, y: 5 }, issuedAt: 0,
+    } });
+    const result = advance(initial, 20);
+    expect(result.units.find((unit) => unit.id === "p1")?.order)
+      .toMatchObject({ kind: "move", target: { x: 18, y: 6 }, encounterPolicy: "avoid" });
+    expect(result.replay.frames.slice(1).every((frame) => {
+      const unit = frame.units.find((item) => item.id === "p1")!;
+      return Math.abs(unit.x - 6) + Math.abs(unit.y - 5) > 1;
+    })).toBe(true);
+    expect(result.units.find((unit) => unit.id === "p1")?.engagement).toBeNull();
+  });
+
+  it("does not let an attack order pass a visible opposing unit", () => {
+    const state = createInitialState(61);
+    for (const unit of state.units) if (unit.id !== "p1" && unit.id !== "e1") unit.troops = 0;
+    const friendly = state.units.find((unit) => unit.id === "p1")!;
+    const enemy = state.units.find((unit) => unit.id === "e1")!;
+    Object.assign(friendly, { x: 3, y: 5 });
+    Object.assign(enemy, { x: 6, y: 5 });
+    friendly.order = { id: "hold", kind: "wait", target: { x: 3, y: 5 }, issuedAt: 0 };
+    enemy.order = { id: "attack", kind: "attack", target: { x: 1, y: 5 }, issuedAt: 0 };
+    const result = advance(state, 30);
+    expect(result.units.find((unit) => unit.id === "e1")?.x).toBe(4);
+    expect(result.units.find((unit) => unit.id === "p1")!.troops).toBeLessThan(500);
+    expect(result.replay.frames.every((frame) => {
+      const alive = frame.units.filter((unit) => unit.troops > 0);
+      return new Set(alive.map((unit) => `${unit.x},${unit.y}`)).size === alive.length;
+    })).toBe(true);
+  });
+
+  it("reduces outgoing damage for enemies in two, three, or four cardinal directions", () => {
+    function attackDamage(directions: number): number {
+      const state = createInitialState(999);
+      state.time = 4;
+      state.units.find((unit) => unit.id === "p2")!.troops = 0;
+      state.units.find((unit) => unit.id === "p3")!.troops = 0;
+      const friendly = state.units.find((unit) => unit.id === "p1")!;
+      Object.assign(friendly, { x: 4, y: 4 });
+      friendly.order = { id: "hold", kind: "wait", target: { x: 4, y: 4 }, issuedAt: 0 };
+      const enemies = state.units.filter((unit) => unit.faction === "enemy");
+      enemies.push({ ...structuredClone(enemies[0]), id: "e4" });
+      if (directions === 4) state.units.push(enemies[3]);
+      const positions = [{ x: 5, y: 4 }, { x: 4, y: 3 }, { x: 3, y: 4 }, { x: 4, y: 5 }];
+      enemies.forEach((unit, index) => {
+        Object.assign(unit, positions[index], { troops: index < directions ? 500 : 0 });
+        unit.order = { id: "hold", kind: "wait", target: positions[index], issuedAt: 0 };
+      });
+      const result = tick(state);
+      expect(result.units.find((unit) => unit.id === "p1")?.panicDirections).toBe(directions);
+      return 500 - result.units.find((unit) => unit.id === "e1")!.troops;
+    }
+    const normal = attackDamage(1);
+    expect(attackDamage(2)).toBe(Math.floor(normal * 0.5));
+    expect(attackDamage(3)).toBe(Math.floor(normal * 0.25));
+    expect(attackDamage(4)).toBe(Math.max(1, Math.floor(normal * 0.1)));
+  });
+});

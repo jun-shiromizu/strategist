@@ -1,0 +1,151 @@
+export const MAP_WIDTH = 20;
+export const MAP_HEIGHT = 12;
+
+export type BattleId = "river-three" | "bridges-five" | "crossroads-seven";
+export type FactionId = "player" | "enemy";
+export type Terrain = "plain" | "forest" | "hill" | "water" | "road" | "impassable";
+export type OrderKind = "move" | "attack" | "defend" | "wait" | "retreat";
+export type EncounterPolicy = "stop" | "attack" | "avoid" | "retreat";
+export type GameStatus = "playing" | "player-won" | "player-lost";
+
+export interface Position {
+  x: number;
+  y: number;
+}
+
+export interface Order {
+  id: string;
+  kind: OrderKind;
+  target: Position;
+  targetUnitId?: string;
+  encounterPolicy?: EncounterPolicy;
+  issuedAt: number;
+}
+
+export interface Officer {
+  id: string;
+  name: string;
+  martial: number;
+  intelligence: number;
+  leadership: number;
+  caution: number;
+  aggression: number;
+  loyalty: number;
+  independence: number;
+}
+
+export interface Unit {
+  id: string;
+  faction: FactionId;
+  officerId: string;
+  name: string;
+  x: number;
+  y: number;
+  troops: number;
+  maxTroops: number;
+  morale: number;
+  fatigue: number;
+  order: Order | null;
+  engagement: { targetUnitId: string; lastKnownPosition: Position } | null;
+  panicDirections: number;
+  localKnownEnemies: EnemyObservation[];
+  moveProgress: number;
+  lastCombatAt: number;
+}
+
+export interface Scout {
+  id: string;
+  x: number;
+  y: number;
+  target: Position;
+  moveProgress: number;
+  returning: boolean;
+  completed: boolean;
+  reportedUnitIds: string[];
+}
+
+export interface EnemyObservation {
+  unitId: string;
+  name: string;
+  x: number;
+  y: number;
+  estimatedTroops: number;
+  observedAt: number;
+  confidence: number;
+  estimatedRange: [number, number];
+}
+
+export interface IntelligenceReport extends EnemyObservation {
+  id: string;
+  arrivedAt: number | null;
+}
+
+export interface Messenger {
+  id: string;
+  faction: FactionId;
+  x: number;
+  y: number;
+  destination: Position;
+  moveProgress: number;
+  status: "traveling" | "arrived" | "captured";
+  purpose: "command" | "report";
+  targetUnitId?: string;
+  order?: Order;
+  report?: EnemyObservation;
+}
+
+export interface GameEvent {
+  id: string;
+  time: number;
+  text: string;
+  audience: FactionId | "both" | "internal";
+}
+
+export interface ReplayUnit extends Position {
+  id: string;
+  name: string;
+  faction: FactionId;
+  troops: number;
+}
+
+export interface ReplayFrame {
+  time: number;
+  units: ReplayUnit[];
+}
+
+export interface BattleReplay {
+  frames: ReplayFrame[];
+  events: GameEvent[];
+  outcome: string | null;
+}
+
+export interface GameState {
+  battleId: BattleId;
+  time: number;
+  rng: number;
+  nextId: number;
+  status: GameStatus;
+  units: Unit[];
+  officers: Officer[];
+  scouts: Scout[];
+  messengers: Messenger[];
+  reports: IntelligenceReport[];
+  knownEnemies: Record<FactionId, EnemyObservation[]>;
+  events: GameEvent[];
+  replay: BattleReplay;
+}
+
+export interface PlayerView {
+  time: number;
+  status: GameStatus;
+  units: Array<Omit<Unit, "order" | "localKnownEnemies" | "engagement" | "panicDirections"> & {
+    order: Pick<Order, "kind" | "issuedAt" | "encounterPolicy"> | null;
+  }>;
+  officers: Officer[];
+  scouts: Array<Pick<Scout, "id" | "x" | "y" | "target" | "returning" | "completed">>;
+  messengers: Array<Pick<Messenger, "id" | "x" | "y" | "purpose">>;
+  reports: IntelligenceReport[];
+  knownEnemies: EnemyObservation[];
+  visibleEnemies: Array<Pick<EnemyObservation, "unitId" | "x" | "y">>;
+  events: GameEvent[];
+}

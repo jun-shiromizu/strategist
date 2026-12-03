@@ -1,0 +1,976 @@
+import { BATTLES, terrainFor } from "./battles";
+import {
+  MAP_HEIGHT,
+  MAP_WIDTH,
+  type BattleReplay,
+  type BattleId,
+  type EncounterPolicy,
+  type EnemyObservation,
+  type FactionId,
+  type GameEvent,
+  type GameState,
+  type IntelligenceReport,
+  type Messenger,
+  type Officer,
+  type Order,
+  type OrderKind,
+  type PlayerView,
+  type Position,
+  type ReplayFrame,
+  type Scout,
+  type Terrain,
+  type Unit,
+} from "./model";
+
+const TERRAIN_COST: Record<Terrain, number> = {
+  plain: 3,
+  forest: 5,
+  hill: 6,
+  water: Number.POSITIVE_INFINITY,
+  road: 2,
+  impassable: Number.POSITIVE_INFINITY,
+};
+
+function makeUnit(
+  id: string,
+  faction: FactionId,
+  officerId: string,
+  name: string,
+  x: number,
+  y: number,
+): Unit {
+  return {
+    id,
+    faction,
+    officerId,
+    name,
+    x,
+    y,
+    troops: 500,
+    maxTroops: 500,
+    morale: 80,
+    fatigue: 0,
+    order: null,
+    engagement: null,
+    panicDirections: 0,
+    localKnownEnemies: [],
+    moveProgress: 0,
+    lastCombatAt: -100,
+  };
+}
+
+function makeOfficer(
+  id: string,
+  name: string,
+  stats: Omit<Officer, "id" | "name">,
+): Officer {
+  return { id, name, ...stats };
+}
+
+export function createInitialState(seed = 20261130, battleId: BattleId = "river-three"): GameState {
+  const battle = BATTLES[battleId];
+  const state: GameState = {
+    battleId,
+    time: 0,
+    rng: seed >>> 0 || 1,
+    nextId: 1,
+    status: "playing",
+    units: [
+      makeUnit("p1", "player", "p-officer-1", "先鋒隊", 3, 4),
+      makeUnit("p2", "player", "p-officer-2", "中軍", 3, 6),
+      makeUnit("p3", "player", "p-officer-3", "後軍", 3, 8),
+      makeUnit("e1", "enemy", "e-officer-1", "敵先鋒", 16, 4),
+      makeUnit("e2", "enemy", "e-officer-2", "敵中軍", 16, 6),
+      makeUnit("e3", "enemy", "e-officer-3", "敵後軍", 16, 8),
+    ],
+    officers: [
+      makeOfficer("p-officer-1", "夏侯明", {
+        martial: 78,
+        intelligence: 61,
+        leadership: 72,
+        caution: 24,
+        aggression: 82,
+        loyalty: 85,
+        independence: 45,
+      }),
+      makeOfficer("p-officer-2", "周文", {
+        martial: 57,
+        intelligence: 80,
+        leadership: 88,
+        caution: 66,
+        aggression: 43,
+        loyalty: 92,
+        independence: 25,
+      }),
+      makeOfficer("p-officer-3", "陳季", {
+        martial: 65,
+        intelligence: 72,
+        leadership: 67,
+        caution: 78,
+        aggression: 35,
+        loyalty: 78,
+        independence: 58,
+      }),
+      makeOfficer("e-officer-1", "敵将・先鋒", {
+        martial: 74,
+        intelligence: 55,
+        leadership: 69,
+        caution: 30,
+        aggression: 76,
+        loyalty: 70,
+        independence: 42,
+      }),
+      makeOfficer("e-officer-2", "敵将・中軍", {
+        martial: 62,
+        intelligence: 78,
+        leadership: 82,
+        caution: 60,
+        aggression: 50,
+        loyalty: 82,
+        independence: 28,
+      }),
+      makeOfficer("e-officer-3", "敵将・後軍", {
+        martial: 69,
+        intelligence: 67,
+        leadership: 73,
+        caution: 72,
+        aggression: 38,
+        loyalty: 76,
+        independence: 60,
+      }),
+    ],
+    scouts: [],
+    messengers: [],
+    reports: [],
+    knownEnemies: { player: [], enemy: [] },
+    events: [
+      {
+        id: "welcome",
+        time: 0,
+        text: "軍議を開始しました。斥候を派遣し、命令を届けましょう。",
+        audience: "player",
+      },
+    ],
+    replay: { frames: [], events: [], outcome: null },
+  };
+  const extraNames = ["左翼隊", "右翼隊", "遊撃隊", "親衛隊"];
+  const extraOfficers = ["李仁", "王景", "趙安", "張季"];
+  for (const faction of ["player", "enemy"] as const) {
+    const prefix = faction === "player" ? "p" : "e";
+    battle.starts[faction].forEach((position, index) => {
+      const id = `${prefix}${index + 1}`;
+      const existing = state.units.find((unit) => unit.id === id);
+      if (existing) {
+        Object.assign(existing, position);
+        return;
+      }
+      const extraIndex = index - 3;
+      const officerId = `${prefix}-officer-${index + 1}`;
+      const name = extraNames[extraIndex];
+      state.units.push(makeUnit(id, faction, officerId, faction === "enemy" ? `敵${name}` : name, position.x, position.y));
+      state.officers.push(makeOfficer(officerId, faction === "enemy" ? `敵将・${name}` : extraOfficers[extraIndex], {
+        martial: 64 + extraIndex * 3,
+        intelligence: 72 - extraIndex * 3,
+        leadership: 70 + extraIndex * 2,
+        caution: 45 + extraIndex * 8,
+        aggression: 65 - extraIndex * 6,
+        loyalty: 85,
+        independence: 35 + extraIndex * 5,
+      }));
+    });
+  }
+  state.replay.frames.push(replayFrame(state));
+  state.replay.events.push(...state.events);
+  return state;
+}
+
+function replayFrame(state: GameState): ReplayFrame {
+  return {
+    time: state.time,
+    units: state.units.map(({ id, name, faction, x, y, troops }) => ({
+      id, name, faction, x, y, troops,
+    })),
+  };
+}
+
+function cloneState(original: GameState): GameState {
+  const { replay, ...state } = original;
+  return {
+    ...structuredClone(state),
+    replay: { ...replay, frames: [...replay.frames], events: [...replay.events] },
+  };
+}
+
+export function getBattleReplay(state: GameState): BattleReplay | null {
+  if (state.status === "playing") return null;
+  return structuredClone(state.replay);
+}
+
+function nextId(state: GameState, prefix: string): string {
+  const id = `${prefix}-${state.nextId}`;
+  state.nextId += 1;
+  return id;
+}
+
+function getOfficer(state: GameState, officerId: string): Officer {
+  const officer = state.officers.find((candidate) => candidate.id === officerId);
+  if (!officer) throw new Error(`指揮官 ${officerId} が見つかりません。`);
+  return officer;
+}
+
+function random(state: GameState): number {
+  let value = state.rng;
+  value ^= value << 13;
+  value ^= value >>> 17;
+  value ^= value << 5;
+  state.rng = value >>> 0 || 1;
+  return state.rng / 0x1_0000_0000;
+}
+
+function addEvent(
+  state: GameState,
+  text: string,
+  audience: GameEvent["audience"] = "player",
+): void {
+  const event: GameEvent = {
+    id: nextId(state, "event"),
+    time: state.time,
+    text,
+    audience,
+  };
+  state.replay.events.push(event);
+  if (audience !== "internal") {
+    state.events.push(event);
+    if (state.events.length > 100) state.events.shift();
+  }
+}
+
+function inBounds({ x, y }: Position): boolean {
+  return x >= 0 && x < MAP_WIDTH && y >= 0 && y < MAP_HEIGHT;
+}
+
+function positionKey({ x, y }: Position): string {
+  return `${x},${y}`;
+}
+
+function samePosition(a: Position, b: Position): boolean {
+  return a.x === b.x && a.y === b.y;
+}
+
+function pathStep(
+  battleId: BattleId,
+  from: Position,
+  to: Position,
+  blocked: (position: Position) => boolean = () => false,
+  adjacent = false,
+): Position | null {
+  const isGoal = (position: Position) => adjacent
+    ? Math.abs(position.x - to.x) + Math.abs(position.y - to.y) === 1
+    : samePosition(position, to);
+  if (isGoal(from)) return null;
+  const queue: Position[] = [from];
+  const previous = new Map<string, Position | null>([[positionKey(from), null]]);
+  const directions = [
+    { x: 1, y: 0 },
+    { x: -1, y: 0 },
+    { x: 0, y: 1 },
+    { x: 0, y: -1 },
+  ];
+  const center = { x: 9, y: 5 };
+  const preferCenter = battleId === "crossroads-seven" &&
+    (from.x - center.x) * (to.x - center.x) <= 0 &&
+    (from.y - center.y) * (to.y - center.y) <= 0;
+
+  for (let index = 0; index < queue.length; index += 1) {
+    const current = queue[index];
+    if (isGoal(current)) {
+      let cursor = current;
+      while (true) {
+        const parent = previous.get(positionKey(cursor));
+        if (!parent || samePosition(parent, from)) return cursor;
+        cursor = parent;
+      }
+    }
+    const steps = preferCenter
+      ? [...directions].sort((a, b) =>
+        Math.abs(current.x + a.x - center.x) + Math.abs(current.y + a.y - center.y) -
+        Math.abs(current.x + b.x - center.x) - Math.abs(current.y + b.y - center.y))
+      : directions;
+    for (const direction of steps) {
+      const next = { x: current.x + direction.x, y: current.y + direction.y };
+      const key = positionKey(next);
+      if (!isValidDestination(next, battleId) || blocked(next) || previous.has(key)) {
+        continue;
+      }
+      previous.set(key, current);
+      queue.push(next);
+    }
+  }
+
+  return null;
+}
+
+function moveOneTile(
+  battleId: BattleId,
+  mover: { x: number; y: number; moveProgress: number },
+  destination: Position,
+  blocked?: (position: Position) => boolean,
+  adjacent = false,
+  occupied?: (position: Position) => boolean,
+  fallbackBlocked?: (position: Position) => boolean,
+): boolean {
+  const step = pathStep(battleId, mover, destination, blocked, adjacent) ??
+    (fallbackBlocked ? pathStep(battleId, mover, destination, fallbackBlocked, adjacent) : null);
+  if (!step) {
+    return adjacent
+      ? Math.abs(mover.x - destination.x) + Math.abs(mover.y - destination.y) === 1
+      : samePosition(mover, destination);
+  }
+  if (occupied?.(step)) return false;
+  mover.moveProgress += 1;
+  const cost = TERRAIN_COST[terrainFor(step, battleId)];
+  if (mover.moveProgress < cost) return false;
+  mover.x = step.x;
+  mover.y = step.y;
+  mover.moveProgress = 0;
+  return adjacent
+    ? Math.abs(mover.x - destination.x) + Math.abs(mover.y - destination.y) === 1
+    : samePosition(mover, destination);
+}
+
+function reportUncertainty(
+  state: GameState,
+  unit: Unit,
+  observedAt: number,
+): EnemyObservation {
+  const confidence = Math.max(35, Math.min(95, 92 - Math.floor(random(state) * 35)));
+  const uncertainty = Math.ceil(unit.troops * (100 - confidence) / 100);
+  const error = Math.floor(random(state) * (uncertainty + 1));
+  const estimate = Math.max(0, unit.troops + (random(state) < 0.5 ? -error : error));
+  return {
+    unitId: unit.id,
+    name: unit.name,
+    x: unit.x,
+    y: unit.y,
+    estimatedTroops: estimate,
+    observedAt,
+    confidence,
+    estimatedRange: [
+      Math.max(0, estimate - uncertainty),
+      estimate + uncertainty,
+    ],
+  };
+}
+
+function dispatchReport(
+  state: GameState,
+  scout: Scout,
+  enemy: Unit,
+): void {
+  const observation = reportUncertainty(state, enemy, state.time);
+  state.messengers.push({
+    id: nextId(state, "messenger"),
+    faction: "player",
+    x: scout.x,
+    y: scout.y,
+    destination: BATTLES[state.battleId].bases.player,
+    moveProgress: 0,
+    status: "traveling",
+    purpose: "report",
+    report: observation,
+  });
+  scout.reportedUnitIds.push(enemy.id);
+  addEvent(state, "斥候が報告を作成し、本陣へ伝令を送りました。");
+}
+
+export function issueOrder(
+  original: GameState,
+  unitId: string,
+  kind: OrderKind,
+  target: Position,
+  targetUnitId?: string,
+  encounterPolicy: EncounterPolicy = "stop",
+): GameState {
+  if (!isValidDestination(target, original.battleId)) {
+    throw new Error("その地点には命令を出せません。");
+  }
+  const state = cloneState(original);
+  const unit = state.units.find(
+    (candidate) => candidate.id === unitId && candidate.faction === "player",
+  );
+  if (!unit) throw new Error("対象の味方部隊が見つかりません。");
+  if (state.status !== "playing") return state;
+
+  const order: Order = {
+    id: nextId(state, "order"),
+    kind,
+    target: { ...target },
+    targetUnitId,
+    encounterPolicy,
+    issuedAt: state.time,
+  };
+  state.messengers.push({
+    id: nextId(state, "messenger"),
+    faction: "player",
+    x: BATTLES[state.battleId].bases.player.x,
+    y: BATTLES[state.battleId].bases.player.y,
+    destination: { x: unit.x, y: unit.y },
+    moveProgress: 0,
+    status: "traveling",
+    purpose: "command",
+    targetUnitId: unit.id,
+    order,
+  });
+  addEvent(state, `伝令を${unit.name}へ派遣。命令は到着後に伝わります。`);
+  return state;
+}
+
+export function dispatchScout(
+  original: GameState,
+  target: Position,
+): GameState {
+  if (!isValidDestination(target, original.battleId)) {
+    throw new Error("斥候はその地点へ向かえません。");
+  }
+  const state = cloneState(original);
+  if (state.status !== "playing") return state;
+  const scout: Scout = {
+    id: nextId(state, "scout"),
+    x: BATTLES[state.battleId].bases.player.x,
+    y: BATTLES[state.battleId].bases.player.y,
+    target: { ...target },
+    moveProgress: 0,
+    returning: false,
+    completed: false,
+    reportedUnitIds: [],
+  };
+  state.scouts.push(scout);
+  addEvent(state, `本陣から斥候を地点 (${target.x + 1}, ${target.y + 1}) へ派遣しました。`);
+  return state;
+}
+
+function moveScouts(state: GameState): void {
+  for (const scout of state.scouts) {
+    if (scout.completed) continue;
+    const destination = scout.returning ? BATTLES[state.battleId].bases.player : scout.target;
+    const arrived = moveOneTile(state.battleId, scout, destination);
+    for (const enemy of state.units) {
+      if (
+        enemy.faction === "enemy" &&
+        enemy.troops > 0 &&
+        !scout.reportedUnitIds.includes(enemy.id) &&
+        Math.abs(enemy.x - scout.x) + Math.abs(enemy.y - scout.y) <= 3
+      ) {
+        dispatchReport(state, scout, enemy);
+        scout.returning = true;
+      }
+    }
+    if (arrived && scout.returning) {
+      scout.completed = true;
+      addEvent(state, "斥候が本陣へ帰還しました。");
+    }
+  }
+}
+
+function moveMessengers(state: GameState): void {
+  for (const messenger of state.messengers) {
+    if (messenger.status !== "traveling") continue;
+    const intercepted = state.units.some(
+      (unit) =>
+        unit.faction !== messenger.faction &&
+        unit.troops > 0 &&
+        Math.abs(unit.x - messenger.x) + Math.abs(unit.y - messenger.y) <= 1,
+    );
+    if (intercepted && random(state) < 0.03) {
+      messenger.status = "captured";
+      addEvent(
+        state,
+        `${messenger.faction === "player" ? "味方" : "敵"}の${messenger.purpose === "report" ? "報告" : "命令"}伝令が地点 (${messenger.x + 1}, ${messenger.y + 1}) で捕獲されました。`,
+        "internal",
+      );
+      if (messenger.faction === "player") {
+        addEvent(state, "伝令との連絡が途絶えました。");
+      }
+      continue;
+    }
+
+    const arrived = moveOneTile(state.battleId, messenger, messenger.destination);
+    if (!arrived) continue;
+
+    if (messenger.purpose === "report" && messenger.report) {
+      const report: IntelligenceReport = {
+        ...messenger.report,
+        arrivedAt: state.time,
+        id: nextId(state, "report"),
+      };
+      state.reports.push(report);
+      state.knownEnemies.player = [
+        ...state.knownEnemies.player.filter(
+          (item) => item.unitId !== report.unitId,
+        ),
+        {
+          unitId: report.unitId,
+          name: report.name,
+          x: report.x,
+          y: report.y,
+          estimatedTroops: report.estimatedTroops,
+          observedAt: report.observedAt,
+          confidence: report.confidence,
+          estimatedRange: report.estimatedRange,
+        },
+      ];
+      messenger.status = "arrived";
+      addEvent(state, `${report.name}の斥候報告が本陣に到着しました。`);
+      continue;
+    }
+
+    const unit = state.units.find(
+      (candidate) => candidate.id === messenger.targetUnitId,
+    );
+    if (unit && unit.troops > 0 && messenger.order) {
+      unit.order = messenger.order.kind === "wait" || messenger.order.kind === "defend"
+        ? { ...messenger.order, target: { x: unit.x, y: unit.y } }
+        : messenger.order;
+      unit.engagement = null;
+      unit.moveProgress = 0;
+      messenger.status = "arrived";
+      addEvent(state, `${unit.name}に命令が到着しました。`, unit.faction);
+    } else {
+      messenger.status = "captured";
+      addEvent(state, "伝令が目的地に到着できませんでした。", messenger.faction);
+    }
+  }
+}
+
+function moveUnits(state: GameState): void {
+  for (const unit of state.units) {
+    if (unit.troops <= 0 || !unit.order) continue;
+    if ((unit.order.kind === "wait" || unit.order.kind === "defend") &&
+        !unit.engagement && samePosition(unit, unit.order.target)) continue;
+    const target = unit.engagement?.lastKnownPosition ?? unit.order.target;
+    const occupied = (position: Position) =>
+      state.units.some((other) =>
+        other.id !== unit.id && other.troops > 0 && samePosition(other, position),
+      );
+    const enemyBlocked = (position: Position) =>
+      (unit.order?.encounterPolicy === "avoid" && unit.localKnownEnemies.some((enemy) =>
+        enemy.observedAt === state.time &&
+        Math.abs(enemy.x - position.x) + Math.abs(enemy.y - position.y) <= 1,
+      )) || unit.localKnownEnemies.some((enemy) =>
+        enemy.observedAt === state.time && samePosition(enemy, position));
+    const blocked = (position: Position) =>
+      enemyBlocked(position) || state.units.some((other) =>
+        other.id !== unit.id &&
+        other.troops > 0 &&
+        samePosition(other, position) &&
+        other.faction === unit.faction,
+      );
+    const arrived = moveOneTile(state.battleId, unit, target, blocked, unit.engagement !== null, occupied, enemyBlocked);
+    updateLocalObservations(state);
+    updateEncounters(state);
+    if (arrived) {
+      if (!unit.engagement && (unit.order.kind === "move" || unit.order.kind === "retreat")) {
+        addEvent(state, `${unit.name}が指定地点に到着しました。`, unit.faction);
+        unit.order = null;
+      }
+    }
+  }
+}
+
+function updateLocalObservations(state: GameState): void {
+  for (const unit of state.units) {
+    if (unit.troops <= 0) continue;
+    unit.localKnownEnemies = unit.localKnownEnemies.filter(
+      (observation) =>
+        state.time - observation.observedAt <= 60 &&
+        observation.observedAt !== state.time,
+    );
+    for (const enemy of state.units) {
+      if (
+        enemy.faction === unit.faction ||
+        enemy.troops <= 0 ||
+        Math.abs(enemy.x - unit.x) > 2 ||
+        Math.abs(enemy.y - unit.y) > 2
+      ) {
+        continue;
+      }
+      const observation: EnemyObservation = {
+        unitId: enemy.id,
+        name: enemy.name,
+        x: enemy.x,
+        y: enemy.y,
+        estimatedTroops: enemy.troops,
+        observedAt: state.time,
+        confidence: 100,
+        estimatedRange: [enemy.troops, enemy.troops],
+      };
+      unit.localKnownEnemies = [
+        ...unit.localKnownEnemies.filter((item) => item.unitId !== enemy.id),
+        observation,
+      ];
+    }
+  }
+}
+
+function updateEncounters(state: GameState): void {
+  const bases = BATTLES[state.battleId].bases;
+  for (const unit of state.units) {
+    if (unit.troops <= 0 || !unit.order) {
+      unit.engagement = null;
+      continue;
+    }
+    const visible = unit.localKnownEnemies
+      .filter((enemy) => enemy.observedAt === state.time)
+      .sort((a, b) =>
+        Math.abs(a.x - unit.x) + Math.abs(a.y - unit.y) -
+        Math.abs(b.x - unit.x) - Math.abs(b.y - unit.y) ||
+        (a.unitId < b.unitId ? -1 : a.unitId > b.unitId ? 1 : 0),
+      );
+    const currentTarget = visible.find((enemy) => enemy.unitId === unit.engagement?.targetUnitId);
+    if (unit.engagement && !currentTarget) unit.engagement = null;
+
+    const policy = unit.order.encounterPolicy ?? (unit.order.kind === "move" ? "stop" : undefined);
+    if (policy === "retreat" && visible.length > 0) {
+      if (unit.order.kind !== "retreat" || !samePosition(unit.order.target, bases[unit.faction])) {
+        unit.order = { ...unit.order, kind: "retreat", target: { ...bases[unit.faction] } };
+        unit.moveProgress = 0;
+        addEvent(state, `${unit.name}は敵を発見し、自陣へ撤退します。`, "internal");
+      }
+      unit.engagement = null;
+      continue;
+    }
+    if (policy === "avoid" && visible.length > 0) {
+      const enemyBase = bases[unit.faction === "player" ? "enemy" : "player"];
+      if (unit.order.kind !== "move" || !samePosition(unit.order.target, enemyBase)) {
+        unit.order = { ...unit.order, kind: "move", target: { ...enemyBase } };
+        unit.moveProgress = 0;
+        addEvent(state, `${unit.name}は敵を避け、敵本陣へ向かいます。`, "internal");
+      }
+      unit.engagement = null;
+      continue;
+    }
+    if (policy === "stop") {
+      if (visible.length > 0) {
+        if (unit.order.kind !== "wait" && unit.order.kind !== "defend") {
+          unit.order = { ...unit.order, kind: "wait", target: { x: unit.x, y: unit.y } };
+          unit.moveProgress = 0;
+          addEvent(state, `${unit.name}は敵を発見し、進軍を停止しました。`, "internal");
+        }
+      }
+      unit.engagement = null;
+      continue;
+    }
+    if (policy === "avoid" || policy === "retreat") {
+      unit.engagement = null;
+      continue;
+    }
+    if (policy !== "attack" && unit.order.kind !== "move" && unit.order.kind !== "attack") {
+      unit.engagement = null;
+      continue;
+    }
+    const target = currentTarget ?? visible.find((enemy) => enemy.unitId === unit.order?.targetUnitId) ?? visible[0];
+    if (!target) continue;
+    if (!unit.engagement) {
+      unit.moveProgress = 0;
+      addEvent(state, `${unit.name}が${target.name}を発見し、攻撃に向かいます。`, "internal");
+    }
+    unit.engagement = {
+      targetUnitId: target.unitId,
+      lastKnownPosition: { x: target.x, y: target.y },
+    };
+  }
+}
+
+function updateOfficerAutonomy(state: GameState): void {
+  const bases = BATTLES[state.battleId].bases;
+  for (const unit of state.units) {
+    if (unit.troops <= 0 || unit.order) continue;
+    const officer = getOfficer(state, unit.officerId);
+    const retreatThreshold = 20 + Math.round(officer.caution / 10);
+    if (
+      unit.morale <= retreatThreshold &&
+      !samePosition(unit, bases[unit.faction])
+    ) {
+      unit.order = {
+        id: nextId(state, "autonomy"),
+        kind: "retreat",
+        target: { ...bases[unit.faction] },
+        issuedAt: state.time,
+      };
+      addEvent(state, `${unit.name}が独自判断で後退を始めました。`, unit.faction);
+      continue;
+    }
+    const enemy = unit.localKnownEnemies
+      .filter((observation) => state.time - observation.observedAt <= 10)
+      .sort(
+        (a, b) =>
+          Math.abs(a.x - unit.x) +
+          Math.abs(a.y - unit.y) -
+          (Math.abs(b.x - unit.x) + Math.abs(b.y - unit.y)),
+      )[0];
+    if (!enemy) continue;
+    const relativeStrength = unit.troops / enemy.estimatedTroops;
+    const attackThreshold =
+      0.8 + officer.caution / 250 - officer.aggression / 500;
+    if (relativeStrength < attackThreshold && officer.caution >= 60) {
+      unit.order = {
+        id: nextId(state, "autonomy"),
+        kind: "retreat",
+        target: { ...bases[unit.faction] },
+        issuedAt: state.time,
+      };
+      addEvent(state, `${unit.name}が独自判断で後退を始めました。`, unit.faction);
+      continue;
+    }
+    if (relativeStrength < attackThreshold && officer.aggression < 70) continue;
+    unit.order = {
+      id: nextId(state, "autonomy"),
+      kind: "attack",
+      target: { x: enemy.x, y: enemy.y },
+      targetUnitId: enemy.unitId,
+      issuedAt: state.time,
+    };
+    addEvent(
+      state,
+      `${unit.name}が独自判断で行動を開始しました。`,
+      unit.faction,
+    );
+  }
+}
+
+function updateEnemyCommander(state: GameState): void {
+  if (state.time % 20 !== 0) return;
+  const bases = BATTLES[state.battleId].bases;
+  for (const unit of state.units) {
+    if (unit.faction !== "enemy" || unit.troops <= 0 || unit.order) continue;
+    const order: Order = {
+      id: nextId(state, "enemy-order"),
+      kind: "attack",
+      target: { ...bases.player },
+      issuedAt: state.time,
+    };
+    state.messengers.push({
+      id: nextId(state, "messenger"),
+      faction: "enemy",
+      x: bases.enemy.x,
+      y: bases.enemy.y,
+      destination: { x: unit.x, y: unit.y },
+      moveProgress: 0,
+      status: "traveling",
+      purpose: "command",
+      targetUnitId: unit.id,
+      order,
+    });
+    addEvent(state, `敵軍が${unit.name}に自陣への攻撃命令を送りました。`, "internal");
+  }
+}
+
+function resolveCombat(state: GameState): void {
+  if (state.time % 5 !== 0) return;
+  const attackers = state.units.filter((unit) => unit.troops > 0);
+  const damageByUnit = new Map<string, number>();
+  const engaged = new Set<string>();
+
+  for (const unit of attackers) {
+    const directions = new Set(attackers.filter((other) =>
+      other.faction !== unit.faction &&
+      Math.abs(other.x - unit.x) + Math.abs(other.y - unit.y) === 1,
+    ).map((other) => `${other.x - unit.x},${other.y - unit.y}`)).size;
+    if (directions !== unit.panicDirections && (directions >= 2 || unit.panicDirections >= 2)) {
+      const factor = directions >= 4 ? 10 : directions === 3 ? 25 : directions === 2 ? 50 : 100;
+      const text = directions >= 2
+        ? `${unit.name}は${directions}方向の敵に囲まれ、攻撃力が${factor}%になりました。`
+        : `${unit.name}の包囲が解け、攻撃力が回復しました。`;
+      addEvent(state, text, "internal");
+    }
+    unit.panicDirections = directions;
+  }
+
+  for (const unit of attackers.filter((candidate) => candidate.faction === "player")) {
+    for (const opponent of attackers.filter((candidate) => candidate.faction === "enemy")) {
+      if (
+        Math.abs(opponent.x - unit.x) + Math.abs(opponent.y - unit.y) <= 1 &&
+        (state.time - unit.lastCombatAt > 5 || state.time - opponent.lastCombatAt > 5)
+      ) {
+        addEvent(state, `${unit.name}と${opponent.name}が地点 (${unit.x + 1}, ${unit.y + 1}) 付近で交戦。`, "internal");
+      }
+    }
+  }
+
+  for (const unit of attackers) {
+    const opponent = attackers.find(
+      (other) =>
+        other.faction !== unit.faction &&
+        Math.abs(other.x - unit.x) + Math.abs(other.y - unit.y) <= 1,
+    );
+    if (!opponent) continue;
+    engaged.add(unit.id);
+    engaged.add(opponent.id);
+    const baseDamage = 8 + Math.floor(random(state) * 13);
+    const attackerOfficer = getOfficer(state, unit.officerId);
+    const defenderOfficer = getOfficer(state, opponent.officerId);
+    const attackFactor =
+      0.75 + attackerOfficer.martial / 200 + attackerOfficer.leadership / 400;
+    const defenseFactor = 1 - defenderOfficer.leadership / 500;
+    const panicFactor = unit.panicDirections >= 4 ? 0.1
+      : unit.panicDirections === 3 ? 0.25
+        : unit.panicDirections === 2 ? 0.5 : 1;
+    damageByUnit.set(
+      opponent.id,
+      (damageByUnit.get(opponent.id) ?? 0) +
+        Math.max(1, Math.floor(
+          baseDamage * (unit.morale / 100) * attackFactor * defenseFactor * panicFactor,
+        )),
+    );
+  }
+
+  for (const unit of attackers) {
+    const damage = damageByUnit.get(unit.id) ?? 0;
+    if (damage > 0) {
+      unit.troops = Math.max(0, unit.troops - damage);
+      unit.morale = Math.max(0, unit.morale - Math.ceil(damage / 12));
+      unit.fatigue = Math.min(100, unit.fatigue + 1);
+      unit.lastCombatAt = state.time;
+    } else if (unit.morale > 0 && !engaged.has(unit.id) && state.time - unit.lastCombatAt >= 15) {
+      unit.morale = Math.min(100, unit.morale + 1);
+      unit.fatigue = Math.max(0, unit.fatigue - 1);
+    }
+    if (unit.troops === 0 || unit.morale === 0) {
+      const lostMorale = unit.troops > 0;
+      unit.troops = 0;
+      addEvent(state, lostMorale ? `${unit.name}は士気を失い、潰走しました。` : `${unit.name}は潰走しました。`, unit.faction);
+      unit.order = null;
+    }
+  }
+}
+
+function updateVictory(state: GameState): void {
+  const { player: playerBase, enemy: enemyBase } = BATTLES[state.battleId].bases;
+  const enemyAtPlayerBase = state.units.some(
+    (unit) =>
+      unit.faction === "enemy" &&
+      unit.troops > 0 &&
+      unit.x === playerBase.x &&
+      unit.y === playerBase.y,
+  );
+  const playerAtPlayerBase = state.units.some(
+    (unit) =>
+      unit.faction === "player" &&
+      unit.troops > 0 &&
+      unit.x === playerBase.x &&
+      unit.y === playerBase.y,
+  );
+  const enemyAtEnemyBase = state.units.some(
+    (unit) =>
+      unit.faction === "enemy" &&
+      unit.troops > 0 &&
+      unit.x === enemyBase.x &&
+      unit.y === enemyBase.y,
+  );
+  const playerAtEnemyBase = state.units.some(
+    (unit) =>
+      unit.faction === "player" &&
+      unit.troops > 0 &&
+      unit.x === enemyBase.x &&
+      unit.y === enemyBase.y,
+  );
+  if (enemyAtPlayerBase && !playerAtPlayerBase) {
+    state.status = "player-lost";
+    const occupiers = state.units
+      .filter((unit) => unit.faction === "enemy" && unit.troops > 0 && samePosition(unit, playerBase))
+      .map((unit) => unit.name)
+      .join("・");
+    state.replay.outcome = `${occupiers}が自陣を占領しました。`;
+    addEvent(state, state.replay.outcome, "internal");
+    addEvent(state, "自陣が占領されました。敗北です。");
+    return;
+  }
+  if (playerAtEnemyBase && !enemyAtEnemyBase) {
+    state.status = "player-won";
+    const occupiers = state.units
+      .filter((unit) => unit.faction === "player" && unit.troops > 0 && samePosition(unit, enemyBase))
+      .map((unit) => unit.name)
+      .join("・");
+    state.replay.outcome = `${occupiers}が敵陣を占領しました。`;
+    addEvent(state, state.replay.outcome, "internal");
+    addEvent(state, "敵陣を占領しました。勝利です。");
+  }
+}
+
+export function tick(original: GameState): GameState {
+  const state = cloneState(original);
+  if (state.status !== "playing") return state;
+  state.time += 1;
+  moveScouts(state);
+  moveMessengers(state);
+  updateLocalObservations(state);
+  updateEncounters(state);
+  moveUnits(state);
+  updateLocalObservations(state);
+  updateOfficerAutonomy(state);
+  updateEnemyCommander(state);
+  resolveCombat(state);
+  updateLocalObservations(state);
+  updateVictory(state);
+  state.replay.frames.push(replayFrame(state));
+  return state;
+}
+
+export function getPlayerView(state: GameState): PlayerView {
+  const visibleEnemies = new Map<string, Pick<EnemyObservation, "unitId" | "x" | "y">>();
+  for (const unit of state.units) {
+    if (unit.faction !== "player" || unit.troops <= 0) continue;
+    for (const observation of unit.localKnownEnemies) {
+      if (observation.observedAt !== state.time) continue;
+      const { unitId, x, y } = observation;
+      visibleEnemies.set(unitId, { unitId, x, y });
+    }
+  }
+  return {
+    time: state.time,
+    status: state.status,
+    units: state.units
+      .filter((unit) => unit.faction === "player")
+      .map(({ localKnownEnemies: _localKnownEnemies, engagement: _engagement, panicDirections: _panicDirections, ...unit }) => ({
+        ...structuredClone(unit),
+        order: unit.order
+          ? { kind: unit.order.kind, issuedAt: unit.order.issuedAt, encounterPolicy: unit.order.encounterPolicy }
+          : null,
+      })),
+    officers: state.officers
+      .filter((officer) =>
+        state.units.some(
+          (unit) => unit.faction === "player" && unit.officerId === officer.id,
+        ),
+      )
+      .map((officer) => structuredClone(officer)),
+    scouts: state.scouts.map(
+      ({ id, x, y, target, returning, completed }) => ({
+        id,
+        x,
+        y,
+        target: structuredClone(target),
+        returning,
+        completed,
+      }),
+    ),
+    messengers: state.messengers
+      .filter(
+        (messenger) =>
+          messenger.faction === "player" && messenger.status === "traveling",
+      )
+      .map(({ id, x, y, purpose }) => ({ id, x, y, purpose })),
+    reports: state.reports.map((report) => structuredClone(report)),
+    knownEnemies: state.knownEnemies.player.map((enemy) =>
+      structuredClone(enemy),
+    ),
+    visibleEnemies: [...visibleEnemies.values()],
+    events: state.events
+      .filter((event) => event.audience === "player" || event.audience === "both")
+      .map((event) => structuredClone(event)),
+  };
+}
+
+export function isValidDestination(position: Position, battleId: BattleId = "river-three"): boolean {
+  return inBounds(position) && Number.isFinite(TERRAIN_COST[terrainFor(position, battleId)]);
+}

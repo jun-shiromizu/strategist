@@ -1,0 +1,301 @@
+- main [ref=e3]:
+  - generic [ref=e4]:
+    - generic [ref=e5]:
+      - paragraph [ref=e6]: 見えざる戦場の軍師
+      - heading "風聞 FUUBUN" [level=1] [ref=e7]
+    - generic [ref=e8]:
+      - generic [ref=e9]: 戦場時刻
+      - strong [ref=e10]: 06:00:01
+      - generic [ref=e11]: 敗北
+  - region "時間操作" [ref=e12]:
+    - button "▶ 再開" [disabled] [ref=e1551]
+    - generic [ref=e14]: 進行速度
+    - button "1x" [pressed] [ref=e15] [cursor=pointer]
+    - button "2x" [ref=e16] [cursor=pointer]
+    - button "4x" [ref=e17] [cursor=pointer]
+    - button "＋ 新規軍令" [disabled] [ref=e18]
+    - button "部隊" [ref=e19] [cursor=pointer]
+    - button "斥候報告 (0)" [ref=e1553] [cursor=pointer]
+    - button "戦況記録" [ref=e21] [cursor=pointer]
+    - button "新しい軍議" [ref=e22] [cursor=pointer]
+  - region "敗北 — 戦場の種明かし" [ref=e1554]:
+    - generic [ref=e1555]:
+      - heading "敗北 — 戦場の種明かし" [level=2] [ref=e1556]
+      - strong [ref=e1557]: 振り返り時刻 06:00:00
+      - button "種明かしの詳細" [ref=e1558] [cursor=pointer]
+    - generic [ref=e1559]:
+      - button "前へ" [disabled] [ref=e1560]
+      - generic [ref=e1561]: 時刻を選択
+      - slider "時刻を選択" [ref=e1562]: "0"
+      - button "次へ" [ref=e1563] [cursor=pointer]
+  - generic [ref=e26]:
+    - generic [ref=e27]:
+      - heading "実際の戦場図" [level=2] [ref=e1564]
+      - generic [ref=e31]:
+        - generic [ref=e32]: 味方
+        - generic [ref=e34]: 敵
+    - img "実際の戦場マップ 06:00:00" [ref=e1565]:
+      - generic "1,1 平地" [ref=e1310]
+      - generic "2,1 平地" [ref=e1311]
+      - generic "3,1 平地" [ref=e1312]
+      - generic "4,1 平地" [ref=e1313]
+      - generic "5,1 平地" [ref=e1314]
+      - generic "6,1 平地" [ref=e1315]
+      - generic "7,1 平地" [ref=e1316]
+      - generic "8,1 平地" [ref=e1317]
+      - generic "9,1 平地" [ref=e1318]
+      - generic "10,1 平地" [ref=e1319]
+      - generic "11,1 河川" [ref=e1320]: ≋
+      - generic "12,1 平地" [ref=e1321]
+      - generic "13,1 平地" [ref=e1322]
+      - generic "14,1 平地" [ref=e1323]
+      - generic "15,1 平地" [ref=e1324]
+      - generic "16,1 平地" [ref=e1325]
+      - generic "17,1 平地" [ref=e1326]
+      - generic "18,1 平地" [ref=e1327]
+      - generic "19,1 平地" [ref=e1328]
+      - generic "20,1 平地" [ref=e1329]
+      - generic "1,2 平地" [ref=e1330]
+      - generic "2,2 平地" [ref=e1331]
+      - generic "3,2 平地" [ref=e1332]
+      - generic "4,2 平地" [ref=e1333]
+      - generic "5,2 平地" [ref=e1334]
+      - generic "6,2 平地" [ref=e1335]
+      - generic "7,2 平地" [ref=e1336]
+      - generic "8,2 平地" [ref=e1337]
+      - generic "9,2 平地" [ref=e1338]
+      - generic "10,2 平地" [ref=e1339]
+      - generic "11,2 河川" [ref=e1340]: ≋
+      - generic "12,2 平地" [ref=e1341]
+      - generic "13,2 平地" [ref=e1342]
+      - generic "14,2 平地" [ref=e1343]
+      - generic "15,2 平地" [ref=e1344]
+      - generic "16,2 平地" [ref=e1345]
+      - generic "17,2 平地" [ref=e1346]
+      - generic "18,2 平地" [ref=e1347]
+      - generic "19,2 平地" [ref=e1348]
+      - generic "20,2 平地" [ref=e1349]
+      - generic "1,3 平地" [ref=e1350]
+      - generic "2,3 平地" [ref=e1351]
+      - generic "3,3 平地" [ref=e1352]
+      - generic "4,3 平地" [ref=e1353]
+      - generic "5,3 平地" [ref=e1354]
+      - generic "6,3 森林" [ref=e1355]: ♠
+      - generic "7,3 森林" [ref=e1356]: ♠
+      - generic "8,3 森林" [ref=e1357]: ♠
+      - generic "9,3 森林" [ref=e1358]: ♠
+      - generic "10,3 森林" [ref=e1359]: ♠
+      - generic "11,3 森林" [ref=e1360]: ♠
+      - generic "12,3 森林" [ref=e1361]: ♠
+      - generic "13,3 森林" [ref=e1362]: ♠
+      - generic "14,3 森林" [ref=e1363]: ♠
+      - generic "15,3 森林" [ref=e1364]: ♠
+      - generic "16,3 平地" [ref=e1365]
+      - generic "17,3 平地" [ref=e1366]
+      - generic "18,3 平地" [ref=e1367]
+      - generic "19,3 平地" [ref=e1368]
+      - generic "20,3 平地" [ref=e1369]
+      - generic "1,4 平地" [ref=e1370]
+      - generic "2,4 平地" [ref=e1371]
+      - generic "3,4 平地" [ref=e1372]
+      - generic "4,4 平地" [ref=e1373]
+      - generic "5,4 平地" [ref=e1374]
+      - generic "6,4 平地" [ref=e1375]
+      - generic "7,4 平地" [ref=e1376]
+      - generic "8,4 平地" [ref=e1377]
+      - generic "9,4 平地" [ref=e1378]
+      - generic "10,4 平地" [ref=e1379]
+      - generic "11,4 河川" [ref=e1380]: ≋
+      - generic "12,4 平地" [ref=e1381]
+      - generic "13,4 平地" [ref=e1382]
+      - generic "14,4 平地" [ref=e1383]
+      - generic "15,4 平地" [ref=e1384]
+      - generic "16,4 平地" [ref=e1385]
+      - generic "17,4 平地" [ref=e1386]
+      - generic "18,4 平地" [ref=e1387]
+      - generic "19,4 平地" [ref=e1388]
+      - generic "20,4 平地" [ref=e1389]
+      - generic "1,5 平地" [ref=e1390]
+      - generic "2,5 平地" [ref=e1391]
+      - generic "3,5 平地" [ref=e1392]
+      - generic "4,5 平地" [ref=e1393]
+      - generic "5,5 平地" [ref=e1394]
+      - generic "6,5 平地" [ref=e1395]
+      - generic "7,5 平地" [ref=e1396]
+      - generic "8,5 平地" [ref=e1397]
+      - generic "9,5 平地" [ref=e1398]
+      - generic "10,5 丘陵" [ref=e1399]
+      - generic "11,5 河川" [ref=e1400]: ≋
+      - generic "12,5 平地" [ref=e1401]
+      - generic "13,5 平地" [ref=e1402]
+      - generic "14,5 平地" [ref=e1403]
+      - generic "15,5 平地" [ref=e1404]
+      - generic "16,5 平地" [ref=e1405]
+      - generic "17,5 平地" [ref=e1406]
+      - generic "18,5 平地" [ref=e1407]
+      - generic "19,5 平地" [ref=e1408]
+      - generic "20,5 平地" [ref=e1409]
+      - generic "1,6 平地" [ref=e1410]
+      - generic "2,6 平地" [ref=e1411]
+      - generic "3,6 平地" [ref=e1412]
+      - generic "4,6 平地" [ref=e1413]
+      - generic "5,6 平地" [ref=e1414]
+      - generic "6,6 平地" [ref=e1415]
+      - generic "7,6 平地" [ref=e1416]
+      - generic "8,6 平地" [ref=e1417]
+      - generic "9,6 平地" [ref=e1418]
+      - generic "10,6 丘陵" [ref=e1419]
+      - generic "11,6 河川" [ref=e1420]: ≋
+      - generic "12,6 平地" [ref=e1421]
+      - generic "13,6 平地" [ref=e1422]
+      - generic "14,6 平地" [ref=e1423]
+      - generic "15,6 平地" [ref=e1424]
+      - generic "16,6 平地" [ref=e1425]
+      - generic "17,6 平地" [ref=e1426]
+      - generic "18,6 平地" [ref=e1427]
+      - generic "19,6 平地" [ref=e1428]
+      - generic "20,6 平地" [ref=e1429]
+      - generic "1,7 平地" [ref=e1430]
+      - generic "2,7 平地" [ref=e1431]
+      - generic "3,7 街道" [ref=e1432]
+      - generic "4,7 街道" [ref=e1433]
+      - generic "5,7 街道" [ref=e1434]
+      - generic "6,7 街道" [ref=e1435]
+      - generic "7,7 街道" [ref=e1436]
+      - generic "8,7 街道" [ref=e1437]
+      - generic "9,7 街道" [ref=e1438]
+      - generic "10,7 丘陵" [ref=e1439]
+      - generic "11,7 街道" [ref=e1440]
+      - generic "12,7 街道" [ref=e1441]
+      - generic "13,7 街道" [ref=e1442]
+      - generic "14,7 街道" [ref=e1443]
+      - generic "15,7 街道" [ref=e1444]
+      - generic "16,7 街道" [ref=e1445]
+      - generic "17,7 街道" [ref=e1446]
+      - generic "18,7 街道" [ref=e1447]
+      - generic "19,7 平地" [ref=e1448]
+      - generic "20,7 平地" [ref=e1449]
+      - generic "1,8 平地" [ref=e1450]
+      - generic "2,8 平地" [ref=e1451]
+      - generic "3,8 平地" [ref=e1452]
+      - generic "4,8 平地" [ref=e1453]
+      - generic "5,8 平地" [ref=e1454]
+      - generic "6,8 平地" [ref=e1455]
+      - generic "7,8 平地" [ref=e1456]
+      - generic "8,8 平地" [ref=e1457]
+      - generic "9,8 平地" [ref=e1458]
+      - generic "10,8 丘陵" [ref=e1459]
+      - generic "11,8 河川" [ref=e1460]: ≋
+      - generic "12,8 平地" [ref=e1461]
+      - generic "13,8 平地" [ref=e1462]
+      - generic "14,8 平地" [ref=e1463]
+      - generic "15,8 平地" [ref=e1464]
+      - generic "16,8 平地" [ref=e1465]
+      - generic "17,8 平地" [ref=e1466]
+      - generic "18,8 平地" [ref=e1467]
+      - generic "19,8 平地" [ref=e1468]
+      - generic "20,8 平地" [ref=e1469]
+      - generic "1,9 平地" [ref=e1470]
+      - generic "2,9 平地" [ref=e1471]
+      - generic "3,9 平地" [ref=e1472]
+      - generic "4,9 平地" [ref=e1473]
+      - generic "5,9 平地" [ref=e1474]
+      - generic "6,9 平地" [ref=e1475]
+      - generic "7,9 平地" [ref=e1476]
+      - generic "8,9 平地" [ref=e1477]
+      - generic "9,9 平地" [ref=e1478]
+      - generic "10,9 平地" [ref=e1479]
+      - generic "11,9 河川" [ref=e1480]: ≋
+      - generic "12,9 平地" [ref=e1481]
+      - generic "13,9 平地" [ref=e1482]
+      - generic "14,9 平地" [ref=e1483]
+      - generic "15,9 平地" [ref=e1484]
+      - generic "16,9 平地" [ref=e1485]
+      - generic "17,9 平地" [ref=e1486]
+      - generic "18,9 平地" [ref=e1487]
+      - generic "19,9 平地" [ref=e1488]
+      - generic "20,9 平地" [ref=e1489]
+      - generic "1,10 平地" [ref=e1490]
+      - generic "2,10 平地" [ref=e1491]
+      - generic "3,10 平地" [ref=e1492]
+      - generic "4,10 平地" [ref=e1493]
+      - generic "5,10 平地" [ref=e1494]
+      - generic "6,10 森林" [ref=e1495]: ♠
+      - generic "7,10 森林" [ref=e1496]: ♠
+      - generic "8,10 森林" [ref=e1497]: ♠
+      - generic "9,10 森林" [ref=e1498]: ♠
+      - generic "10,10 森林" [ref=e1499]: ♠
+      - generic "11,10 森林" [ref=e1500]: ♠
+      - generic "12,10 森林" [ref=e1501]: ♠
+      - generic "13,10 森林" [ref=e1502]: ♠
+      - generic "14,10 森林" [ref=e1503]: ♠
+      - generic "15,10 森林" [ref=e1504]: ♠
+      - generic "16,10 平地" [ref=e1505]
+      - generic "17,10 平地" [ref=e1506]
+      - generic "18,10 平地" [ref=e1507]
+      - generic "19,10 平地" [ref=e1508]
+      - generic "20,10 平地" [ref=e1509]
+      - generic "1,11 平地" [ref=e1510]
+      - generic "2,11 平地" [ref=e1511]
+      - generic "3,11 平地" [ref=e1512]
+      - generic "4,11 平地" [ref=e1513]
+      - generic "5,11 平地" [ref=e1514]
+      - generic "6,11 平地" [ref=e1515]
+      - generic "7,11 平地" [ref=e1516]
+      - generic "8,11 平地" [ref=e1517]
+      - generic "9,11 平地" [ref=e1518]
+      - generic "10,11 平地" [ref=e1519]
+      - generic "11,11 河川" [ref=e1520]: ≋
+      - generic "12,11 平地" [ref=e1521]
+      - generic "13,11 平地" [ref=e1522]
+      - generic "14,11 平地" [ref=e1523]
+      - generic "15,11 平地" [ref=e1524]
+      - generic "16,11 平地" [ref=e1525]
+      - generic "17,11 平地" [ref=e1526]
+      - generic "18,11 平地" [ref=e1527]
+      - generic "19,11 平地" [ref=e1528]
+      - generic "20,11 平地" [ref=e1529]
+      - generic "1,12 平地" [ref=e1530]
+      - generic "2,12 平地" [ref=e1531]
+      - generic "3,12 平地" [ref=e1532]
+      - generic "4,12 平地" [ref=e1533]
+      - generic "5,12 平地" [ref=e1534]
+      - generic "6,12 平地" [ref=e1535]
+      - generic "7,12 平地" [ref=e1536]
+      - generic "8,12 平地" [ref=e1537]
+      - generic "9,12 平地" [ref=e1538]
+      - generic "10,12 平地" [ref=e1539]
+      - generic "11,12 河川" [ref=e1540]: ≋
+      - generic "12,12 平地" [ref=e1541]
+      - generic "13,12 平地" [ref=e1542]
+      - generic "14,12 平地" [ref=e1543]
+      - generic "15,12 平地" [ref=e1544]
+      - generic "16,12 平地" [ref=e1545]
+      - generic "17,12 平地" [ref=e1546]
+      - generic "18,12 平地" [ref=e1547]
+      - generic "19,12 平地" [ref=e1548]
+      - generic "20,12 平地" [ref=e1549]
+      - generic:
+        - generic: 本
+        - generic: 敵
+      - generic "先鋒隊 · 500兵":
+        - generic: 先
+        - generic: "500"
+      - generic "中軍 · 500兵":
+        - generic: 中
+        - generic: "500"
+      - generic "後軍 · 500兵":
+        - generic: 後
+        - generic: "500"
+      - generic "敵先鋒 · 500兵":
+        - generic: 敵
+        - generic: "500"
+      - generic "敵中軍 · 500兵":
+        - generic: 敵
+        - generic: "500"
+      - generic "敵後軍 · 500兵":
+        - generic: 敵
+        - generic: "500"
+    - generic [ref=e530]:
+      - generic [ref=e531]: 両軍の実際の位置と兵力を表示しています。
+      - generic [ref=e532]: 本＝味方本陣 敵＝敵本陣
