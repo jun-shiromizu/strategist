@@ -134,7 +134,7 @@ function App() {
     }
   }, [wizard, infoPanel]);
 
-  function handleModalKeyDown(event: KeyboardEvent<HTMLDivElement>, close: () => void) {
+  function handleModalKeyDown(event: KeyboardEvent<HTMLElement>, close: () => void) {
     if (event.key === "Escape") {
       close();
       return;
@@ -554,8 +554,10 @@ function App() {
 
       </div>
       {(wizard === "type" || wizard === "order" || wizard === "policy") && view.status === "playing" && (
-        <div className="modal-backdrop" onKeyDown={(event) => handleModalKeyDown(event, () => setWizard(null))}>
-          <section className="modal" role="dialog" aria-modal="true" aria-labelledby="wizard-title">
+        <div className="modal-backdrop">
+          {/* eslint-disable-next-line jsx-a11y-x/no-noninteractive-element-interactions -- The dialog handles bubbled keyboard events for focus management. */}
+          <section className="modal" role="dialog" aria-modal="true" aria-labelledby="wizard-title"
+            onKeyDown={(event) => handleModalKeyDown(event, () => setWizard(null))}>
             <div className="modal-heading">
               <h2 id="wizard-title">{wizard === "type" ? "新規軍令" : wizard === "order" ? "命令を選択" : "敵を発見したら"}</h2>
               <button onClick={() => setWizard(null)} aria-label="軍令を閉じる">×</button>
@@ -580,8 +582,10 @@ function App() {
         </div>
       )}
       {infoPanel && (
-        <div className="modal-backdrop" onKeyDown={(event) => handleModalKeyDown(event, () => setInfoPanel(null))}>
-          <section className="modal info-modal" role="dialog" aria-modal="true" aria-labelledby="info-title">
+        <div className="modal-backdrop">
+          {/* eslint-disable-next-line jsx-a11y-x/no-noninteractive-element-interactions -- The dialog handles bubbled keyboard events for focus management. */}
+          <section className="modal info-modal" role="dialog" aria-modal="true" aria-labelledby="info-title"
+            onKeyDown={(event) => handleModalKeyDown(event, () => setInfoPanel(null))}>
             <div className="modal-heading">
               <h2 id="info-title">{{ units: "味方部隊", reports: "斥候報告", log: "戦況記録", replay: "種明かしの詳細", battle: "新しい軍議" }[infoPanel]}</h2>
               <button onClick={() => setInfoPanel(null)} aria-label="閉じる">×</button>

@@ -285,6 +285,9 @@ describe("simulation", () => {
     const afterDelivery = advance(ordered, 4);
     expect(afterDelivery.units.find((unit) => unit.id === "p2")?.order?.kind)
       .toBe("move");
+    const afterMovement = advance(afterDelivery, 8);
+    expect(afterMovement.units.find((unit) => unit.id === "p2"))
+      .toMatchObject({ x: 5, y: 6 });
   });
 
   it("can lose a messenger without delivering its command", () => {

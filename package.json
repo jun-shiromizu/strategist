@@ -6,17 +6,34 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "test": "vitest run --environment node"
+    "lint": "eslint . --max-warnings 0",
+    "test": "vitest run --environment node",
+    "test:coverage": "vitest run --environment node --coverage.enabled --coverage.reporter=json-summary",
+    "test:e2e": "playwright test",
+    "test:types": "tsc -p tsconfig.test-tooling.json"
   },
   "dependencies": {
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },
   "devDependencies": {
-    "@vitejs/plugin-react": "^4.3.4",
+    "@eslint-react/eslint-plugin": "^5.30.8",
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.65.2",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.1",
+    "@types/node": "^22.19.0",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^4.3.4",
+    "@vitest/coverage-v8": "^4.1.12",
+    "eslint": "^10.16.0",
+    "eslint-plugin-jsx-a11y-x": "^0.2.1",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.0",
+    "jsdom": "^26.1.0",
     "typescript": "~5.7.2",
+    "typescript-eslint": "^8.74.0",
     "vite": "^6.0.5",
     "vitest": "^4.1.12"
   }

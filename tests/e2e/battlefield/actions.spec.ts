@@ -1,0 +1,104 @@
+import { expect, test } from "../fixtures/game";
+
+test("BATTLE-001: 開戦時は未発見の敵を表示しない", async ({ gamePage: page }) => {
+  await expect(page.getByText("停止中")).toBeVisible();
+  await expect(page.getByRole("img", { name: "情報制限付き戦場マップ" })).toBeVisible();
+  await expect(page.locator('[aria-label^="視認中の敵 ("]')).toHaveCount(0);
+  await expect(page.getByText("敵先鋒")).toHaveCount(0);
+  await page.getByRole("button", { name: /斥候報告/ }).click();
+  await expect(page.getByRole("dialog", { name: "斥候報告" }))
+    .toContainText("報告はまだありません。");
+});
+
+test("BATTLE-002: 時間を再開・停止し速度を変更する", async ({ gamePage: page }) => {
+  await page.getByRole("button", { name: "4x" }).click();
+  await expect(page.getByRole("button", { name: "4x" })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "▶ 再開" }).click();
+  await page.clock.runFor(1000);
+  await expect(page.locator("header").getByText("06:00:04")).toBeVisible();
+  await page.getByRole("button", { name: "Ⅱ 停止" }).click();
+  await page.clock.runFor(1000);
+  await expect(page.locator("header").getByText("06:00:04")).toBeVisible();
+  await expect(page.getByText("停止中")).toBeVisible();
+});
+
+test("BATTLE-003: 通行不能な地点を拒否して斥候を派遣する", async ({ gamePage: page }) => {
+  await page.getByRole("button", { name: /新規軍令/ }).click();
+  await page.getByRole("button", { name: "斥候を派遣" }).click();
+  await expect(page.getByRole("status")).toContainText("斥候の行き先を選択");
+  await page.locator('g[aria-label="11,1 河川"]').click();
+  await expect(page.getByRole("alert")).toContainText("河川は通行できません");
+  await page.locator('g[aria-label="6,7 街道"]').click();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await expect(page.getByRole("status")).toHaveCount(0);
+  await expect(page.getByText(/本陣から斥候を地点 \(6, 7\) へ派遣しました/)).toBeVisible();
+});
+
+test("BATTLE-004: 命令は伝令が到着してから部隊に反映される", async ({ gamePage: page }) => {
+  await page.getByRole("button", { name: /新規軍令/ }).click();
+  await page.getByRole("button", { name: "武将に命令" }).click();
+  await page.locator('g[aria-label^="中軍・"]').click();
+  await page.getByRole("button", { name: "待機せよ" }).click();
+  await page.getByRole("button", { name: "敵を見たらこちらから仕掛けるな" }).click();
+
+  await page.getByRole("button", { name: "部隊", exact: true }).click();
+  let unit = page.getByRole("dialog", { name: "味方部隊" }).getByRole("listitem").filter({ hasText: "中軍" });
+  await expect(unit).toContainText("現在の命令：なし");
+  await page.getByRole("button", { name: "閉じる" }).click();
+  await page.getByRole("button", { name: "▶ 再開" }).click();
+  await page.clock.runFor(5000);
+  await page.getByRole("button", { name: "Ⅱ 停止" }).click();
+  await page.getByRole("button", { name: "部隊", exact: true }).click();
+  unit = page.getByRole("dialog", { name: "味方部隊" }).getByRole("listitem").filter({ hasText: "中軍" });
+  await expect(unit).toContainText("現在の命令：待機せよ");
+});
+
+test("BATTLE-005: 新しい戦場を選ぶと時間と速度を初期化する", async ({ gamePage: page }) => {
+  await page.getByRole("button", { name: "4x" }).click();
+  await page.getByRole("button", { name: "▶ 再開" }).click();
+  await page.clock.runFor(1000);
+  await expect(page.locator("header").getByText("06:00:04")).toBeVisible();
+  await page.getByRole("button", { name: "新しい軍議" }).click();
+  await page.getByRole("dialog", { name: "新しい軍議" })
+    .getByRole("button", { name: /田字路の戦いを開始/ }).click();
+  await expect(page.getByRole("heading", { name: /田字路の戦い/ })).toBeVisible();
+  await expect(page.locator("header").getByText("06:00:00")).toBeVisible();
+  await expect(page.getByText("停止中")).toBeVisible();
+  await expect(page.getByRole("button", { name: "1x" })).toHaveAttribute("aria-pressed", "true");
+});
+
+test("BATTLE-006: 斥候の発見は報告が到着するまで表示されない", async ({ gamePage: page }) => {
+  await page.getByRole("button", { name: /新規軍令/ }).click();
+  await page.getByRole("button", { name: "斥候を派遣" }).click();
+  await page.locator('g[aria-label="16,5 平地"]').click();
+  await page.getByRole("button", { name: "▶ 再開" }).click();
+  await page.clock.runFor(40_000);
+  await expect(page.getByRole("button", { name: "斥候報告 (0)" })).toBeVisible();
+  await page.clock.runFor(12_000);
+  await page.getByRole("button", { name: "斥候報告 (1)" }).click();
+  const report = page.getByRole("dialog", { name: "斥候報告" });
+  await expect(report).toContainText("敵中軍");
+  await expect(report).toContainText("兵力推定");
+  await expect(report).toContainText("信頼度");
+  await expect(report).toContainText("発見 06:00:26 · 到着 06:00:52");
+});
+
+test("BATTLE-007: 終戦後に実際の戦場と記録を振り返る", async ({ gamePage: page }) => {
+  await page.getByRole("button", { name: "▶ 再開" }).click();
+  await page.clock.runFor(333_000);
+  await expect(page.getByRole("heading", { name: /敗北 — 戦場の種明かし/ })).toBeVisible();
+  await expect(page.getByRole("img", { name: /実際の戦場マップ/ })).toBeVisible();
+  await page.getByRole("button", { name: "種明かしの詳細" }).click();
+  const details = page.getByRole("dialog", { name: "種明かしの詳細" });
+  await expect(details).toContainText("実際の出来事");
+  await expect(details).toContainText("味方");
+  await expect(details).toContainText("敵");
+});
+
+test("BATTLE-008: 軍令をキーボードで取り消せる", async ({ gamePage: page }) => {
+  await page.getByRole("button", { name: /新規軍令/ }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("dialog", { name: "新規軍令" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog", { name: "新規軍令" })).toHaveCount(0);
+});

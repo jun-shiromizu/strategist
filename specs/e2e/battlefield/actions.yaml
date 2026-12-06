@@ -1,0 +1,88 @@
+feature: 戦場画面の操作と情報制限
+scenarios:
+  - id: BATTLE-001
+    title: 開戦時は未発見の敵を表示しない
+    category: normal
+    status: implemented
+    preconditions: [fresh-battle]
+    steps:
+      - 戦場画面を確認し、斥候報告を開く。
+    expected:
+      - 戦場は停止中で、情報制限付きの地図が表示される。
+      - 未発見の敵部隊は表示されず、斥候報告はまだない。
+  - id: BATTLE-002
+    title: 時間を再開・停止し速度を変更する
+    category: normal
+    status: implemented
+    preconditions: [fresh-battle]
+    steps:
+      - 進行速度を4倍にして再開する。
+      - 1秒進めて停止し、さらに1秒進める。
+    expected:
+      - 戦場時刻は4秒進み、停止後は変化しない。
+      - 進行速度と停止状態が表示される。
+  - id: BATTLE-003
+    title: 通行不能な地点を拒否して斥候を派遣する
+    category: error
+    status: implemented
+    preconditions: [fresh-battle]
+    steps:
+      - 新規軍令から斥候の派遣を選ぶ。
+      - 河川の地点を選んでから、通行可能な地点を選ぶ。
+    expected:
+      - 河川を選ぶと通行できない旨が表示される。
+      - 通行可能な地点を選ぶと派遣が通知され、選択を終了する。
+  - id: BATTLE-004
+    title: 命令は伝令が到着してから部隊に反映される
+    category: normal
+    status: implemented
+    preconditions: [fresh-battle]
+    steps:
+      - 中軍に待機命令を発令し、部隊の現在の命令を確認する。
+      - 時間を進めて停止し、部隊の現在の命令を再確認する。
+    expected:
+      - 時間を進める前は現在の命令がない。
+      - 伝令の到着後は待機命令が表示される。
+  - id: BATTLE-005
+    title: 新しい戦場を選ぶと時間と速度を初期化する
+    category: normal
+    status: implemented
+    preconditions: [fresh-battle]
+    steps:
+      - 進行速度を4倍にして時間を進める。
+      - 新しい軍議から田字路の戦いを開始する。
+    expected:
+      - 新しい戦場が表示される。
+      - 戦場時刻と速度が初期値に戻り、停止中になる。
+  - id: BATTLE-006
+    title: 斥候の発見は報告が到着するまで表示されない
+    category: normal
+    status: implemented
+    preconditions: [fresh-battle]
+    steps:
+      - 地点「16,5」へ斥候を派遣し、時間を進める。
+      - 報告到着前と到着後の斥候報告を確認する。
+    expected:
+      - 報告の到着前は斥候報告がない。
+      - 到着後に敵部隊、兵力推定、信頼度、発見時刻と到着時刻が表示される。
+  - id: BATTLE-007
+    title: 終戦後に実際の戦場と記録を振り返る
+    category: normal
+    status: implemented
+    preconditions: [fresh-battle]
+    steps:
+      - 時間を進めて戦闘を終了する。
+      - 種明かしの詳細を開く。
+    expected:
+      - 終戦結果と実際の戦場マップが表示される。
+      - 詳細に両軍の情報と実際の出来事が表示される。
+  - id: BATTLE-008
+    title: 軍令をキーボードで取り消せる
+    category: normal
+    status: implemented
+    preconditions: [fresh-battle]
+    steps:
+      - 新規軍令をキーボードで開く。
+      - Escape キーを押す。
+    expected:
+      - 軍令ダイアログが開き、Escape キーで閉じる。
