@@ -108,9 +108,15 @@ export interface ReplayUnit extends Position {
   troops: number;
 }
 
+export interface AttackPair {
+  attackerUnitId: string;
+  targetUnitId: string;
+}
+
 export interface ReplayFrame {
   time: number;
   units: ReplayUnit[];
+  attacks: AttackPair[];
 }
 
 export interface BattleReplay {
@@ -147,5 +153,6 @@ export interface PlayerView {
   reports: IntelligenceReport[];
   knownEnemies: EnemyObservation[];
   visibleEnemies: Array<Pick<EnemyObservation, "unitId" | "x" | "y">>;
+  visibleAttacks: AttackPair[];
   events: GameEvent[];
 }

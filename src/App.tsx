@@ -85,6 +85,36 @@ function App() {
   const bases = battle.bases;
   const selectedUnit = view.units.find((unit) => unit.id === selectedUnitId);
   const mapSelection = wizard === "unit" || wizard === "scout-target" || wizard === "order-target";
+  const combatUnits = frame
+    ? frame.units.map(({ id, x, y, faction }) => ({ unitId: id, x, y, faction }))
+    : [
+      ...view.units.map(({ id, x, y }) => ({ unitId: id, x, y, faction: "player" as const })),
+      ...view.visibleEnemies.map(({ unitId, x, y }) => ({ unitId, x, y, faction: "enemy" as const })),
+    ];
+  const combatUnitsById = new Map(combatUnits.map((unit) => [unit.unitId, unit]));
+  const combatAttacks = frame?.attacks ?? view.visibleAttacks;
+  const combatArrows = combatAttacks.flatMap((attack) => {
+    const attacker = combatUnitsById.get(attack.attackerUnitId);
+    const target = combatUnitsById.get(attack.targetUnitId);
+    if (!attacker || !target) return [];
+    const startX = attacker.x * CELL + CELL / 2;
+    const startY = attacker.y * CELL + CELL / 2;
+    const endX = target.x * CELL + CELL / 2;
+    const endY = target.y * CELL + CELL / 2;
+    const distance = Math.hypot(endX - startX, endY - startY) || 1;
+    const offsetX = -(endY - startY) / distance * 3;
+    const offsetY = (endX - startX) / distance * 3;
+    const attackDirectionX = (endX - startX) / distance;
+    const attackDirectionY = (endY - startY) / distance;
+    return [{
+      ...attack,
+      x1: startX + attackDirectionX * 13 + offsetX,
+      y1: startY + attackDirectionY * 13 + offsetY,
+      x2: endX - attackDirectionX * 10 + offsetX,
+      y2: endY - attackDirectionY * 10 + offsetY,
+      faction: attacker.faction === "player" ? "friendly" : "hostile",
+    }];
+  });
 
   useEffect(() => {
     if (paused || game.status !== "playing") return undefined;
@@ -300,6 +330,10 @@ function App() {
             <div className="legend">
               <span><i className="legend-dot friendly" />味方</span>
               <span><i className="legend-dot hostile" />{frame ? "敵" : "視認中の敵"}</span>
+              {combatArrows.length > 0 && <>
+                <span><i className="combat-legend-arrow friendly" />味方の攻撃方向</span>
+                <span><i className="combat-legend-arrow hostile" />敵の攻撃方向</span>
+              </>}
               {!frame && <span><i className="legend-dot reported" />報告された敵（過去）</span>}
               {!frame && <span><i className="legend-dot scout" />斥候</span>}
               {!frame && <span><i className="legend-dot courier" />伝令</span>}
@@ -313,6 +347,14 @@ function App() {
               role="img"
               aria-label={frame ? `実際の戦場マップ ${formatTime(frame.time)}` : "情報制限付き戦場マップ"}
             >
+              <defs>
+                <marker id="friendly-attack-arrowhead" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                  <path d="M 0 0 L 10 5 L 0 10 z" className="friendly-attack-arrowhead" />
+                </marker>
+                <marker id="hostile-attack-arrowhead" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                  <path d="M 0 0 L 10 5 L 0 10 z" className="hostile-attack-arrowhead" />
+                </marker>
+              </defs>
               {Array.from({ length: MAP_HEIGHT }, (_, y) =>
                 Array.from({ length: MAP_WIDTH }, (_, x) => {
                   const position = { x, y };
@@ -392,6 +434,19 @@ function App() {
                   敵
                 </text>
               </g>
+
+              {combatArrows.map((arrow) => (
+                <line
+                  key={`${arrow.attackerUnitId}-${arrow.targetUnitId}`}
+                  className={`combat-arrow ${arrow.faction}`}
+                  x1={arrow.x1}
+                  y1={arrow.y1}
+                  x2={arrow.x2}
+                  y2={arrow.y2}
+                  markerEnd={`url(#${arrow.faction}-attack-arrowhead)`}
+                  pointerEvents="none"
+                />
+              ))}
 
               {!frame && view.knownEnemies
                 .filter((enemy) => !view.visibleEnemies.some((visible) => visible.unitId === enemy.unitId))

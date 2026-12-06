@@ -4,6 +4,7 @@ import {
   MAP_WIDTH,
   type BattleReplay,
   type BattleId,
+  type AttackPair,
   type EncounterPolicy,
   type EnemyObservation,
   type FactionId,
@@ -190,7 +191,22 @@ function replayFrame(state: GameState): ReplayFrame {
     units: state.units.map(({ id, name, faction, x, y, troops }) => ({
       id, name, faction, x, y, troops,
     })),
+    attacks: findAttackPairs(state.units),
   };
+}
+
+function findAttackPairs(
+  units: Array<Pick<Unit, "id" | "faction" | "x" | "y" | "troops">>,
+): AttackPair[] {
+  const activeUnits = units.filter((unit) => unit.troops > 0);
+  return activeUnits.flatMap((unit) => {
+    const target = activeUnits.find(
+      (other) =>
+        other.faction !== unit.faction &&
+        Math.abs(other.x - unit.x) + Math.abs(other.y - unit.y) <= 1,
+    );
+    return target ? [{ attackerUnitId: unit.id, targetUnitId: target.id }] : [];
+  });
 }
 
 function cloneState(original: GameState): GameState {
@@ -926,6 +942,14 @@ export function getPlayerView(state: GameState): PlayerView {
       visibleEnemies.set(unitId, { unitId, x, y });
     }
   }
+  const visibleEnemyIds = new Set(visibleEnemies.keys());
+  const unitsById = new Map(state.units.map((unit) => [unit.id, unit]));
+  const visibleAttacks = findAttackPairs(state.units).filter(({ attackerUnitId, targetUnitId }) => {
+    const attacker = unitsById.get(attackerUnitId)!;
+    const target = unitsById.get(targetUnitId)!;
+    return (attacker.faction !== "enemy" || visibleEnemyIds.has(attackerUnitId)) &&
+      (target.faction !== "enemy" || visibleEnemyIds.has(targetUnitId));
+  });
   return {
     time: state.time,
     status: state.status,
@@ -965,6 +989,7 @@ export function getPlayerView(state: GameState): PlayerView {
       structuredClone(enemy),
     ),
     visibleEnemies: [...visibleEnemies.values()],
+    visibleAttacks,
     events: state.events
       .filter((event) => event.audience === "player" || event.audience === "both")
       .map((event) => structuredClone(event)),

@@ -536,6 +536,59 @@ h1 span {
   font-size: 9px;
 }
 
+.combat-arrow {
+  fill: none;
+  stroke-width: 2.5px;
+  stroke-dasharray: 4 3;
+  animation: combat-charge 0.55s linear infinite;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.8));
+  pointer-events: none;
+}
+
+.combat-arrow.friendly {
+  stroke: #8bd1f2;
+  marker-end: url(#friendly-attack-arrowhead);
+}
+
+.combat-arrow.hostile {
+  stroke: #ff9a83;
+  marker-end: url(#hostile-attack-arrowhead);
+}
+
+.friendly-attack-arrowhead {
+  fill: #8bd1f2;
+}
+
+.hostile-attack-arrowhead {
+  fill: #ff9a83;
+}
+
+.combat-legend-arrow {
+  display: inline-block;
+  width: 14px;
+  height: 2px;
+}
+
+.combat-legend-arrow.friendly {
+  background: #8bd1f2;
+}
+
+.combat-legend-arrow.hostile {
+  background: #ff9a83;
+}
+
+@keyframes combat-charge {
+  to {
+    stroke-dashoffset: -14;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .combat-arrow {
+    animation: none;
+  }
+}
+
 .map-footer {
   display: flex;
   justify-content: space-between;

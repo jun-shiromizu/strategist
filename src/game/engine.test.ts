@@ -217,16 +217,23 @@ describe("simulation", () => {
 
   it("reveals actual unit positions and events only after the battle ends", () => {
     let state = advance(createInitialState(42), 21);
+    for (const unit of state.units) if (!["p1", "e1"].includes(unit.id)) unit.troops = 0;
+    const friendly = state.units.find((unit) => unit.id === "p1")!;
+    const enemy = state.units.find((unit) => unit.id === "e1")!;
+    Object.assign(friendly, { x: 2, y: 6 });
+    Object.assign(enemy, { x: 1, y: 6 });
     expect(getBattleReplay(state)).toBeNull();
     expect(JSON.stringify(getPlayerView(state))).not.toContain("敵軍が");
 
-    state.units.find((unit) => unit.id === "e1")!.x = 1;
-    state.units.find((unit) => unit.id === "e1")!.y = 6;
     state = tick(state);
     expect(state.status).toBe("player-lost");
     const replay = getBattleReplay(state)!;
     expect(replay.frames[0].units.find((unit) => unit.id === "e1")?.x).toBe(16);
     expect(replay.frames.at(-1)?.units.find((unit) => unit.id === "e1")?.x).toBe(1);
+    expect(replay.frames.at(-1)?.attacks).toEqual([
+      { attackerUnitId: "p1", targetUnitId: "e1" },
+      { attackerUnitId: "e1", targetUnitId: "p1" },
+    ]);
     expect(replay.outcome).toBe("敵先鋒が自陣を占領しました。");
     expect(replay.events.some((event) => event.text.includes("敵軍が"))).toBe(true);
     expect(replay.events.some((event) => event.text.includes("敵先鋒が自陣を占領"))).toBe(true);
@@ -431,6 +438,27 @@ describe("simulation", () => {
     expect(unseen.units.find((unit) => unit.id === "p1")?.localKnownEnemies).toHaveLength(0);
     expect(unseen.units.find((unit) => unit.id === "e1")?.localKnownEnemies).toHaveLength(0);
     expect(getPlayerView(unseen).visibleEnemies).toHaveLength(0);
+  });
+
+  it("shows attack directions only for currently visible adjacent enemies", () => {
+    const state = createInitialState(126);
+    for (const unit of state.units) if (!["p1", "e1"].includes(unit.id)) unit.troops = 0;
+    const friendly = state.units.find((unit) => unit.id === "p1")!;
+    const enemy = state.units.find((unit) => unit.id === "e1")!;
+    Object.assign(friendly, { x: 3, y: 4 });
+    Object.assign(enemy, { x: 4, y: 4 });
+    for (const unit of [friendly, enemy]) {
+      unit.order = { id: unit.id, kind: "wait", target: { x: unit.x, y: unit.y }, issuedAt: 0 };
+    }
+
+    const engaged = tick(state);
+    expect(getPlayerView(engaged).visibleAttacks).toEqual([
+      { attackerUnitId: "p1", targetUnitId: "e1" },
+      { attackerUnitId: "e1", targetUnitId: "p1" },
+    ]);
+
+    enemy.x = 7;
+    expect(getPlayerView(tick(state)).visibleAttacks).toEqual([]);
   });
 
   it("shows a sighting once until the last friendly observer loses sight", () => {
