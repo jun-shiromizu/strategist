@@ -50,9 +50,9 @@ const orderLabels: Record<OrderKind, string> = {
 
 const orderDescriptions: Record<OrderKind, string> = {
   move: "指定地点へ進みます。敵を発見した時の行動は、次の画面で選びます。",
-  attack: "指定地点へ進み、見つけた敵に接近して攻撃します。",
+  attack: "指定地点へ進みます。敵を発見した時は、次の画面で選ぶ方針に従います（「敵を見たら撃破」を選ぶと、見つけた敵に接近して攻撃します）。",
   defend: "命令が届いた時点の場所を守ります。",
-  retreat: "自陣へ向かいます。",
+  retreat: "選んだ地点へ後退します。敵を発見した時の行動は、次の画面で選びます。",
   wait: "命令が届いた時点の場所で待機します。",
 };
 

@@ -1123,8 +1123,16 @@ select {
   }
 
   @media (max-height: 600px) {
-    .topbar .eyebrow, .map-footer { display: none; }
+    .topbar .eyebrow { display: none; }
     .map-panel .panel-heading { margin: 0; }
     .latest-event { display: none; }
+    .map-footer {
+      flex-wrap: wrap;
+      height: auto;
+      min-height: 18px;
+      overflow: visible;
+      white-space: normal;
+      padding-top: 4px;
+    }
   }
 

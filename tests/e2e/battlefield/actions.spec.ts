@@ -103,3 +103,16 @@ test("BATTLE-008: 軍令をキーボードで取り消せる", async ({ gamePage
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog", { name: "新規軍令" })).toHaveCount(0);
 });
+
+test("BATTLE-009: 短い画面でも凡例の説明を全文読める", async ({ gamePage: page }) => {
+  await page.setViewportSize({ width: 700, height: 500 });
+  const footer = page.locator(".map-footer");
+
+  await expect(footer).toBeVisible();
+  await expect.poll(() => footer.evaluate((element) => {
+    const content = [element, ...element.querySelectorAll("span")];
+    return content.every((item) =>
+      item.scrollWidth <= item.clientWidth && item.scrollHeight <= item.clientHeight,
+    );
+  })).toBe(true);
+});

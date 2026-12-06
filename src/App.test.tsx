@@ -135,7 +135,8 @@ describe("battlefield interface", () => {
 
     const dialog = screen.getByRole("dialog", { name: "命令を選択" });
     expect(within(dialog).getByText(/指定地点へ進みます。敵を発見した時の行動/)).toBeTruthy();
-    expect(within(dialog).getByText(/指定地点へ進み、見つけた敵に接近して攻撃/)).toBeTruthy();
+    expect(within(dialog).getByText(/「敵を見たら撃破」を選ぶと、見つけた敵に接近して攻撃/)).toBeTruthy();
     expect(within(dialog).getByText(/命令が届いた時点の場所を守ります/)).toBeTruthy();
+    expect(within(dialog).getByText(/選んだ地点へ後退します/)).toBeTruthy();
   });
 });
