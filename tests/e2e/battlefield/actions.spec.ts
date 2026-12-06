@@ -5,6 +5,7 @@ test("BATTLE-001: 開戦時は未発見の敵を表示しない", async ({ gameP
   await expect(page.getByRole("img", { name: "情報制限付き戦場マップ" })).toBeVisible();
   await expect(page.locator('[aria-label^="視認中の敵 ("]')).toHaveCount(0);
   await expect(page.getByText("敵先鋒")).toHaveCount(0);
+  await expect(page.getByText(/実線は味方部隊が視認中の敵/)).toBeVisible();
   await page.getByRole("button", { name: /斥候報告/ }).click();
   await expect(page.getByRole("dialog", { name: "斥候報告" }))
     .toContainText("報告はまだありません。");
@@ -101,4 +102,17 @@ test("BATTLE-008: 軍令をキーボードで取り消せる", async ({ gamePage
   await expect(page.getByRole("dialog", { name: "新規軍令" })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog", { name: "新規軍令" })).toHaveCount(0);
+});
+
+test("BATTLE-009: 短い画面でも凡例の説明を全文読める", async ({ gamePage: page }) => {
+  await page.setViewportSize({ width: 700, height: 500 });
+  const footer = page.locator(".map-footer");
+
+  await expect(footer).toBeVisible();
+  await expect.poll(() => footer.evaluate((element) => {
+    const content = [element, ...element.querySelectorAll("span")];
+    return content.every((item) =>
+      item.scrollWidth <= item.clientWidth && item.scrollHeight <= item.clientHeight,
+    );
+  })).toBe(true);
 });

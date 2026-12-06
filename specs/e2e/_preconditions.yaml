@@ -1,4 +1,8 @@
 preconditions:
+  - id: first-visit
+    description: 初期表示で勝利条件・基本ルールと戦場選択の案内が開いている。
+    status: implemented
+    implementation: "tests/e2e/onboarding/briefing.spec.ts"
   - id: fresh-battle
     description: 初期戦場を停止した状態で表示し、テスト用の時計を使用する。
     status: implemented

@@ -48,6 +48,14 @@ const orderLabels: Record<OrderKind, string> = {
   wait: "待機せよ",
 };
 
+const orderDescriptions: Record<OrderKind, string> = {
+  move: "指定地点へ進みます。敵を発見した時の行動は、次の画面で選びます。",
+  attack: "指定地点へ進みます。敵を発見した時は、次の画面で選ぶ方針に従います（「敵を見たら撃破」を選ぶと、見つけた敵に接近して攻撃します）。",
+  defend: "命令が届いた時点の場所を守ります。",
+  retreat: "選んだ地点へ後退します。敵を発見した時の行動は、次の画面で選びます。",
+  wait: "命令が届いた時点の場所で待機します。",
+};
+
 const encounterLabels: Record<EncounterPolicy, string> = {
   attack: "敵を見たら撃破した上で作戦遂行せよ",
   stop: "敵を見たらこちらから仕掛けるな",
@@ -73,7 +81,7 @@ function App() {
   const [orderKind, setOrderKind] = useState<OrderKind>("move");
   const [encounterPolicy, setEncounterPolicy] = useState<EncounterPolicy>("stop");
   const [wizard, setWizard] = useState<WizardStep | null>(null);
-  const [infoPanel, setInfoPanel] = useState<InfoPanel | null>(null);
+  const [infoPanel, setInfoPanel] = useState<InfoPanel | null>("battle");
   const [error, setError] = useState("");
   const [replayIndex, setReplayIndex] = useState<number | null>(null);
 
@@ -271,6 +279,7 @@ function App() {
         <button className="reset-button" onClick={() => setInfoPanel("reports")}>斥候報告 ({view.reports.length})</button>
         <button className="reset-button" onClick={() => setInfoPanel("log")}>戦況記録</button>
         <button className="reset-button" onClick={() => setInfoPanel("battle")}>新しい軍議</button>
+        <button className="reset-button" onClick={() => setInfoPanel("battle")}>ヘルプ</button>
       </section>
 
       <div className="status-area">
@@ -547,7 +556,7 @@ function App() {
             </svg>
           </div>
           <div className="map-footer">
-            <span>{battle.id === "crossroads-seven" ? "暗い地形は通行できません。　" : ""}{frame ? "両軍の実際の位置と兵力を表示しています。" : "実線は軍団が視認中の敵、破線は過去の斥候報告です。"}</span>
+            <span>{battle.id === "crossroads-seven" ? "暗い地形は通行できません。　" : ""}{frame ? "両軍の実際の位置と兵力を表示しています。" : "実線は味方部隊が視認中の敵、破線は過去の斥候報告です。"}</span>
             <span>本＝味方本陣　敵＝敵本陣</span>
           </div>
         </section>
@@ -569,7 +578,10 @@ function App() {
                 <button onClick={() => setWizard("unit")}>武将に命令</button>
               </>}
               {wizard === "order" && (Object.entries(orderLabels) as [OrderKind, string][]).map(([kind, label]) => (
-                <button key={kind} onClick={() => { setOrderKind(kind); setWizard("policy"); }}>{label}</button>
+                <button key={kind} onClick={() => { setOrderKind(kind); setWizard("policy"); }}>
+                  <strong>{label}</strong>
+                  <span className="option-description">{orderDescriptions[kind]}</span>
+                </button>
               ))}
               {wizard === "policy" && (Object.entries(encounterLabels) as [EncounterPolicy, string][]).map(([policy, label]) => (
                 <button key={policy} onClick={() => choosePolicy(policy)}>{label}</button>
@@ -584,14 +596,28 @@ function App() {
       {infoPanel && (
         <div className="modal-backdrop">
           {/* eslint-disable-next-line jsx-a11y-x/no-noninteractive-element-interactions -- The dialog handles bubbled keyboard events for focus management. */}
-          <section className="modal info-modal" role="dialog" aria-modal="true" aria-labelledby="info-title"
+          <section className={`modal info-modal ${infoPanel === "battle" ? "battle-modal" : ""}`}
+            role="dialog" aria-modal="true" aria-labelledby="info-title"
             onKeyDown={(event) => handleModalKeyDown(event, () => setInfoPanel(null))}>
             <div className="modal-heading">
               <h2 id="info-title">{{ units: "味方部隊", reports: "斥候報告", log: "戦況記録", replay: "種明かしの詳細", battle: "新しい軍議" }[infoPanel]}</h2>
               <button onClick={() => setInfoPanel(null)} aria-label="閉じる">×</button>
             </div>
             {infoPanel === "battle" && <>
-              <p>戦場を選ぶと、現在の戦いを終了して最初から始めます。</p>
+              <section className="briefing-section" aria-labelledby="victory-conditions">
+                <h3 id="victory-conditions">勝利条件</h3>
+                <p>味方部隊が敵本陣に到達すれば勝利、敵部隊が自本陣に到達すれば敗北です。</p>
+              </section>
+              <section className="briefing-section" aria-labelledby="basic-rules">
+                <h3 id="basic-rules">基本ルール</h3>
+                <ul>
+                  <li>敵の位置は、味方の視認や斥候の報告で分かります。</li>
+                  <li>命令は伝令が届けて初めて有効になります。</li>
+                  <li>命令が届くまでは、武将が状況に応じて独自に行動します。</li>
+                </ul>
+              </section>
+              <h3 className="battle-choice-heading">戦場を選択</h3>
+              <p>戦場を選ぶと、その戦場で新しい対局を始めます。対局中に選び直すと現在の戦いは終了します。</p>
               <div className="wizard-options">
                 {Object.values(BATTLES).map((option) => (
                   <button key={option.id} onClick={() => resetGame(option.id)}>

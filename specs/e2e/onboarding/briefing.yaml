@@ -1,0 +1,38 @@
+feature: 初回案内と操作ヘルプ
+scenarios:
+  - id: GUIDE-001
+    title: 初回案内から戦場を選んで対局を始める
+    category: normal
+    status: implemented
+    preconditions: [first-visit]
+    steps:
+      - 初回案内で勝利条件と基本ルールを確認する。
+      - 田字路の戦いを選んで開始する。
+    expected:
+      - 味方が敵本陣に到達すると勝利し、敵が自本陣に到達すると敗北することが表示される。
+      - 敵の情報、伝令による命令の到着、武将の自律行動について基本ルールが表示される。
+      - 選んだ戦場が表示され、案内ダイアログが閉じる。
+  - id: GUIDE-002
+    title: 対局中にヘルプを再表示しても状態を保つ
+    category: regression
+    status: implemented
+    preconditions: [first-visit]
+    steps:
+      - 河畔の戦いを開始し、進行速度を4倍にする。
+      - ヘルプを開き、閉じる。
+    expected:
+      - 初回案内と同じ勝利条件・基本ルール・戦場選択が表示される。
+      - ヘルプを閉じた後も河畔の戦いと4倍の進行速度が維持される。
+  - id: GUIDE-003
+    title: 命令を選ぶと移動・攻撃・防御の違いが分かる
+    category: normal
+    status: implemented
+    preconditions: [first-visit]
+    steps:
+      - 戦場を開始し、新規軍令から武将に命令する。
+      - 味方部隊を選び、命令の選択画面を確認する。
+    expected:
+      - 移動は指定地点へ向かう命令であると表示される。
+      - 攻撃は指定地点へ進む命令であり、敵発見時は選択した方針に従い、「敵を見たら撃破」を選ぶと敵に接近して攻撃すると表示される。
+      - 防御は命令が届いた時点の場所を守る命令であると表示される。
+      - 撤退は選んだ地点へ後退する命令であると表示される。

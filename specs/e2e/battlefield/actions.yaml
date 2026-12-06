@@ -10,6 +10,7 @@ scenarios:
     expected:
       - 戦場は停止中で、情報制限付きの地図が表示される。
       - 未発見の敵部隊は表示されず、斥候報告はまだない。
+      - 地図の凡例説明が最後まで読め、誤記がない。
   - id: BATTLE-002
     title: 時間を再開・停止し速度を変更する
     category: normal
@@ -86,3 +87,14 @@ scenarios:
       - Escape キーを押す。
     expected:
       - 軍令ダイアログが開き、Escape キーで閉じる。
+  - id: BATTLE-009
+    title: 短い画面でも凡例の説明を全文読める
+    category: regression
+    status: implemented
+    preconditions: [fresh-battle]
+    steps:
+      - 画面幅700px、高さ500pxの表示にする。
+      - 地図下部の説明を確認する。
+    expected:
+      - 地図下部の説明が表示される。
+      - 説明文とその領域が横方向・縦方向に切れず、全文読める。
