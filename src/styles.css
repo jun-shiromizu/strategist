@@ -941,9 +941,14 @@ select {
 
   .map-panel .panel-heading {
     flex: none;
-    height: 32px;
-    overflow: hidden;
+    min-height: 32px;
+    align-items: flex-start;
     margin-bottom: 5px;
+  }
+
+  .map-panel .legend {
+    max-width: 60%;
+    justify-content: flex-end;
   }
 
   .map-panel .panel-heading h2 {
@@ -1008,6 +1013,10 @@ select {
     box-shadow: 0 12px 40px #0009;
   }
 
+  .battle-modal {
+    width: min(680px, 100%);
+  }
+
   .modal-heading {
     display: flex;
     justify-content: space-between;
@@ -1029,6 +1038,48 @@ select {
   .wizard-options button {
     padding: 11px 14px;
     text-align: left;
+  }
+
+  .option-description {
+    display: block;
+    margin-top: 4px;
+    color: #b6c0b2;
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 1.6;
+  }
+
+  .briefing-section {
+    margin: 0 0 16px;
+  }
+
+  .briefing-section h3,
+  .battle-choice-heading {
+    margin: 0 0 6px;
+    color: var(--gold);
+    font-size: 14px;
+  }
+
+  .briefing-section p,
+  .briefing-section ul {
+    margin: 0;
+    color: #d3d8c8;
+    font-size: 13px;
+    line-height: 1.7;
+  }
+
+  .briefing-section ul {
+    padding-left: 1.4em;
+  }
+
+  .battle-choice-heading {
+    margin-top: 20px;
+  }
+
+  .battle-choice-heading + p {
+    margin-bottom: 10px;
+    color: #b6c0b2;
+    font-size: 12px;
   }
 
   .modal button:hover,
@@ -1059,7 +1110,7 @@ select {
     .clock-block { max-width: none; padding: 5px; }
     .controls { gap: 4px; padding: 4px 0; }
     .command-button { margin-left: 0; }
-    .legend { gap: 3px 6px; }
+    .map-panel .legend { max-width: 55%; gap: 3px 6px; }
     .map-footer { flex-direction: row; }
   }
 
@@ -1072,7 +1123,7 @@ select {
   }
 
   @media (max-height: 600px) {
-    .topbar .eyebrow, .map-footer, .legend { display: none; }
+    .topbar .eyebrow, .map-footer { display: none; }
     .map-panel .panel-heading { margin: 0; }
     .latest-event { display: none; }
   }

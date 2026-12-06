@@ -6,6 +6,11 @@ import App from "./App";
 
 afterEach(cleanup);
 
+async function dismissBattleBriefing(user: ReturnType<typeof userEvent.setup>) {
+  const dialog = screen.getByRole("dialog", { name: "新しい軍議" });
+  await user.click(within(dialog).getByRole("button", { name: "閉じる" }));
+}
+
 describe("battlefield interface", () => {
   it("shows only the information available to the player at the start", () => {
     render(<App />);
@@ -14,11 +19,48 @@ describe("battlefield interface", () => {
     expect(screen.getByRole("img", { name: "情報制限付き戦場マップ" })).toBeTruthy();
     expect(screen.queryByLabelText(/視認中の敵 \(/)).toBeNull();
     expect(screen.queryByText("敵先鋒")).toBeNull();
+    expect(screen.getByText(/実線は味方部隊が視認中の敵/)).toBeTruthy();
+    expect(screen.queryByText(/軍団が視認/)).toBeNull();
+  });
+
+  it("shows the initial briefing and starts the selected battlefield", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    const dialog = screen.getByRole("dialog", { name: "新しい軍議" });
+    expect(within(dialog).getByText("勝利条件")).toBeTruthy();
+    expect(within(dialog).getByText(/味方部隊が敵本陣に到達すれば勝利/)).toBeTruthy();
+    expect(within(dialog).getByText(/敵の位置は、味方の視認や斥候の報告で分かります/)).toBeTruthy();
+    expect(within(dialog).getByText(/命令は伝令が届けて初めて有効/)).toBeTruthy();
+    expect(within(dialog).getByText(/命令が届くまでは、武将が状況に応じて独自に行動/)).toBeTruthy();
+
+    await user.click(within(dialog).getByRole("button", { name: /田字路の戦いを開始/ }));
+    expect(screen.queryByRole("dialog", { name: "新しい軍議" })).toBeNull();
+    expect(screen.getByRole("heading", { name: /田字路の戦い/ })).toBeTruthy();
+  });
+
+  it("reopens the briefing from help without resetting the current game", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    const initialDialog = screen.getByRole("dialog", { name: "新しい軍議" });
+    await user.click(within(initialDialog).getByRole("button", { name: /田字路の戦いを開始/ }));
+    await user.click(screen.getByRole("button", { name: "4x" }));
+    await user.click(screen.getByRole("button", { name: "ヘルプ" }));
+
+    const helpDialog = screen.getByRole("dialog", { name: "新しい軍議" });
+    expect(within(helpDialog).getByText("勝利条件")).toBeTruthy();
+    expect(within(helpDialog).getByRole("button", { name: /田字路の戦いを開始/ })).toBeTruthy();
+    await user.click(within(helpDialog).getByRole("button", { name: "閉じる" }));
+
+    expect(screen.getByRole("heading", { name: /田字路の戦い/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "4x" }).getAttribute("aria-pressed")).toBe("true");
   });
 
   it("opens and cancels the command flow", async () => {
     const user = userEvent.setup();
     render(<App />);
+    await dismissBattleBriefing(user);
 
     await user.click(screen.getByRole("button", { name: /新規軍令/ }));
     expect(screen.getByRole("dialog", { name: "新規軍令" })).toBeTruthy();
@@ -34,6 +76,7 @@ describe("battlefield interface", () => {
   ])("traps focus and closes %s with Escape", async (buttonName, title) => {
     const user = userEvent.setup();
     render(<App />);
+    await dismissBattleBriefing(user);
 
     await user.click(screen.getByRole("button", { name: buttonName }));
     const dialog = screen.getByRole("dialog", { name: title });
@@ -50,6 +93,7 @@ describe("battlefield interface", () => {
   it("rejects impassable terrain and accepts a valid scouting destination", async () => {
     const user = userEvent.setup();
     render(<App />);
+    await dismissBattleBriefing(user);
 
     await user.click(screen.getByRole("button", { name: /新規軍令/ }));
     await user.click(screen.getByRole("button", { name: "斥候を派遣" }));
@@ -64,6 +108,7 @@ describe("battlefield interface", () => {
   it("starts a different battle with reset time and controls", async () => {
     const user = userEvent.setup();
     render(<App />);
+    await dismissBattleBriefing(user);
 
     await user.click(screen.getByRole("button", { name: "4x" }));
     await user.click(screen.getByRole("button", { name: "新しい軍議" }));
@@ -74,5 +119,23 @@ describe("battlefield interface", () => {
     expect(within(screen.getByRole("banner")).getByText("06:00:00")).toBeTruthy();
     expect(screen.getByRole("button", { name: "1x" }).getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByText("停止中")).toBeTruthy();
+  });
+
+  it("explains movement, attack, and defense when choosing an order", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await dismissBattleBriefing(user);
+
+    await user.click(screen.getByRole("button", { name: /新規軍令/ }));
+    await user.click(screen.getByRole("button", { name: "武将に命令" }));
+    const friendlyUnits = screen.getAllByRole("button", { name: /を選択$/ });
+    const firstUnit = friendlyUnits.at(0);
+    if (!firstUnit) throw new Error("No friendly units were available to select");
+    await user.click(firstUnit);
+
+    const dialog = screen.getByRole("dialog", { name: "命令を選択" });
+    expect(within(dialog).getByText(/指定地点へ進みます。敵を発見した時の行動/)).toBeTruthy();
+    expect(within(dialog).getByText(/指定地点へ進み、見つけた敵に接近して攻撃/)).toBeTruthy();
+    expect(within(dialog).getByText(/命令が届いた時点の場所を守ります/)).toBeTruthy();
   });
 });
