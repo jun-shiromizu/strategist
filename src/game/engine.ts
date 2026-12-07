@@ -151,6 +151,8 @@ export function createInitialState(seed = 20261130, battleId: BattleId = "river-
         audience: "player",
       },
     ],
+    approachingBaseIds: [],
+    engagedUnitIds: [],
     replay: { frames: [], events: [], outcome: null },
   };
   const extraNames = ["左翼隊", "右翼隊", "遊撃隊", "親衛隊"];
@@ -246,12 +248,14 @@ function addEvent(
   state: GameState,
   text: string,
   audience: GameEvent["audience"] = "player",
+  banner?: string,
 ): void {
   const event: GameEvent = {
     id: nextId(state, "event"),
     time: state.time,
     text,
     audience,
+    ...(banner ? { banner } : {}),
   };
   state.replay.events.push(event);
   if (audience !== "internal") {
@@ -712,7 +716,8 @@ function updateOfficerAutonomy(state: GameState): void {
         target: { ...bases[unit.faction] },
         issuedAt: state.time,
       };
-      addEvent(state, `${unit.name}が独自判断で後退を始めました。`, unit.faction);
+      addEvent(state, `${unit.name}が独自判断で後退を始めました。`, unit.faction,
+        `${unit.name}、独自判断で後退！`);
       continue;
     }
     const enemy = unit.localKnownEnemies
@@ -734,7 +739,8 @@ function updateOfficerAutonomy(state: GameState): void {
         target: { ...bases[unit.faction] },
         issuedAt: state.time,
       };
-      addEvent(state, `${unit.name}が独自判断で後退を始めました。`, unit.faction);
+      addEvent(state, `${unit.name}が独自判断で後退を始めました。`, unit.faction,
+        `${unit.name}、独自判断で後退！`);
       continue;
     }
     if (relativeStrength < attackThreshold && officer.aggression < 70) continue;
@@ -749,6 +755,7 @@ function updateOfficerAutonomy(state: GameState): void {
       state,
       `${unit.name}が独自判断で行動を開始しました。`,
       unit.faction,
+      `${unit.name}、独自判断で出撃！`,
     );
   }
 }
@@ -841,6 +848,18 @@ function resolveCombat(state: GameState): void {
 
   for (const unit of attackers) {
     const damage = damageByUnit.get(unit.id) ?? 0;
+    if (unit.faction === "player") {
+      const wasEngaged = state.engagedUnitIds.includes(unit.id);
+      if (engaged.has(unit.id) && !wasEngaged) {
+        addEvent(state, `${unit.name}が交戦を開始しました。`, "player", `${unit.name}、交戦開始！`);
+      } else if (!engaged.has(unit.id) && wasEngaged) {
+        addEvent(state, `${unit.name}の交戦が終了しました。`);
+      }
+    }
+    const seenByPlayer = unit.faction === "player"
+      ? null
+      : attackers.some((ally) => ally.faction === "player" &&
+        ally.localKnownEnemies.some((o) => o.unitId === unit.id && o.observedAt === state.time));
     if (damage > 0) {
       unit.troops = Math.max(0, unit.troops - damage);
       unit.morale = Math.max(0, unit.morale - Math.ceil(damage / 12));
@@ -853,10 +872,20 @@ function resolveCombat(state: GameState): void {
     if (unit.troops === 0 || unit.morale === 0) {
       const lostMorale = unit.troops > 0;
       unit.troops = 0;
-      addEvent(state, lostMorale ? `${unit.name}は士気を失い、潰走しました。` : `${unit.name}は潰走しました。`, unit.faction);
+      const text = lostMorale ? `${unit.name}は士気を失い、潰走しました。` : `${unit.name}は潰走しました。`;
+      if (unit.faction === "player") {
+        addEvent(state, text, unit.faction, `${unit.name}、敗走！`);
+      } else {
+        addEvent(state, text, unit.faction);
+        if (seenByPlayer) {
+          addEvent(state, lostMorale ? `${unit.name}が敗走しました。` : `${unit.name}を撃破しました。`, "player",
+            lostMorale ? `${unit.name}、敗走！` : `${unit.name}を撃破！`);
+        }
+      }
       unit.order = null;
     }
   }
+  state.engagedUnitIds = [...engaged].filter((id) => state.units.some((unit) => unit.id === id && unit.troops > 0));
 }
 
 function updateVictory(state: GameState): void {
@@ -912,6 +941,28 @@ function updateVictory(state: GameState): void {
   }
 }
 
+const BASE_APPROACH_RADIUS = 3;
+const BASE_APPROACH_RELEASE_RADIUS = 5;
+
+function updateBaseApproach(state: GameState): void {
+  const base = BATTLES[state.battleId].bases.player;
+  for (const enemy of state.units) {
+    if (enemy.faction !== "enemy") continue;
+    const distance = Math.abs(enemy.x - base.x) + Math.abs(enemy.y - base.y);
+    const announced = state.approachingBaseIds.includes(enemy.id);
+    if (enemy.troops <= 0 || distance > BASE_APPROACH_RELEASE_RADIUS) {
+      if (announced) state.approachingBaseIds = state.approachingBaseIds.filter((id) => id !== enemy.id);
+      continue;
+    }
+    if (announced || distance > BASE_APPROACH_RADIUS) continue;
+    const seen = state.units.some((unit) => unit.faction === "player" && unit.troops > 0 &&
+      unit.localKnownEnemies.some((o) => o.unitId === enemy.id && o.observedAt === state.time));
+    if (!seen) continue;
+    state.approachingBaseIds.push(enemy.id);
+    addEvent(state, `${enemy.name}が本陣に接近しています。`, "player", `${enemy.name}、本陣に接近！`);
+  }
+}
+
 export function tick(original: GameState): GameState {
   const state = cloneState(original);
   if (state.status !== "playing") return state;
@@ -926,19 +977,34 @@ export function tick(original: GameState): GameState {
   updateEnemyCommander(state);
   resolveCombat(state);
   updateLocalObservations(state);
+  updateBaseApproach(state);
   updateVictory(state);
   state.replay.frames.push(replayFrame(state));
   return state;
 }
 
+function estimateTroops(unitId: string, troops: number, time: number): number {
+  let hash = 2166136261;
+  for (const char of `${unitId}:${Math.floor(time / 10)}`) {
+    hash = Math.imul(hash ^ char.charCodeAt(0), 16777619) >>> 0;
+  }
+  const error = (hash % 31 - 15) / 100;
+  return Math.max(10, Math.round(troops * (1 + error) / 10) * 10);
+}
+
 export function getPlayerView(state: GameState): PlayerView {
   const visibleEnemies = new Map<string, Pick<EnemyObservation, "unitId" | "x" | "y">>();
+  const visibleEnemyEstimates = new Map<string, Pick<EnemyObservation, "unitId" | "estimatedTroops">>();
   for (const unit of state.units) {
     if (unit.faction !== "player" || unit.troops <= 0) continue;
     for (const observation of unit.localKnownEnemies) {
       if (observation.observedAt !== state.time) continue;
       const { unitId, x, y } = observation;
       visibleEnemies.set(unitId, { unitId, x, y });
+      visibleEnemyEstimates.set(unitId, {
+        unitId,
+        estimatedTroops: estimateTroops(unitId, observation.estimatedTroops, state.time),
+      });
     }
   }
   const visibleEnemyIds = new Set(visibleEnemies.keys());
@@ -988,10 +1054,14 @@ export function getPlayerView(state: GameState): PlayerView {
       structuredClone(enemy),
     ),
     visibleEnemies: [...visibleEnemies.values()],
+    visibleEnemyEstimates: [...visibleEnemyEstimates.values()],
     visibleAttacks,
     events: state.events
       .filter((event) => event.audience === "player" || event.audience === "both")
-      .map((event) => structuredClone(event)),
+      .map(({ banner: _banner, ...event }) => structuredClone(event)),
+    banners: state.events
+      .filter((event) => event.banner && (event.audience === "player" || event.audience === "both"))
+      .map((event) => ({ id: event.id, time: event.time, text: event.banner! })),
   };
 }
 

@@ -348,6 +348,7 @@ h1 span {
 }
 
 .map-panel {
+  position: relative;
   min-width: 0;
   padding: 17px;
 }
@@ -536,9 +537,16 @@ h1 span {
   font-size: 9px;
 }
 
+.combat-arrow-halo {
+  stroke: rgba(10, 16, 12, 0.85);
+  stroke-width: 7px;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+
 .combat-arrow {
   fill: none;
-  stroke-width: 2.5px;
+  stroke-width: 4px;
   stroke-dasharray: 4 3;
   animation: combat-charge 0.55s linear infinite;
   filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.8));
@@ -585,6 +593,60 @@ h1 span {
 
 @media (prefers-reduced-motion: reduce) {
   .combat-arrow {
+    animation: none;
+  }
+}
+
+.battle-banner {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 5;
+  max-width: 90%;
+  padding: 10px 28px;
+  border: 2px solid var(--gold);
+  border-radius: 6px;
+  background: rgba(12, 20, 15, 0.88);
+  color: #fff4cf;
+  font-size: clamp(20px, 3.2vw, 36px);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-align: center;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  animation: banner-pop 1s ease-out both;
+}
+
+@keyframes banner-pop {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.85); }
+  15%, 80% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1); }
+}
+
+.unit-count.troop-loss {
+  fill: #ff6b57;
+  font-weight: 800;
+}
+
+.troop-loss-popup {
+  fill: #ff6b57;
+  stroke: #1a0d0a;
+  stroke-width: 3px;
+  paint-order: stroke;
+  font-size: 13px;
+  font-weight: 800;
+  animation: troop-loss-rise 1.5s ease-out both;
+}
+
+@keyframes troop-loss-rise {
+  from { opacity: 1; transform: translateY(0); }
+  to { opacity: 0; transform: translateY(-12px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .battle-banner,
+  .troop-loss-popup {
     animation: none;
   }
 }

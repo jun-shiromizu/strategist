@@ -757,3 +757,87 @@ describe("simulation", () => {
     expect(attackDamage(4)).toBe(Math.max(1, Math.floor(normal * 0.1)));
   });
 });
+
+describe("battle banners and combat log", () => {
+  function duel(seed: number, enemyTroops = 500) {
+    const state = createInitialState(seed);
+    for (const unit of state.units) if (unit.id !== "p1" && unit.id !== "e1") unit.troops = 0;
+    Object.assign(state.units.find((unit) => unit.id === "p1")!, { x: 5, y: 4 });
+    Object.assign(state.units.find((unit) => unit.id === "e1")!, { x: 6, y: 4, troops: enemyTroops });
+    return state;
+  }
+
+  it("announces combat start once and records its end in the log", () => {
+    const fought = advance(duel(7), 5);
+    const view = getPlayerView(fought);
+    expect(view.banners.filter((banner) => banner.text.includes("交戦開始"))).toHaveLength(1);
+    expect(view.events.some((event) => event.text.includes("交戦を開始"))).toBe(true);
+    expect(getPlayerView(advance(fought, 4)).banners).toEqual(view.banners);
+
+    const apart = structuredClone(fought);
+    apart.units.find((unit) => unit.id === "e1")!.x = 12;
+    const ended = getPlayerView(advance(apart, 5));
+    expect(ended.events.some((event) => event.text === "先鋒隊の交戦が終了しました。")).toBe(true);
+  });
+
+  it("announces a defeated visible enemy but hides defeats the player cannot see", () => {
+    const killed = advance(duel(7, 1), 5);
+    expect(getPlayerView(killed).banners.map((banner) => banner.text)).toContain("敵先鋒を撃破！");
+
+    const hidden = createInitialState(7);
+    for (const unit of hidden.units) if (unit.id !== "e1") unit.troops = 0;
+    Object.assign(hidden.units.find((unit) => unit.id === "e1")!, { x: 12, y: 3, troops: 100, morale: 0 });
+    const routed = advance(hidden, 5);
+    expect(routed.units.find((unit) => unit.id === "e1")!.troops).toBe(0);
+    expect(routed.replay.events.some((event) => event.text.includes("潰走"))).toBe(true);
+    const result = getPlayerView(routed);
+    expect(result.banners).toEqual([]);
+    expect(result.events.some((event) => event.text.includes("敵先鋒"))).toBe(false);
+  });
+
+  it("tracks combat for units that attack without being targeted", () => {
+    const state = createInitialState(7);
+    for (const unit of state.units) if (!["p1", "p2", "e1"].includes(unit.id)) unit.troops = 0;
+    Object.assign(state.units.find((unit) => unit.id === "p1")!, { x: 5, y: 4 });
+    Object.assign(state.units.find((unit) => unit.id === "p2")!, { x: 6, y: 5 });
+    Object.assign(state.units.find((unit) => unit.id === "e1")!, { x: 6, y: 4 });
+    const started = getPlayerView(advance(state, 5));
+    expect(started.banners.filter((banner) => banner.text.includes("交戦開始"))).toHaveLength(2);
+    const next = advance(state, 10);
+    expect(getPlayerView(next).events.some((event) => event.text.includes("交戦の終了") || event.text.includes("交戦が終了"))).toBe(false);
+  });
+
+  it("announces a routed friendly unit and an enemy approaching the base once", () => {
+    const state = duel(7);
+    state.units.find((unit) => unit.id === "p1")!.troops = 1;
+    expect(getPlayerView(advance(state, 5)).banners.map((banner) => banner.text)).toContain("先鋒隊、敗走！");
+
+    const approach = createInitialState(7);
+    for (const unit of approach.units) if (unit.id !== "p1" && unit.id !== "e1") unit.troops = 0;
+    Object.assign(approach.units.find((unit) => unit.id === "p1")!, { x: 2, y: 6 });
+    Object.assign(approach.units.find((unit) => unit.id === "e1")!, { x: 4, y: 6 });
+    const texts = getPlayerView(advance(approach, 3)).banners.map((banner) => banner.text);
+    expect(texts.filter((text) => text === "敵先鋒、本陣に接近！")).toHaveLength(1);
+  });
+
+  it("announces an officer acting on their own judgment", () => {
+    const state = createInitialState(7);
+    for (const unit of state.units) if (unit.id !== "p1" && unit.id !== "e1") unit.troops = 0;
+    Object.assign(state.units.find((unit) => unit.id === "p1")!, { x: 5, y: 4 });
+    Object.assign(state.units.find((unit) => unit.id === "e1")!, { x: 7, y: 4 });
+    state.officers.find((officer) => officer.id === state.units.find((unit) => unit.id === "p1")!.officerId)!
+      .aggression = 100;
+    const texts = getPlayerView(advance(state, 2)).banners.map((banner) => banner.text);
+    expect(texts.some((text) => text.startsWith("先鋒隊、独自判断"))).toBe(true);
+  });
+
+  it("shows an approximate, stable troop estimate only for visible enemies", () => {
+    const state = tick(duel(7));
+    const view = getPlayerView(state);
+    const estimate = view.visibleEnemyEstimates.find((item) => item.unitId === "e1")!.estimatedTroops;
+    expect(estimate).toBeGreaterThanOrEqual(420);
+    expect(estimate).toBeLessThanOrEqual(580);
+    expect(estimate % 10).toBe(0);
+    expect(getPlayerView(createInitialState(7)).visibleEnemyEstimates).toEqual([]);
+  });
+});
