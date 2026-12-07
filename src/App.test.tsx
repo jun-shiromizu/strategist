@@ -200,4 +200,21 @@ describe("battlefield interface", () => {
       vi.useRealTimers();
     }
   });
+
+  it("keeps banners queued while a dialog covers the map", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await dismissBattleBriefing(user);
+    await user.click(screen.getByRole("button", { name: "戦況記録" }));
+    vi.useFakeTimers();
+    try {
+      fireEvent.click(screen.getByRole("button", { name: "▶ 再開" }));
+      act(() => { vi.advanceTimersByTime(1000); });
+      fireEvent.click(within(screen.getByRole("dialog", { name: "戦況記録" })).getByRole("button", { name: "閉じる" }));
+      act(() => { vi.advanceTimersByTime(500); });
+      expect(screen.getByText("先鋒隊、交戦開始！")).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

@@ -146,6 +146,7 @@ export interface GameState {
   knownEnemies: Record<FactionId, EnemyObservation[]>;
   events: GameEvent[];
   approachingBaseIds: string[];
+  engagedUnitIds: string[];
   replay: BattleReplay;
 }
 

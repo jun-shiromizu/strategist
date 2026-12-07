@@ -152,6 +152,7 @@ export function createInitialState(seed = 20261130, battleId: BattleId = "river-
       },
     ],
     approachingBaseIds: [],
+    engagedUnitIds: [],
     replay: { frames: [], events: [], outcome: null },
   };
   const extraNames = ["左翼隊", "右翼隊", "遊撃隊", "親衛隊"];
@@ -848,9 +849,10 @@ function resolveCombat(state: GameState): void {
   for (const unit of attackers) {
     const damage = damageByUnit.get(unit.id) ?? 0;
     if (unit.faction === "player") {
-      if (damage > 0 && state.time - unit.lastCombatAt > 5) {
+      const wasEngaged = state.engagedUnitIds.includes(unit.id);
+      if (engaged.has(unit.id) && !wasEngaged) {
         addEvent(state, `${unit.name}が交戦を開始しました。`, "player", `${unit.name}、交戦開始！`);
-      } else if (damage === 0 && state.time - unit.lastCombatAt === 5 && unit.troops > 0) {
+      } else if (!engaged.has(unit.id) && wasEngaged) {
         addEvent(state, `${unit.name}の交戦が終了しました。`);
       }
     }
@@ -883,6 +885,7 @@ function resolveCombat(state: GameState): void {
       unit.order = null;
     }
   }
+  state.engagedUnitIds = [...engaged].filter((id) => state.units.some((unit) => unit.id === id && unit.troops > 0));
 }
 
 function updateVictory(state: GameState): void {

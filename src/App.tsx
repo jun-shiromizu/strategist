@@ -158,11 +158,12 @@ function App() {
   });
 
   const currentBannerId = bannerQueue[0]?.id;
+  const mapCovered = infoPanel !== null || wizard === "type" || wizard === "order" || wizard === "policy";
   useEffect(() => {
-    if (!currentBannerId) return undefined;
+    if (!currentBannerId || mapCovered) return undefined;
     const timer = window.setTimeout(() => setBannerQueue((queue) => queue.slice(1)), BANNER_DURATION_MS);
     return () => window.clearTimeout(timer);
-  }, [currentBannerId]);
+  }, [currentBannerId, mapCovered]);
 
   useEffect(() => {
     if (Object.keys(lossFlashes).length === 0) return undefined;
@@ -624,7 +625,7 @@ function App() {
                 ))}
             </svg>
           </div>
-          {!frame && bannerQueue[0] && (
+          {!mapCovered && bannerQueue[0] && (
             <div key={bannerQueue[0].id} className="battle-banner" aria-live="polite">
               {bannerQueue[0].text}
             </div>

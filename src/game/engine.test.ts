@@ -785,12 +785,26 @@ describe("battle banners and combat log", () => {
     expect(getPlayerView(killed).banners.map((banner) => banner.text)).toContain("敵先鋒を撃破！");
 
     const hidden = createInitialState(7);
-    for (const unit of hidden.units) if (unit.id !== "e1" && unit.id !== "e2") unit.troops = 0;
-    Object.assign(hidden.units.find((unit) => unit.id === "e1")!, { x: 12, y: 3, troops: 1 });
-    Object.assign(hidden.units.find((unit) => unit.id === "e2")!, { x: 13, y: 3 });
-    const result = getPlayerView(advance(hidden, 5));
+    for (const unit of hidden.units) if (unit.id !== "e1") unit.troops = 0;
+    Object.assign(hidden.units.find((unit) => unit.id === "e1")!, { x: 12, y: 3, troops: 100, morale: 0 });
+    const routed = advance(hidden, 5);
+    expect(routed.units.find((unit) => unit.id === "e1")!.troops).toBe(0);
+    expect(routed.replay.events.some((event) => event.text.includes("潰走"))).toBe(true);
+    const result = getPlayerView(routed);
     expect(result.banners).toEqual([]);
     expect(result.events.some((event) => event.text.includes("敵先鋒"))).toBe(false);
+  });
+
+  it("tracks combat for units that attack without being targeted", () => {
+    const state = createInitialState(7);
+    for (const unit of state.units) if (!["p1", "p2", "e1"].includes(unit.id)) unit.troops = 0;
+    Object.assign(state.units.find((unit) => unit.id === "p1")!, { x: 5, y: 4 });
+    Object.assign(state.units.find((unit) => unit.id === "p2")!, { x: 6, y: 5 });
+    Object.assign(state.units.find((unit) => unit.id === "e1")!, { x: 6, y: 4 });
+    const started = getPlayerView(advance(state, 5));
+    expect(started.banners.filter((banner) => banner.text.includes("交戦開始"))).toHaveLength(2);
+    const next = advance(state, 10);
+    expect(getPlayerView(next).events.some((event) => event.text.includes("交戦の終了") || event.text.includes("交戦が終了"))).toBe(false);
   });
 
   it("announces a routed friendly unit and an enemy approaching the base once", () => {
