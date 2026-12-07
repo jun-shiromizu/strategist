@@ -72,7 +72,7 @@ scenarios:
     status: implemented
     preconditions: [fresh-battle]
     steps:
-      - 時間を進めて戦闘を終了する。
+      - 中軍に敵本陣への攻撃命令を発令し、時間を進めて戦闘を終了する。
       - 種明かしの詳細を開く。
     expected:
       - 終戦結果と実際の戦場マップが表示される。
@@ -109,3 +109,13 @@ scenarios:
     expected:
       - 「敵＝敵本陣」まで表示される。
       - 説明文とその領域が横方向・縦方向に切れず、全文読める。
+  - id: BATTLE-011
+    title: 両軍の本陣に総大将の兵力を表示する
+    category: normal
+    status: implemented
+    preconditions: [fresh-battle]
+    steps:
+      - 戦場画面の本陣マスを確認し、部隊一覧を開く。
+    expected:
+      - 味方の総大将と敵の総大将が、それぞれ兵力100で本陣に表示される。
+      - 部隊一覧に総大将は含まれない。

@@ -4,6 +4,7 @@ import {
   MAP_WIDTH,
   type BattleReplay,
   type BattleId,
+  type CommanderView,
   type AttackPair,
   type EncounterPolicy,
   type EnemyObservation,
@@ -38,6 +39,8 @@ function makeUnit(
   name: string,
   x: number,
   y: number,
+  troops = 500,
+  isCommander = false,
 ): Unit {
   return {
     id,
@@ -46,8 +49,8 @@ function makeUnit(
     name,
     x,
     y,
-    troops: 500,
-    maxTroops: 500,
+    troops,
+    maxTroops: troops,
     morale: 80,
     fatigue: 0,
     order: null,
@@ -56,8 +59,11 @@ function makeUnit(
     localKnownEnemies: [],
     moveProgress: 0,
     lastCombatAt: -100,
+    ...(isCommander ? { isCommander } : {}),
   };
 }
+
+const COMMANDER_TROOPS = 100;
 
 function makeOfficer(
   id: string,
@@ -180,6 +186,17 @@ export function createInitialState(seed = 20261130, battleId: BattleId = "river-
         independence: 35 + extraIndex * 5,
       }));
     });
+  }
+  const commanders = {
+    player: { name: "総大将", officer: "劉烈", stats: { martial: 70, intelligence: 68, leadership: 90, caution: 70, aggression: 40, loyalty: 100, independence: 10 } },
+    enemy: { name: "敵総大将", officer: "敵将・董厳", stats: { martial: 68, intelligence: 66, leadership: 88, caution: 68, aggression: 42, loyalty: 100, independence: 10 } },
+  };
+  for (const faction of ["player", "enemy"] as const) {
+    const prefix = faction === "player" ? "p" : "e";
+    const { name, officer, stats } = commanders[faction];
+    const base = battle.bases[faction];
+    state.units.push(makeUnit(`${prefix}-commander`, faction, `${prefix}-officer-commander`, name, base.x, base.y, COMMANDER_TROOPS, true));
+    state.officers.push(makeOfficer(`${prefix}-officer-commander`, officer, stats));
   }
   state.replay.frames.push(replayFrame(state));
   state.replay.events.push(...state.events);
@@ -415,7 +432,7 @@ export function issueOrder(
   }
   const state = cloneState(original);
   const unit = state.units.find(
-    (candidate) => candidate.id === unitId && candidate.faction === "player",
+    (candidate) => candidate.id === unitId && candidate.faction === "player" && !candidate.isCommander,
   );
   if (!unit) throw new Error("対象の味方部隊が見つかりません。");
   if (state.status !== "playing") return state;
@@ -477,6 +494,7 @@ function moveScouts(state: GameState): void {
       if (
         enemy.faction === "enemy" &&
         enemy.troops > 0 &&
+        !enemy.isCommander &&
         !scout.reportedUnitIds.includes(enemy.id) &&
         Math.abs(enemy.x - scout.x) + Math.abs(enemy.y - scout.y) <= 3
       ) {
@@ -569,7 +587,8 @@ function moveUnits(state: GameState): void {
     const target = unit.engagement?.lastKnownPosition ?? unit.order.target;
     const occupied = (position: Position) =>
       state.units.some((other) =>
-        other.id !== unit.id && other.troops > 0 && samePosition(other, position),
+        other.id !== unit.id && other.troops > 0 && samePosition(other, position) &&
+        !(other.isCommander && other.faction === unit.faction),
       );
     const enemyBlocked = (position: Position) =>
       (unit.order?.encounterPolicy === "avoid" && unit.localKnownEnemies.some((enemy) =>
@@ -582,7 +601,8 @@ function moveUnits(state: GameState): void {
         other.id !== unit.id &&
         other.troops > 0 &&
         samePosition(other, position) &&
-        other.faction === unit.faction,
+        other.faction === unit.faction &&
+        !other.isCommander,
       );
     const arrived = moveOneTile(state.battleId, unit, target, blocked, unit.engagement !== null, occupied, enemyBlocked);
     updateLocalObservations(state);
@@ -703,7 +723,7 @@ function updateEncounters(state: GameState): void {
 function updateOfficerAutonomy(state: GameState): void {
   const bases = BATTLES[state.battleId].bases;
   for (const unit of state.units) {
-    if (unit.troops <= 0 || unit.order) continue;
+    if (unit.troops <= 0 || unit.order || unit.isCommander) continue;
     const officer = getOfficer(state, unit.officerId);
     const retreatThreshold = 20 + Math.round(officer.caution / 10);
     if (
@@ -764,7 +784,7 @@ function updateEnemyCommander(state: GameState): void {
   if (state.time % 20 !== 0) return;
   const bases = BATTLES[state.battleId].bases;
   for (const unit of state.units) {
-    if (unit.faction !== "enemy" || unit.troops <= 0 || unit.order) continue;
+    if (unit.faction !== "enemy" || unit.troops <= 0 || unit.order || unit.isCommander) continue;
     const order: Order = {
       id: nextId(state, "enemy-order"),
       kind: "attack",
@@ -855,10 +875,12 @@ function resolveCombat(state: GameState): void {
       } else if (!engaged.has(unit.id) && wasEngaged) {
         addEvent(state, `${unit.name}の交戦が終了しました。`);
       }
+    } else if (unit.isCommander && engaged.has(unit.id) && !state.engagedUnitIds.includes(unit.id)) {
+      addEvent(state, `${unit.name}との交戦が始まりました。`, "player", `${unit.name}と交戦開始！`);
     }
     const seenByPlayer = unit.faction === "player"
       ? null
-      : attackers.some((ally) => ally.faction === "player" &&
+      : unit.isCommander || attackers.some((ally) => ally.faction === "player" &&
         ally.localKnownEnemies.some((o) => o.unitId === unit.id && o.observedAt === state.time));
     if (damage > 0) {
       unit.troops = Math.max(0, unit.troops - damage);
@@ -872,14 +894,16 @@ function resolveCombat(state: GameState): void {
     if (unit.troops === 0 || unit.morale === 0) {
       const lostMorale = unit.troops > 0;
       unit.troops = 0;
-      const text = lostMorale ? `${unit.name}は士気を失い、潰走しました。` : `${unit.name}は潰走しました。`;
+      const text = unit.isCommander
+        ? `${unit.name}が討ち取られました。`
+        : lostMorale ? `${unit.name}は士気を失い、潰走しました。` : `${unit.name}は潰走しました。`;
       if (unit.faction === "player") {
-        addEvent(state, text, unit.faction, `${unit.name}、敗走！`);
+        addEvent(state, text, unit.faction, unit.isCommander ? `${unit.name}、討ち取られる！` : `${unit.name}、敗走！`);
       } else {
         addEvent(state, text, unit.faction);
         if (seenByPlayer) {
-          addEvent(state, lostMorale ? `${unit.name}が敗走しました。` : `${unit.name}を撃破しました。`, "player",
-            lostMorale ? `${unit.name}、敗走！` : `${unit.name}を撃破！`);
+          addEvent(state, unit.isCommander ? text : lostMorale ? `${unit.name}が敗走しました。` : `${unit.name}を撃破しました。`, "player",
+            unit.isCommander ? `${unit.name}を撃破！` : lostMorale ? `${unit.name}、敗走！` : `${unit.name}を撃破！`);
         }
       }
       unit.order = null;
@@ -1008,6 +1032,8 @@ export function getPlayerView(state: GameState): PlayerView {
     }
   }
   const visibleEnemyIds = new Set(visibleEnemies.keys());
+  const commanderIds = new Set(state.units.filter((unit) => unit.isCommander).map((unit) => unit.id));
+  for (const id of commanderIds) visibleEnemyIds.add(id);
   const unitsById = new Map(state.units.map((unit) => [unit.id, unit]));
   const visibleAttacks = findAttackPairs(state.units).filter(({ attackerUnitId, targetUnitId }) => {
     const attacker = unitsById.get(attackerUnitId)!;
@@ -1019,7 +1045,7 @@ export function getPlayerView(state: GameState): PlayerView {
     time: state.time,
     status: state.status,
     units: state.units
-      .filter((unit) => unit.faction === "player")
+      .filter((unit) => unit.faction === "player" && !unit.isCommander)
       .map(({ localKnownEnemies: _localKnownEnemies, engagement: _engagement, panicDirections: _panicDirections, ...unit }) => ({
         ...structuredClone(unit),
         order: unit.order
@@ -1029,10 +1055,22 @@ export function getPlayerView(state: GameState): PlayerView {
     officers: state.officers
       .filter((officer) =>
         state.units.some(
-          (unit) => unit.faction === "player" && unit.officerId === officer.id,
+          (unit) => unit.faction === "player" && !unit.isCommander && unit.officerId === officer.id,
         ),
       )
       .map((officer) => structuredClone(officer)),
+    commanders: state.units
+      .filter((unit) => unit.isCommander && unit.troops > 0)
+      .map((unit): CommanderView => ({
+        id: unit.id,
+        name: unit.name,
+        officerName: getOfficer(state, unit.officerId).name,
+        faction: unit.faction,
+        x: unit.x,
+        y: unit.y,
+        troops: unit.troops,
+        maxTroops: unit.maxTroops,
+      })),
     scouts: state.scouts.map(
       ({ id, x, y, target, returning, completed }) => ({
         id,
@@ -1053,8 +1091,8 @@ export function getPlayerView(state: GameState): PlayerView {
     knownEnemies: state.knownEnemies.player.map((enemy) =>
       structuredClone(enemy),
     ),
-    visibleEnemies: [...visibleEnemies.values()],
-    visibleEnemyEstimates: [...visibleEnemyEstimates.values()],
+    visibleEnemies: [...visibleEnemies.values()].filter(({ unitId }) => !commanderIds.has(unitId)),
+    visibleEnemyEstimates: [...visibleEnemyEstimates.values()].filter(({ unitId }) => !commanderIds.has(unitId)),
     visibleAttacks,
     events: state.events
       .filter((event) => event.audience === "player" || event.audience === "both")

@@ -51,6 +51,18 @@ export interface Unit {
   localKnownEnemies: EnemyObservation[];
   moveProgress: number;
   lastCombatAt: number;
+  isCommander?: boolean;
+}
+
+export interface CommanderView {
+  id: string;
+  name: string;
+  officerName: string;
+  faction: FactionId;
+  x: number;
+  y: number;
+  troops: number;
+  maxTroops: number;
 }
 
 export interface Scout {
@@ -157,6 +169,7 @@ export interface PlayerView {
     order: Pick<Order, "kind" | "issuedAt" | "encounterPolicy"> | null;
   }>;
   officers: Officer[];
+  commanders: CommanderView[];
   scouts: Array<Pick<Scout, "id" | "x" | "y" | "target" | "returning" | "completed">>;
   messengers: Array<Pick<Messenger, "id" | "x" | "y" | "purpose">>;
   reports: IntelligenceReport[];

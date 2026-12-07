@@ -131,6 +131,7 @@ function App() {
     : [
       ...view.units.map(({ id, x, y }) => ({ unitId: id, x, y, faction: "player" as const })),
       ...view.visibleEnemies.map(({ unitId, x, y }) => ({ unitId, x, y, faction: "enemy" as const })),
+      ...view.commanders.map(({ id, x, y, faction }) => ({ unitId: id, x, y, faction })),
     ];
   const combatUnitsById = new Map(combatUnits.map((unit) => [unit.unitId, unit]));
   const combatAttacks = frame?.attacks ?? view.visibleAttacks;
@@ -493,6 +494,17 @@ function App() {
                 >
                   敵
                 </text>
+                {!frame && view.commanders.map((commander) => (
+                  <g
+                    key={commander.id}
+                    aria-label={`${commander.name} ${commander.officerName} 兵力${commander.troops}`}
+                    transform={`translate(${commander.x * CELL + CELL / 2}, ${commander.y * CELL + CELL / 2})`}
+                  >
+                    <title>{commander.name}・{commander.officerName} · {commander.troops}兵</title>
+                    <text y="-10" textAnchor="middle" className="commander-label">総</text>
+                    <text y="25" textAnchor="middle" className="unit-count">{commander.troops}</text>
+                  </g>
+                ))}
               </g>
 
               {combatArrows.map((arrow) => (

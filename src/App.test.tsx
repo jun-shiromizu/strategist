@@ -30,6 +30,13 @@ async function dismissBattleBriefing(user: ReturnType<typeof userEvent.setup>) {
 }
 
 describe("battlefield interface", () => {
+  it("shows both commanders and their troops on the base tiles", () => {
+    render(<App />);
+
+    expect(screen.getByLabelText("総大将 劉烈 兵力100")).toBeTruthy();
+    expect(screen.getByLabelText("敵総大将 敵将・董厳 兵力100")).toBeTruthy();
+  });
+
   it("shows only the information available to the player at the start", () => {
     render(<App />);
 
