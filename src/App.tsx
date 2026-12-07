@@ -64,7 +64,7 @@ const encounterLabels: Record<EncounterPolicy, string> = {
 };
 
 type WizardStep = "type" | "unit" | "order" | "policy" | "scout-target" | "order-target";
-type InfoPanel = "units" | "reports" | "log" | "replay" | "battle";
+type InfoPanel = "units" | "reports" | "log" | "replay" | "battle" | "help";
 
 function formatTime(seconds: number): string {
   const hours = 6 + Math.floor(seconds / 3600);
@@ -92,6 +92,7 @@ function App() {
   const battle = BATTLES[game.battleId];
   const bases = battle.bases;
   const selectedUnit = view.units.find((unit) => unit.id === selectedUnitId);
+  const timeStopped = paused || infoPanel === "help";
   const mapSelection = wizard === "unit" || wizard === "scout-target" || wizard === "order-target";
   const combatUnits = frame
     ? frame.units.map(({ id, x, y, faction }) => ({ unitId: id, x, y, faction }))
@@ -125,12 +126,12 @@ function App() {
   });
 
   useEffect(() => {
-    if (paused || game.status !== "playing") return undefined;
+    if (timeStopped || game.status !== "playing") return undefined;
     const timer = window.setInterval(() => {
       setGame((current) => tick(current));
     }, 1000 / speed);
     return () => window.clearInterval(timer);
-  }, [paused, speed, game.status]);
+  }, [timeStopped, speed, game.status]);
 
   useEffect(() => {
     if (wizard === "type" || wizard === "order" || wizard === "policy" || infoPanel) {
@@ -242,7 +243,7 @@ function App() {
           <strong>{formatTime(view.time)}</strong>
           <span className={`status-pill status-${view.status}`}>
             {view.status === "playing"
-              ? paused
+              ? timeStopped
                 ? "停止中"
                 : "進行中"
               : view.status === "player-won"
@@ -279,7 +280,7 @@ function App() {
         <button className="reset-button" onClick={() => setInfoPanel("reports")}>斥候報告 ({view.reports.length})</button>
         <button className="reset-button" onClick={() => setInfoPanel("log")}>戦況記録</button>
         <button className="reset-button" onClick={() => setInfoPanel("battle")}>新しい軍議</button>
-        <button className="reset-button" onClick={() => setInfoPanel("battle")}>ヘルプ</button>
+        <button className="reset-button" onClick={() => setInfoPanel("help")}>ヘルプ</button>
       </section>
 
       <div className="status-area">
@@ -600,10 +601,10 @@ function App() {
             role="dialog" aria-modal="true" aria-labelledby="info-title"
             onKeyDown={(event) => handleModalKeyDown(event, () => setInfoPanel(null))}>
             <div className="modal-heading">
-              <h2 id="info-title">{{ units: "味方部隊", reports: "斥候報告", log: "戦況記録", replay: "種明かしの詳細", battle: "新しい軍議" }[infoPanel]}</h2>
+              <h2 id="info-title">{{ units: "味方部隊", reports: "斥候報告", log: "戦況記録", replay: "種明かしの詳細", battle: "新しい軍議", help: "ヘルプ" }[infoPanel]}</h2>
               <button onClick={() => setInfoPanel(null)} aria-label="閉じる">×</button>
             </div>
-            {infoPanel === "battle" && <>
+            {(infoPanel === "battle" || infoPanel === "help") && <>
               <section className="briefing-section" aria-labelledby="victory-conditions">
                 <h3 id="victory-conditions">勝利条件</h3>
                 <p>味方部隊が敵本陣に到達すれば勝利、敵部隊が自本陣に到達すれば敗北です。</p>
@@ -616,6 +617,8 @@ function App() {
                   <li>命令が届くまでは、武将が状況に応じて独自に行動します。</li>
                 </ul>
               </section>
+              {infoPanel === "help" && <p>ヘルプを表示している間は対局の時間が止まります。閉じると再開します。</p>}
+              {infoPanel === "battle" && <>
               <h3 className="battle-choice-heading">戦場を選択</h3>
               <p>戦場を選ぶと、その戦場で新しい対局を始めます。対局中に選び直すと現在の戦いは終了します。</p>
               <div className="wizard-options">
@@ -625,6 +628,7 @@ function App() {
                   </button>
                 ))}
               </div>
+              </>}
             </>}
             {infoPanel === "units" && <ul className="report-list">
               {view.units.map((unit) => <li key={unit.id}>
