@@ -19,6 +19,10 @@ function advance(state: GameState, seconds: number): GameState {
   return current;
 }
 
+function defeatCommander(state: GameState, faction: "player" | "enemy"): void {
+  state.units.find((unit) => unit.id === `${faction === "player" ? "p" : "e"}-commander`)!.troops = 0;
+}
+
 describe("simulation", () => {
   it.each([
     ["river-three", 3],
@@ -27,14 +31,14 @@ describe("simulation", () => {
   ] as const)("initializes %s with %i units per side on passable distinct tiles", (battleId, count) => {
     const state = createInitialState(42, battleId);
     for (const faction of ["player", "enemy"] as const) {
-      const units = state.units.filter((unit) => unit.faction === faction);
+      const units = state.units.filter((unit) => unit.faction === faction && !unit.isCommander);
       expect(units).toHaveLength(count);
       expect(isValidDestination(BATTLES[battleId].bases[faction], battleId)).toBe(true);
       expect(units.every((unit) =>
         isValidDestination(unit, battleId) && state.officers.some((officer) => officer.id === unit.officerId),
       )).toBe(true);
     }
-    expect(new Set(state.units.map((unit) => `${unit.x},${unit.y}`)).size).toBe(count * 2);
+    expect(new Set(state.units.filter((unit) => !unit.isCommander).map((unit) => `${unit.x},${unit.y}`)).size).toBe(count * 2);
     expect(getPlayerView(state).units).toHaveLength(count);
     expect(getPlayerView(state).knownEnemies).toHaveLength(0);
     expect(advance(state, 40)).toEqual(advance(createInitialState(42, battleId), 40));
@@ -199,6 +203,7 @@ describe("simulation", () => {
     "uses %s bases for victory and replay",
     (battleId) => {
       let state = createInitialState(42, battleId);
+      defeatCommander(state, "player");
       const base = BATTLES[battleId].bases.player;
       Object.assign(state.units.find((unit) => unit.id === "e1")!, base);
       state = tick(state);
@@ -312,6 +317,7 @@ describe("simulation", () => {
     ).toBe(true);
     expect(getBattleReplay(afterInterception)).toBeNull();
     expect(JSON.stringify(getPlayerView(afterInterception))).not.toContain("捕獲");
+    defeatCommander(afterInterception, "player");
     afterInterception.units.find((unit) => unit.id === "e1")!.x = 1;
     const ended = tick(afterInterception);
     expect(getBattleReplay(ended)?.events.some((event) => event.text.includes("捕獲")))
@@ -352,9 +358,76 @@ describe("simulation", () => {
 
   it("loses when an enemy unit reaches the friendly base", () => {
     const initial = createInitialState(37);
+    defeatCommander(initial, "player");
     initial.units.find((unit) => unit.id === "e1")!.x = 1;
     initial.units.find((unit) => unit.id === "e1")!.y = 6;
     expect(tick(initial).status).toBe("player-lost");
+  });
+
+  describe("総大将", () => {
+    it.each(["river-three", "bridges-five", "crossroads-seven"] as const)("%s で両軍の本陣に100名の総大将を配置する", (battleId) => {
+      const state = createInitialState(42, battleId);
+      for (const faction of ["player", "enemy"] as const) {
+        const commander = state.units.find((unit) => unit.isCommander && unit.faction === faction)!;
+        expect(commander).toMatchObject({ ...BATTLES[battleId].bases[faction], troops: 100, maxTroops: 100 });
+        expect(state.officers.some((officer) => officer.id === commander.officerId)).toBe(true);
+      }
+      const view = getPlayerView(state);
+      expect(view.commanders).toHaveLength(2);
+      expect(view.commanders.find((commander) => commander.faction === "enemy")).toMatchObject({ troops: 100, ...BATTLES[battleId].bases.enemy });
+      expect(view.units.some((unit) => unit.id.endsWith("-commander"))).toBe(false);
+      expect(view.officers.some((officer) => officer.id.endsWith("-commander"))).toBe(false);
+    });
+
+    it("命令の対象にできず、移動もしない", () => {
+      const state = createInitialState(42);
+      expect(() => issueOrder(state, "p-commander", "move", { x: 5, y: 6 })).toThrow("対象の味方部隊");
+      const result = advance(state, 200);
+      for (const id of ["p-commander", "e-commander"]) {
+        expect(result.units.find((unit) => unit.id === id)).toMatchObject({
+          x: BATTLES["river-three"].bases[id === "p-commander" ? "player" : "enemy"].x, order: null,
+        });
+      }
+    });
+
+    it("総大将がいる間は敵部隊が本陣を占領できず、倒すと占領される", () => {
+      const state = createInitialState(39);
+      for (const unit of state.units) if (unit.faction === "player" && !unit.isCommander) unit.troops = 0;
+      state.units.find((unit) => unit.id === "e1")!.x = 2;
+      state.units.find((unit) => unit.id === "e1")!.y = 6;
+      state.units.find((unit) => unit.id === "e1")!.order = {
+        id: "capture", kind: "attack", target: { x: 1, y: 6 }, issuedAt: 0,
+      };
+      const guarded = advance(state, 5);
+      expect(guarded.status).toBe("playing");
+      expect(guarded.units.find((unit) => unit.id === "e1")).toMatchObject({ x: 2, y: 6 });
+      expect(guarded.units.find((unit) => unit.id === "p-commander")!.troops).toBeLessThan(100);
+      defeatCommander(guarded, "player");
+      expect(advance(guarded, 10).status).toBe("player-lost");
+    });
+
+    it("敵総大将を倒すと敵本陣を占領して勝利でき、撃破がバナーになる", () => {
+      const state = createInitialState(41);
+      const p1 = state.units.find((unit) => unit.id === "p1")!;
+      p1.x = 17;
+      p1.y = 6;
+      p1.order = { id: "assault", kind: "attack", target: { x: 18, y: 6 }, issuedAt: 0 };
+      for (const unit of state.units) if (unit.faction === "enemy" && !unit.isCommander) unit.troops = 0;
+      state.units.find((unit) => unit.id === "e-commander")!.troops = 1;
+      const result = advance(state, 60);
+      expect(result.status).toBe("player-won");
+      const view = getPlayerView(result);
+      expect(view.banners.map((banner) => banner.text)).toContain("敵総大将を撃破！");
+      expect(view.commanders.some((commander) => commander.faction === "enemy")).toBe(false);
+    });
+
+    it("斥候は敵総大将を報告対象にしない", () => {
+      let state = createInitialState(42);
+      for (const unit of state.units) if (unit.faction === "enemy" && !unit.isCommander) unit.troops = 0;
+      state = dispatchScout(state, { x: 17, y: 6 });
+      const result = advance(state, 120);
+      expect(result.reports).toHaveLength(0);
+    });
   });
 
   it("does not capture a base occupied by its defender", () => {

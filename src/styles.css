@@ -467,6 +467,10 @@ h1 span {
   font: 700 16px "Noto Serif JP", serif;
 }
 
+.base-marker .commander-label {
+  font-size: 9px;
+}
+
 .unit-marker {
   cursor: pointer;
 }

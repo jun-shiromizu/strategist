@@ -85,6 +85,12 @@ test("BATTLE-006: 斥候の発見は報告が到着するまで表示されな�
 });
 
 test("BATTLE-007: 終戦後に実際の戦場と記録を振り返る", async ({ gamePage: page }) => {
+  await page.getByRole("button", { name: /新規軍令/ }).click();
+  await page.getByRole("button", { name: "武将に命令" }).click();
+  await page.locator('g[aria-label^="中軍・"]').click();
+  await page.getByRole("button", { name: "攻撃せよ" }).click();
+  await page.getByRole("button", { name: "敵を見たら撃破した上で作戦遂行せよ" }).click();
+  await page.locator('g[aria-label="19,7 平地"]').click();
   await page.getByRole("button", { name: "▶ 再開" }).click();
   await page.clock.runFor(333_000);
   await expect(page.getByRole("heading", { name: /敗北 — 戦場の種明かし/ })).toBeVisible();
@@ -128,4 +134,11 @@ test("BATTLE-010: 縦長画面でも凡例の説明を最後まで読める", as
       item.scrollWidth <= item.clientWidth && item.scrollHeight <= item.clientHeight,
     );
   })).toBe(true);
+});
+
+test("BATTLE-011: 両軍の本陣に総大将の兵力を表示する", async ({ gamePage: page }) => {
+  await expect(page.locator('[aria-label="総大将 劉烈 兵力100"]')).toBeVisible();
+  await expect(page.locator('[aria-label="敵総大将 敵将・董厳 兵力100"]')).toBeVisible();
+  await page.getByRole("button", { name: "部隊", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "味方部隊" })).not.toContainText("総大将");
 });
