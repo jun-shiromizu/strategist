@@ -105,7 +105,7 @@ test("BATTLE-008: 軍令をキーボードで取り消せる", async ({ gamePage
 });
 
 test("BATTLE-009: 短い画面でも凡例の説明を全文読める", async ({ gamePage: page }) => {
-  await page.setViewportSize({ width: 360, height: 700 });
+  await page.setViewportSize({ width: 700, height: 500 });
   const footer = page.locator(".map-footer");
 
   await expect(footer).toBeVisible();
