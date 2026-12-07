@@ -12,6 +12,7 @@ import {
 import {
   MAP_HEIGHT,
   MAP_WIDTH,
+  type BattleBanner,
   type BattleId,
   type EncounterPolicy,
   type GameState,
@@ -21,6 +22,8 @@ import {
 } from "./game/model";
 
 const CELL = 38;
+const BANNER_DURATION_MS = 1000;
+const LOSS_FLASH_MS = 1500;
 
 const terrainLabels: Record<Terrain, string> = {
   plain: "平地",
@@ -84,8 +87,37 @@ function App() {
   const [infoPanel, setInfoPanel] = useState<InfoPanel | null>("battle");
   const [error, setError] = useState("");
   const [replayIndex, setReplayIndex] = useState<number | null>(null);
+  const [bannerQueue, setBannerQueue] = useState<BattleBanner[]>([]);
+  const [lossFlashes, setLossFlashes] = useState<Record<string, { amount: number; seq: number }>>({});
+  const [seenBannerIds, setSeenBannerIds] = useState<ReadonlySet<string>>(() => new Set());
+  const [previousTroops, setPreviousTroops] = useState<ReadonlyMap<string, number>>(() => new Map());
+  const [lossSeq, setLossSeq] = useState(0);
 
   const view = useMemo(() => getPlayerView(game), [game]);
+
+  // 描画中の状態調整: 新しいバナーを待ち行列へ、兵数の減少を強調表示へ反映する。
+  const freshBanners = view.banners.filter((banner) => !seenBannerIds.has(banner.id));
+  if (freshBanners.length > 0) {
+    setSeenBannerIds(new Set([...seenBannerIds, ...freshBanners.map((banner) => banner.id)]));
+    setBannerQueue((queue) => [...queue, ...freshBanners]);
+  }
+  const troopsChanged = view.units.some((unit) => previousTroops.get(unit.id) !== unit.troops);
+  if (troopsChanged) {
+    const losses: Record<string, { amount: number; seq: number }> = {};
+    let seq = lossSeq;
+    for (const unit of view.units) {
+      const before = previousTroops.get(unit.id);
+      if (before !== undefined && unit.troops < before) {
+        seq += 1;
+        losses[unit.id] = { amount: before - unit.troops, seq };
+      }
+    }
+    setPreviousTroops(new Map(view.units.map((unit) => [unit.id, unit.troops])));
+    if (seq !== lossSeq) {
+      setLossSeq(seq);
+      setLossFlashes((current) => ({ ...current, ...losses }));
+    }
+  }
   const replay = useMemo(() => getBattleReplay(game), [game]);
   const frameIndex = replay ? replayIndex ?? replay.frames.length - 1 : 0;
   const frame = replay?.frames[frameIndex];
@@ -124,6 +156,19 @@ function App() {
       faction: attacker.faction === "player" ? "friendly" : "hostile",
     }];
   });
+
+  const currentBannerId = bannerQueue[0]?.id;
+  useEffect(() => {
+    if (!currentBannerId) return undefined;
+    const timer = window.setTimeout(() => setBannerQueue((queue) => queue.slice(1)), BANNER_DURATION_MS);
+    return () => window.clearTimeout(timer);
+  }, [currentBannerId]);
+
+  useEffect(() => {
+    if (Object.keys(lossFlashes).length === 0) return undefined;
+    const timer = window.setTimeout(() => setLossFlashes({}), LOSS_FLASH_MS);
+    return () => window.clearTimeout(timer);
+  }, [lossFlashes]);
 
   useEffect(() => {
     if (timeStopped || game.status !== "playing") return undefined;
@@ -229,6 +274,10 @@ function App() {
     setInfoPanel(null);
     setError("");
     setReplayIndex(null);
+    setBannerQueue([]);
+    setLossFlashes({});
+    setSeenBannerIds(new Set());
+    setPreviousTroops(new Map());
   }
 
   return (
@@ -447,6 +496,17 @@ function App() {
 
               {combatArrows.map((arrow) => (
                 <line
+                  key={`halo-${arrow.attackerUnitId}-${arrow.targetUnitId}`}
+                  className="combat-arrow-halo"
+                  x1={arrow.x1}
+                  y1={arrow.y1}
+                  x2={arrow.x2}
+                  y2={arrow.y2}
+                  pointerEvents="none"
+                />
+              ))}
+              {combatArrows.map((arrow) => (
+                <line
                   key={`${arrow.attackerUnitId}-${arrow.targetUnitId}`}
                   className={`combat-arrow ${arrow.faction}`}
                   x1={arrow.x1}
@@ -489,6 +549,9 @@ function App() {
                 >
                   <circle r="13" />
                   <text y="4" textAnchor="middle">敵</text>
+                  <text y="25" textAnchor="middle" className="unit-count">
+                    約{view.visibleEnemyEstimates.find((estimate) => estimate.unitId === enemy.unitId)?.estimatedTroops}
+                  </text>
                 </g>
               ))}
 
@@ -523,9 +586,14 @@ function App() {
                 >
                   <circle r="13" />
                   <text y="4" textAnchor="middle">{unit.name.slice(0, 1)}</text>
-                  <text y="25" textAnchor="middle" className="unit-count">
+                  <text y="25" textAnchor="middle" className={`unit-count ${lossFlashes[unit.id] ? "troop-loss" : ""}`}>
                     {unit.troops}
                   </text>
+                  {lossFlashes[unit.id] && (
+                    <text key={lossFlashes[unit.id].seq} y="-18" textAnchor="middle" className="troop-loss-popup">
+                      −{lossFlashes[unit.id].amount}
+                    </text>
+                  )}
                 </g>
               ))}
 
@@ -556,8 +624,13 @@ function App() {
                 ))}
             </svg>
           </div>
+          {!frame && bannerQueue[0] && (
+            <div key={bannerQueue[0].id} className="battle-banner" aria-live="polite">
+              {bannerQueue[0].text}
+            </div>
+          )}
           <div className="map-footer">
-            <span>{battle.id === "crossroads-seven" ? "暗い地形は通行できません。　" : ""}{frame ? "両軍の実際の位置と兵力を表示しています。" : "実線は味方部隊が視認中の敵、破線は過去の斥候報告です。"}</span>
+            <span>{battle.id === "crossroads-seven" ? "暗い地形は通行できません。　" : ""}{frame ? "両軍の実際の位置と兵力を表示しています。" : "実線は味方部隊が視認中の敵（兵力は推定）、破線は過去の斥候報告です。"}</span>
             <span>本＝味方本陣　敵＝敵本陣</span>
           </div>
         </section>

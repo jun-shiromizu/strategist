@@ -99,6 +99,13 @@ export interface GameEvent {
   time: number;
   text: string;
   audience: FactionId | "both" | "internal";
+  banner?: string;
+}
+
+export interface BattleBanner {
+  id: string;
+  time: number;
+  text: string;
 }
 
 export interface ReplayUnit extends Position {
@@ -138,6 +145,7 @@ export interface GameState {
   reports: IntelligenceReport[];
   knownEnemies: Record<FactionId, EnemyObservation[]>;
   events: GameEvent[];
+  approachingBaseIds: string[];
   replay: BattleReplay;
 }
 
@@ -153,6 +161,8 @@ export interface PlayerView {
   reports: IntelligenceReport[];
   knownEnemies: EnemyObservation[];
   visibleEnemies: Array<Pick<EnemyObservation, "unitId" | "x" | "y">>;
+  visibleEnemyEstimates: Array<Pick<EnemyObservation, "unitId" | "estimatedTroops">>;
   visibleAttacks: AttackPair[];
   events: GameEvent[];
+  banners: BattleBanner[];
 }
