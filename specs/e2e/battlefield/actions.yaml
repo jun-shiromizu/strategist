@@ -98,3 +98,14 @@ scenarios:
     expected:
       - 地図下部の説明が表示される。
       - 説明文とその領域が横方向・縦方向に切れず、全文読める。
+  - id: BATTLE-010
+    title: 縦長画面でも凡例の説明を最後まで読める
+    category: regression
+    status: implemented
+    preconditions: [fresh-battle]
+    steps:
+      - 画面幅360px、高さ700pxの縦長表示にする。
+      - 地図下部の説明を確認する。
+    expected:
+      - 「敵＝敵本陣」まで表示される。
+      - 説明文とその領域が横方向・縦方向に切れず、全文読める。

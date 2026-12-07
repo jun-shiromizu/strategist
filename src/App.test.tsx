@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import App from "./App";
 
 afterEach(cleanup);
@@ -39,7 +39,7 @@ describe("battlefield interface", () => {
     expect(screen.getByRole("heading", { name: /田字路の戦い/ })).toBeTruthy();
   });
 
-  it("reopens the briefing from help without resetting the current game", async () => {
+  it("reopens help without battle selection and keeps the current game", async () => {
     const user = userEvent.setup();
     render(<App />);
 
@@ -48,13 +48,34 @@ describe("battlefield interface", () => {
     await user.click(screen.getByRole("button", { name: "4x" }));
     await user.click(screen.getByRole("button", { name: "ヘルプ" }));
 
-    const helpDialog = screen.getByRole("dialog", { name: "新しい軍議" });
+    const helpDialog = screen.getByRole("dialog", { name: "ヘルプ" });
     expect(within(helpDialog).getByText("勝利条件")).toBeTruthy();
-    expect(within(helpDialog).getByRole("button", { name: /田字路の戦いを開始/ })).toBeTruthy();
+    expect(within(helpDialog).queryByRole("button", { name: /を開始/ })).toBeNull();
     await user.click(within(helpDialog).getByRole("button", { name: "閉じる" }));
 
     expect(screen.getByRole("heading", { name: /田字路の戦い/ })).toBeTruthy();
     expect(screen.getByRole("button", { name: "4x" }).getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("stops game time while help is open and resumes after closing", () => {
+    vi.useFakeTimers();
+    try {
+      render(<App />);
+      fireEvent.click(within(screen.getByRole("dialog", { name: "新しい軍議" })).getByRole("button", { name: /田字路の戦いを開始/ }));
+      fireEvent.click(screen.getByRole("button", { name: /再開/ }));
+      act(() => { vi.advanceTimersByTime(3000); });
+      expect(screen.getByText("06:00:03")).toBeTruthy();
+
+      fireEvent.click(screen.getByRole("button", { name: "ヘルプ" }));
+      act(() => { vi.advanceTimersByTime(5000); });
+      fireEvent.click(screen.getByRole("button", { name: "閉じる" }));
+      expect(screen.getByText("06:00:03")).toBeTruthy();
+
+      act(() => { vi.advanceTimersByTime(2000); });
+      expect(screen.getByText("06:00:05")).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("opens and cancels the command flow", async () => {

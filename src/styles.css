@@ -986,9 +986,8 @@ select {
 
   .map-footer {
     flex: none;
-    height: 18px;
-    overflow: hidden;
-    white-space: nowrap;
+    flex-wrap: wrap;
+    min-height: 18px;
     padding-top: 4px;
   }
 

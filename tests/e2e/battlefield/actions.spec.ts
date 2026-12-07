@@ -105,10 +105,23 @@ test("BATTLE-008: 軍令をキーボードで取り消せる", async ({ gamePage
 });
 
 test("BATTLE-009: 短い画面でも凡例の説明を全文読める", async ({ gamePage: page }) => {
-  await page.setViewportSize({ width: 700, height: 500 });
+  await page.setViewportSize({ width: 360, height: 700 });
   const footer = page.locator(".map-footer");
 
   await expect(footer).toBeVisible();
+  await expect.poll(() => footer.evaluate((element) => {
+    const content = [element, ...element.querySelectorAll("span")];
+    return content.every((item) =>
+      item.scrollWidth <= item.clientWidth && item.scrollHeight <= item.clientHeight,
+    );
+  })).toBe(true);
+});
+
+test("BATTLE-010: 縦長画面でも凡例の説明を最後まで読める", async ({ gamePage: page }) => {
+  await page.setViewportSize({ width: 360, height: 700 });
+  const footer = page.locator(".map-footer");
+
+  await expect(footer).toContainText("敵＝敵本陣");
   await expect.poll(() => footer.evaluate((element) => {
     const content = [element, ...element.querySelectorAll("span")];
     return content.every((item) =>

@@ -22,10 +22,10 @@ test("GUIDE-002: 対局中にヘルプを再表示しても状態を保つ", asy
   await page.getByRole("button", { name: "4x" }).click();
   await page.getByRole("button", { name: "ヘルプ" }).click();
 
-  const briefing = page.getByRole("dialog", { name: "新しい軍議" });
+  const briefing = page.getByRole("dialog", { name: "ヘルプ" });
   await expect(briefing).toContainText("勝利条件");
   await expect(briefing).toContainText("命令は伝令が届けて初めて有効になります");
-  await expect(briefing.getByRole("button", { name: /河畔の戦いを開始/ })).toBeVisible();
+  await expect(briefing.getByRole("button", { name: /を開始/ })).toHaveCount(0);
   await briefing.getByRole("button", { name: "閉じる" }).click();
 
   await expect(page.getByRole("heading", { name: /河畔の戦い/ })).toBeVisible();
