@@ -44,7 +44,7 @@ Issueの受入条件を完了の基準とし、ソース・直接関連する文
    - `npm run build`
    - `npm run test:coverage`
    - `npm run test:e2e`
-3. E2E実行前にPlaywright設定とポート4173の使用状況を確認する。ポート競合中の既存プロセスを終了しない。Playwright用Chromiumが未導入なら `npx playwright install chromium` で導入し、`npm run test:e2e` を実行する。Linuxでブラウザーのシステム依存が不足している場合は、実行環境の権限と許可を確認したうえで `npx playwright install --with-deps chromium` を使用する。導入や実行が拒否・失敗した場合は回避せず、原因とE2E未実施を明記する。
+3. E2E実行前にPlaywright設定とポート4173の使用状況を確認する。ポート競合中の既存プロセスを終了しない。Playwright用Chromiumが未導入なら `npx playwright install chromium` で導入し、`npm run test:e2e` を実行する。Linuxでブラウザーのシステム依存が不足している場合は、実行環境の権限と許可を確認したうえで `npx playwright install --with-deps chromium` を使用する。導入やテスト開始が拒否・失敗した場合は回避せず、原因とE2E未実施を明記する。実行後に失敗した場合は失敗結果と証跡を報告し、原因を調査する。
 4. 失敗はログ、スタックトレース、利用可能なE2E証跡から原因を確認し、コード・テスト・環境の問題を区別して修正する。失敗を隠すためにテストや仕様を弱めない。
 5. カバレッジの行・文・関数・分岐の数値を確認し、PRに記載する。既存の閾値がない場合、数値だけを根拠に新しい閾値を設定しない。実行していない確認を成功として報告しない。
 6. 各受入条件について、対応するコード・テスト・確認結果を最終差分で照合する。満たせない条件は理由と残作業を明確にし、完了と断定しない。
