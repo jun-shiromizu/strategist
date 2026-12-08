@@ -253,7 +253,34 @@ describe("simulation", () => {
     const view = getPlayerView(state);
     expect(view.units.every((unit) => unit.faction === "player")).toBe(true);
     expect(view.knownEnemies).toHaveLength(0);
+    expect(view.visibleEnemyOfficers).toEqual([]);
+    expect(view.officers.some((officer) => officer.name === "韓烈")).toBe(false);
     expect(JSON.stringify(view)).not.toContain('"e1"');
+  });
+
+  it("reveals an enemy officer's name and qualitative tendency only while observed", () => {
+    const state = createInitialState(7);
+    Object.assign(state.units.find((unit) => unit.id === "e1")!, { x: 5, y: 4 });
+
+    const view = getPlayerView(tick(state));
+
+    expect(view.visibleEnemyOfficers).toEqual([{
+      unitId: "e1",
+      officerName: "韓烈",
+      tendency: "勇猛らしい",
+    }]);
+    expect(view.officers.some((officer) => officer.name === "韓烈")).toBe(false);
+    expect(JSON.stringify(view.visibleEnemyOfficers)).not.toContain("martial");
+  });
+
+  it("reveals the enemy commander's tendency only after direct observation", () => {
+    const state = createInitialState(7);
+    Object.assign(state.units.find((unit) => unit.id === "p1")!, { x: 17, y: 6 });
+
+    const view = getPlayerView(tick(state));
+
+    expect(view.visibleEnemyOfficers.find((officer) => officer.unitId === "e-commander"))
+      .toMatchObject({ officerName: "敵将・董厳", tendency: "慎重らしい・忠実らしい" });
   });
 
   it("does not expose command payloads or undelivered report details", () => {
@@ -278,6 +305,7 @@ describe("simulation", () => {
     ).toBe(true);
     expect(view.reports).toHaveLength(0);
     expect(JSON.stringify(view)).not.toContain("敵先鋒");
+    expect(JSON.stringify(view)).not.toContain("韓烈");
     expect(JSON.stringify(view)).not.toContain('"e1"');
   });
 
@@ -334,6 +362,8 @@ describe("simulation", () => {
       .toBeLessThanOrEqual(result.reports[0].estimatedTroops);
     expect(result.reports[0].estimatedRange[1])
       .toBeGreaterThanOrEqual(result.reports[0].estimatedTroops);
+    expect(["韓烈", "曹湛", "秦越"]).toContain(result.reports[0].officerName);
+    expect(result.reports[0].officerTendency).toContain("らしい");
     expect(getPlayerView(result).knownEnemies.length).toBeGreaterThan(0);
   });
 
@@ -921,7 +951,35 @@ describe("battle banners and combat log", () => {
     state.officers.find((officer) => officer.id === state.units.find((unit) => unit.id === "p1")!.officerId)!
       .aggression = 100;
     const texts = getPlayerView(advance(state, 2)).banners.map((banner) => banner.text);
-    expect(texts.some((text) => text.startsWith("先鋒隊、独自判断"))).toBe(true);
+    expect(texts.some((text) => text.startsWith("夏侯明、好機と見て独自判断"))).toBe(true);
+  });
+
+  it("explains that low morale caused an autonomous retreat in the event and banner", () => {
+    const state = createInitialState(8);
+    for (const unit of state.units) if (unit.id !== "p1") unit.troops = 0;
+    const friendly = state.units.find((unit) => unit.id === "p1")!;
+    friendly.morale = 20;
+
+    const view = getPlayerView(tick(state));
+
+    expect(view.events.some((event) => event.text.includes("士気の低下を受けて独自判断で後退"))).toBe(true);
+    expect(view.banners.map((banner) => banner.text))
+      .toContain("夏侯明、士気の低下を受けて独自判断で後退！");
+  });
+
+  it("explains that enemy strength caused an autonomous retreat", () => {
+    const state = createInitialState(8);
+    for (const unit of state.units) if (!["p2", "e1"].includes(unit.id)) unit.troops = 0;
+    const friendly = state.units.find((unit) => unit.id === "p2")!;
+    const enemy = state.units.find((unit) => unit.id === "e1")!;
+    Object.assign(enemy, { x: 5, y: 6, troops: 1000 });
+
+    const view = getPlayerView(tick(state));
+
+    expect(view.events.some((event) => event.text.includes("周文（中軍）は敵の優勢を見て独自判断で後退"))).toBe(true);
+    expect(view.banners.map((banner) => banner.text))
+      .toContain("周文、敵の優勢を見て独自判断で後退！");
+    expect(view.units.find((unit) => unit.id === friendly.id)?.order?.kind).toBe("retreat");
   });
 
   it("does not repeatedly retreat autonomously while already at its own base", () => {

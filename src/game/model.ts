@@ -79,6 +79,8 @@ export interface Scout {
 export interface EnemyObservation {
   unitId: string;
   name: string;
+  officerName?: string;
+  officerTendency?: string;
   x: number;
   y: number;
   estimatedTroops: number;
@@ -169,6 +171,12 @@ export interface PlayerView {
     order: Pick<Order, "kind" | "issuedAt" | "encounterPolicy"> | null;
   }>;
   officers: Officer[];
+  playerCommanderOfficer: Officer;
+  visibleEnemyOfficers: Array<{
+    unitId: string;
+    officerName: string;
+    tendency: string;
+  }>;
   commanders: CommanderView[];
   scouts: Array<Pick<Scout, "id" | "x" | "y" | "target" | "returning" | "completed">>;
   messengers: Array<Pick<Messenger, "id" | "x" | "y" | "purpose">>;

@@ -11,6 +11,7 @@ const bannerScenario = vi.hoisted(() => ({
   commanderOverlap: false,
   enemyCommanderOverlap: false,
   staleEnemyReportOverlap: false,
+  enemyOfficerReport: false,
 }));
 
 vi.mock("./game/engine", async (importOriginal) => {
@@ -47,6 +48,25 @@ vi.mock("./game/engine", async (importOriginal) => {
           }],
           visibleEnemies: [{ unitId: "e1", x: 15, y: 5 }],
           visibleEnemyEstimates: [{ unitId: "e1", estimatedTroops: 500 }],
+        };
+      }
+      if (bannerScenario.enemyOfficerReport) {
+        return {
+          ...view,
+          reports: [{
+            id: "officer-report",
+            unitId: "e1",
+            name: "敵先鋒",
+            officerName: "韓烈",
+            officerTendency: "勇猛らしい",
+            x: 16,
+            y: 4,
+            estimatedTroops: 500,
+            observedAt: 0,
+            arrivedAt: 10,
+            confidence: 80,
+            estimatedRange: [400, 600],
+          }],
         };
       }
       if (!bannerScenario.combatArrows || state.time === 0) return view;
@@ -102,6 +122,7 @@ afterEach(() => {
   bannerScenario.commanderOverlap = false;
   bannerScenario.enemyCommanderOverlap = false;
   bannerScenario.staleEnemyReportOverlap = false;
+  bannerScenario.enemyOfficerReport = false;
 });
 
 async function dismissBattleBriefing(user: ReturnType<typeof userEvent.setup>) {
@@ -208,6 +229,37 @@ describe("battlefield interface", () => {
     expect(within(dialog).getByText("総大将 · 劉烈")).toBeTruthy();
     expect(within(dialog).getByText("100兵 · 本陣を守備")).toBeTruthy();
     expect(within(dialog).getByText("命令対象外")).toBeTruthy();
+  });
+
+  it("shows friendly officer traits and expandable ability values in the unit list", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.click(screen.getByRole("button", { name: "部隊" }));
+    const dialog = screen.getByRole("dialog", { name: "味方部隊" });
+    const vanguard = within(dialog).getByText("先鋒隊 · 夏侯明").closest("li");
+    if (!vanguard) throw new Error("The vanguard officer entry was not rendered");
+
+    expect(within(vanguard).getByText("性格：勇猛")).toBeTruthy();
+    const details = within(vanguard).getByText("能力値の詳細").closest("details");
+    if (!details) throw new Error("The officer ability details were not rendered");
+    expect(details.open).toBe(false);
+    await user.click(within(vanguard).getByText("能力値の詳細"));
+    expect(details.open).toBe(true);
+    expect(within(vanguard).getByText("78")).toBeTruthy();
+    expect(within(vanguard).getByText("61")).toBeTruthy();
+    expect(screen.queryByText("韓烈")).toBeNull();
+  });
+
+  it("shows observed enemy officer names and tendencies without ability values", async () => {
+    const user = userEvent.setup();
+    bannerScenario.enemyOfficerReport = true;
+    render(<App />);
+
+    await user.click(screen.getByRole("button", { name: /斥候報告/ }));
+    const dialog = screen.getByRole("dialog", { name: "斥候報告" });
+    expect(within(dialog).getByText("敵将：韓烈（勇猛らしい）")).toBeTruthy();
+    expect(within(dialog).queryByText("武力")).toBeNull();
   });
 
   it("stops game time while help is open and resumes after closing", () => {

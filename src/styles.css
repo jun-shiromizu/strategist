@@ -910,6 +910,37 @@ select {
   font-size: 9px;
 }
 
+.officer-details {
+  margin-top: 6px;
+  color: #c2c7b9;
+  font-size: 9px;
+}
+
+.officer-details summary {
+  width: fit-content;
+  color: #d3b86e;
+  cursor: pointer;
+}
+
+.officer-details dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 3px 10px;
+  margin: 6px 0 0;
+}
+
+.officer-details dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.officer-details dd {
+  margin: 0;
+  color: #e8e4d7;
+  font-variant-numeric: tabular-nums;
+}
+
 .report-list small {
   color: #89958a;
   font-size: 8px;

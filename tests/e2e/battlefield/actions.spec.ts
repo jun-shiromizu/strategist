@@ -81,6 +81,8 @@ test("BATTLE-006: 斥候の発見は報告が到着するまで表示されな�
   await expect(report).toContainText("敵中軍");
   await expect(report).toContainText("兵力推定");
   await expect(report).toContainText("信頼度");
+  await expect(report).toContainText("敵将：曹湛（均衡型らしい）");
+  await expect(report.getByText("武力")).toHaveCount(0);
   await expect(report).toContainText("発見 06:00:26 · 到着 06:00:52");
   await page.clock.runFor(40_000);
   await expect(report).toContainText("1分6秒前の情報");
@@ -138,7 +140,7 @@ test("BATTLE-010: 縦長画面でも凡例の説明を最後まで読める", as
   })).toBe(true);
 });
 
-test("BATTLE-011: 本陣と部隊一覧で総大将の状態と命令対象外を示す", async ({ gamePage: page }) => {
+test("BATTLE-011: 部隊一覧で武将の性格と能力値、総大将の状態を確認する", async ({ gamePage: page }) => {
   await expect(page.locator('[aria-label="総大将 劉烈 兵力100"]')).toBeVisible();
   await expect(page.locator('[aria-label="敵総大将 敵将・董厳 兵力100"]')).toBeVisible();
   await expect(page.getByText("総大将", { exact: true })).toBeVisible();
@@ -147,4 +149,8 @@ test("BATTLE-011: 本陣と部隊一覧で総大将の状態と命令対象外�
   await expect(units).toContainText("総大将 · 劉烈");
   await expect(units).toContainText("100兵 · 本陣を守備");
   await expect(units).toContainText("命令対象外");
+  const vanguard = units.locator(".report-list li").filter({ hasText: "先鋒隊 · 夏侯明" });
+  await expect(vanguard).toContainText("性格：勇猛");
+  await vanguard.getByText("能力値の詳細").click();
+  await expect(vanguard).toContainText("武力78");
 });

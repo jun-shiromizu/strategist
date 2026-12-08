@@ -1,4 +1,5 @@
 import { BATTLES, terrainFor } from "./battles";
+import { getOfficerTendency } from "./officerTraits";
 import {
   MAP_HEIGHT,
   MAP_WIDTH,
@@ -117,7 +118,7 @@ export function createInitialState(seed = 20261130, battleId: BattleId = "river-
         loyalty: 78,
         independence: 58,
       }),
-      makeOfficer("e-officer-1", "敵将・先鋒", {
+      makeOfficer("e-officer-1", "韓烈", {
         martial: 74,
         intelligence: 55,
         leadership: 69,
@@ -126,7 +127,7 @@ export function createInitialState(seed = 20261130, battleId: BattleId = "river-
         loyalty: 70,
         independence: 42,
       }),
-      makeOfficer("e-officer-2", "敵将・中軍", {
+      makeOfficer("e-officer-2", "曹湛", {
         martial: 62,
         intelligence: 78,
         leadership: 82,
@@ -135,7 +136,7 @@ export function createInitialState(seed = 20261130, battleId: BattleId = "river-
         loyalty: 82,
         independence: 28,
       }),
-      makeOfficer("e-officer-3", "敵将・後軍", {
+      makeOfficer("e-officer-3", "秦越", {
         martial: 69,
         intelligence: 67,
         leadership: 73,
@@ -163,6 +164,7 @@ export function createInitialState(seed = 20261130, battleId: BattleId = "river-
   };
   const extraNames = ["左翼隊", "右翼隊", "遊撃隊", "親衛隊"];
   const extraOfficers = ["李仁", "王景", "趙安", "張季"];
+  const extraEnemyOfficers = ["魏寧", "高武", "沈策", "鄧良"];
   for (const faction of ["player", "enemy"] as const) {
     const prefix = faction === "player" ? "p" : "e";
     battle.starts[faction].forEach((position, index) => {
@@ -176,7 +178,7 @@ export function createInitialState(seed = 20261130, battleId: BattleId = "river-
       const officerId = `${prefix}-officer-${index + 1}`;
       const name = extraNames[extraIndex];
       state.units.push(makeUnit(id, faction, officerId, faction === "enemy" ? `敵${name}` : name, position.x, position.y));
-      state.officers.push(makeOfficer(officerId, faction === "enemy" ? `敵将・${name}` : extraOfficers[extraIndex], {
+      state.officers.push(makeOfficer(officerId, faction === "enemy" ? extraEnemyOfficers[extraIndex] : extraOfficers[extraIndex], {
         martial: 64 + extraIndex * 3,
         intelligence: 72 - extraIndex * 3,
         leadership: 70 + extraIndex * 2,
@@ -383,9 +385,12 @@ function reportUncertainty(
   const uncertainty = Math.ceil(unit.troops * (100 - confidence) / 100);
   const error = Math.floor(random(state) * (uncertainty + 1));
   const estimate = Math.max(0, unit.troops + (random(state) < 0.5 ? -error : error));
+  const officer = getOfficer(state, unit.officerId);
   return {
     unitId: unit.id,
     name: unit.name,
+    officerName: officer.name,
+    officerTendency: getOfficerTendency(officer),
     x: unit.x,
     y: unit.y,
     estimatedTroops: estimate,
@@ -633,9 +638,12 @@ function updateLocalObservations(state: GameState): void {
       ) {
         continue;
       }
+      const officer = getOfficer(state, enemy.officerId);
       const observation: EnemyObservation = {
         unitId: enemy.id,
         name: enemy.name,
+        officerName: officer.name,
+        officerTendency: getOfficerTendency(officer),
         x: enemy.x,
         y: enemy.y,
         estimatedTroops: enemy.troops,
@@ -736,8 +744,9 @@ function updateOfficerAutonomy(state: GameState): void {
         target: { ...bases[unit.faction] },
         issuedAt: state.time,
       };
-      addEvent(state, `${unit.name}が独自判断で後退を始めました。`, unit.faction,
-        `${unit.name}、独自判断で後退！`);
+      const reason = "士気の低下を受けて";
+      addEvent(state, `${officer.name}（${unit.name}）は${reason}独自判断で後退を始めました。`, unit.faction,
+        `${officer.name}、${reason}独自判断で後退！`);
       continue;
     }
     const enemy = unit.localKnownEnemies
@@ -763,8 +772,9 @@ function updateOfficerAutonomy(state: GameState): void {
         target: { ...bases[unit.faction] },
         issuedAt: state.time,
       };
-      addEvent(state, `${unit.name}が独自判断で後退を始めました。`, unit.faction,
-        `${unit.name}、独自判断で後退！`);
+      const reason = "敵の優勢を見て";
+      addEvent(state, `${officer.name}（${unit.name}）は${reason}独自判断で後退を始めました。`, unit.faction,
+        `${officer.name}、${reason}独自判断で後退！`);
       continue;
     }
     if (relativeStrength < attackThreshold && officer.aggression < 70) continue;
@@ -777,9 +787,9 @@ function updateOfficerAutonomy(state: GameState): void {
     };
     addEvent(
       state,
-      `${unit.name}が独自判断で行動を開始しました。`,
+      `${officer.name}（${unit.name}）は好機と見て独自に出撃しました。`,
       unit.faction,
-      `${unit.name}、独自判断で出撃！`,
+      `${officer.name}、好機と見て独自判断で出撃！`,
     );
   }
 }
@@ -1063,6 +1073,21 @@ export function getPlayerView(state: GameState): PlayerView {
         ),
       )
       .map((officer) => structuredClone(officer)),
+    playerCommanderOfficer: structuredClone(getOfficer(
+      state,
+      state.units.find((unit) => unit.faction === "player" && unit.isCommander)?.officerId ?? "",
+    )),
+    visibleEnemyOfficers: [...visibleEnemies.keys()]
+      .flatMap((unitId) => {
+        const unit = unitsById.get(unitId);
+        if (!unit) return [];
+        const officer = getOfficer(state, unit.officerId);
+        return [{
+          unitId,
+          officerName: officer.name,
+          tendency: getOfficerTendency(officer),
+        }];
+      }),
     commanders: state.units
       .filter((unit) => unit.isCommander && unit.troops > 0)
       .map((unit): CommanderView => ({
