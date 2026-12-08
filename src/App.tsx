@@ -531,9 +531,12 @@ function App() {
                   敵
                 </text>
                 {!frame && view.commanders.map((commander) => {
-                  const sharesTileWithUnit = commander.faction === "player" && view.units.some(
-                    (unit) => unit.x === commander.x && unit.y === commander.y,
-                  );
+                  const sharesTileWithUnit = commander.faction === "player"
+                    ? view.units.some((unit) =>
+                      unit.troops > 0 && unit.x === commander.x && unit.y === commander.y,
+                    )
+                    : view.visibleEnemies.some((unit) => unit.x === commander.x && unit.y === commander.y) ||
+                      view.knownEnemies.some((unit) => unit.x === commander.x && unit.y === commander.y);
                   const offset = sharesTileWithUnit ? -9 : 0;
                   return (
                     <g
@@ -555,38 +558,48 @@ function App() {
                 .filter((enemy) => !view.visibleEnemies.some((visible) => visible.unitId === enemy.unitId))
                 .map((enemy) => {
                 const age = view.time - enemy.observedAt;
+                const sharesTileWithCommander = view.commanders.some(
+                  (commander) => commander.faction === "enemy" && commander.x === enemy.x && commander.y === enemy.y,
+                );
+                const offset = sharesTileWithCommander ? 9 : 0;
                 return (
                   <g
                     key={`known-${enemy.unitId}`}
                     className="unit-marker known-enemy"
                     opacity={Math.max(0.35, 1 - age / 500)}
-                    transform={`translate(${enemy.x * CELL + CELL / 2}, ${enemy.y * CELL + CELL / 2})`}
+                    transform={`translate(${enemy.x * CELL + CELL / 2 + offset}, ${enemy.y * CELL + CELL / 2 + offset})`}
                     pointerEvents="none"
                   >
-                    <circle r="13" />
+                    <circle r={sharesTileWithCommander ? 10 : 13} />
                     <text y="4" textAnchor="middle">敵</text>
-                    <text y="25" textAnchor="middle" className="unit-count">
+                    <text y={sharesTileWithCommander ? 16 : 25} textAnchor="middle" className="unit-count">
                       約{enemy.estimatedTroops}
                     </text>
                   </g>
                 );
               })}
 
-              {!frame && view.visibleEnemies.map((enemy) => (
-                <g
-                  key={`visible-${enemy.unitId}`}
-                  className="unit-marker known-enemy visible-enemy"
-                  transform={`translate(${enemy.x * CELL + CELL / 2}, ${enemy.y * CELL + CELL / 2})`}
-                  pointerEvents="none"
-                  aria-label={`視認中の敵 (${enemy.x + 1}, ${enemy.y + 1})`}
-                >
-                  <circle r="13" />
-                  <text y="4" textAnchor="middle">敵</text>
-                  <text y="25" textAnchor="middle" className="unit-count">
-                    約{view.visibleEnemyEstimates.find((estimate) => estimate.unitId === enemy.unitId)?.estimatedTroops}
-                  </text>
-                </g>
-              ))}
+              {!frame && view.visibleEnemies.map((enemy) => {
+                const sharesTileWithCommander = view.commanders.some(
+                  (commander) => commander.faction === "enemy" && commander.x === enemy.x && commander.y === enemy.y,
+                );
+                const offset = sharesTileWithCommander ? 9 : 0;
+                return (
+                  <g
+                    key={`visible-${enemy.unitId}`}
+                    className="unit-marker known-enemy visible-enemy"
+                    transform={`translate(${enemy.x * CELL + CELL / 2 + offset}, ${enemy.y * CELL + CELL / 2 + offset})`}
+                    pointerEvents="none"
+                    aria-label={`視認中の敵 (${enemy.x + 1}, ${enemy.y + 1})`}
+                  >
+                    <circle r={sharesTileWithCommander ? 10 : 13} />
+                    <text y="4" textAnchor="middle">敵</text>
+                    <text y={sharesTileWithCommander ? 16 : 25} textAnchor="middle" className="unit-count">
+                      約{view.visibleEnemyEstimates.find((estimate) => estimate.unitId === enemy.unitId)?.estimatedTroops}
+                    </text>
+                  </g>
+                );
+              })}
 
               {frame && frame.units.filter((unit) => unit.troops > 0).map((unit) => (
                 <g
@@ -624,7 +637,7 @@ function App() {
                   >
                     <circle r={sharesTileWithCommander ? 10 : 13} />
                     <text y="4" textAnchor="middle">{unit.name.slice(0, 1)}</text>
-                    <text y={sharesTileWithCommander ? 18 : 25} textAnchor="middle" className={`unit-count ${lossFlashes[unit.id] ? "troop-loss" : ""}`}>
+                    <text y={sharesTileWithCommander ? 16 : 25} textAnchor="middle" className={`unit-count ${lossFlashes[unit.id] ? "troop-loss" : ""}`}>
                       {unit.troops}
                     </text>
                     {lossFlashes[unit.id] && (

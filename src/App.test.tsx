@@ -9,6 +9,7 @@ const bannerScenario = vi.hoisted(() => ({
   zeroTroops: false,
   combatArrows: false,
   commanderOverlap: false,
+  enemyCommanderOverlap: false,
 }));
 
 vi.mock("./game/engine", async (importOriginal) => {
@@ -21,6 +22,13 @@ vi.mock("./game/engine", async (importOriginal) => {
         return {
           ...view,
           units: view.units.map((unit, index) => index === 0 ? { ...unit, x: 1, y: 6 } : unit),
+        };
+      }
+      if (bannerScenario.enemyCommanderOverlap) {
+        return {
+          ...view,
+          visibleEnemies: [{ unitId: "e1", x: 18, y: 6 }],
+          visibleEnemyEstimates: [{ unitId: "e1", estimatedTroops: 500 }],
         };
       }
       if (!bannerScenario.combatArrows || state.time === 0) return view;
@@ -74,6 +82,7 @@ afterEach(() => {
   bannerScenario.zeroTroops = false;
   bannerScenario.combatArrows = false;
   bannerScenario.commanderOverlap = false;
+  bannerScenario.enemyCommanderOverlap = false;
 });
 
 async function dismissBattleBriefing(user: ReturnType<typeof userEvent.setup>) {
@@ -95,6 +104,17 @@ describe("battlefield interface", () => {
 
     const commander = screen.getByLabelText("総大将 劉烈 兵力100");
     const unit = screen.getByLabelText(/先鋒隊・.*を選択/);
+    expect(commander.getAttribute("transform")).not.toBe(unit.getAttribute("transform"));
+    expect(within(commander).getByText("総")).toBeTruthy();
+    expect(within(commander).getByText("100")).toBeTruthy();
+  });
+
+  it("keeps the enemy commander and visible enemy markers distinct when they share the base tile", () => {
+    bannerScenario.enemyCommanderOverlap = true;
+    render(<App />);
+
+    const commander = screen.getByLabelText("敵総大将 敵将・董厳 兵力100");
+    const unit = screen.getByLabelText("視認中の敵 (19, 7)");
     expect(commander.getAttribute("transform")).not.toBe(unit.getAttribute("transform"));
     expect(within(commander).getByText("総")).toBeTruthy();
     expect(within(commander).getByText("100")).toBeTruthy();
