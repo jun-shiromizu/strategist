@@ -16,6 +16,13 @@ describe("battle banner queue", () => {
       .toEqual([banner("approach-c", 12, "敵中軍、本陣に接近！")]);
   });
 
+  it("keeps autonomy reasons in banners while suppressing repeated event kinds", () => {
+    const retreat = banner("retreat-a", 1, "周文、敵の優勢を見て独自判断で後退！");
+    const repeated = banner("retreat-b", 8, "陳季、士気の低下を受けて独自判断で後退！");
+
+    expect(enqueueBattleBanners([], [repeated], [retreat], 8, true)).toEqual([]);
+  });
+
   it("preserves the current banner, caps the queue, and discards stale banners", () => {
     const current = banner("current", 19, "現在表示中");
     const olderPending = banner("older", 18, "古い待機中");

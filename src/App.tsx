@@ -16,10 +16,12 @@ import {
   type BattleId,
   type EncounterPolicy,
   type GameState,
+  type Officer,
   type OrderKind,
   type Position,
   type Terrain,
 } from "./game/model";
+import { getOfficerTraits } from "./game/officerTraits";
 import {
   BANNER_COOLDOWN_SECONDS,
   BANNER_MAX_AGE_SECONDS,
@@ -71,8 +73,34 @@ const encounterLabels: Record<EncounterPolicy, string> = {
   retreat: "敵を見たら自陣に撤退せよ",
 };
 
+const officerStatLabels = [
+  ["武力", "martial"],
+  ["知力", "intelligence"],
+  ["統率", "leadership"],
+  ["慎重さ", "caution"],
+  ["攻撃性", "aggression"],
+  ["忠誠心", "loyalty"],
+  ["独立性", "independence"],
+] as const;
+
 type WizardStep = "type" | "unit" | "order" | "policy" | "scout-target" | "order-target";
 type InfoPanel = "units" | "reports" | "log" | "replay" | "battle" | "help";
+
+function OfficerSummary({ officer }: { officer: Officer }) {
+  return (
+    <>
+      <p>性格：{getOfficerTraits(officer).join("・")}</p>
+      <details className="officer-details">
+        <summary>能力値の詳細</summary>
+        <dl>
+          {officerStatLabels.map(([label, key]) => (
+            <div key={key}><dt>{label}</dt><dd>{officer[key]}</dd></div>
+          ))}
+        </dl>
+      </details>
+    </>
+  );
+}
 
 function formatTime(seconds: number): string {
   const hours = 6 + Math.floor(seconds / 3600);
@@ -230,9 +258,11 @@ function App() {
       return;
     }
     if (event.key !== "Tab") return;
-    const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>("button:not(:disabled)"));
-    const first = buttons[0];
-    const last = buttons[buttons.length - 1];
+    const focusableElements = Array.from(
+      event.currentTarget.querySelectorAll<HTMLElement>("button:not(:disabled), summary"),
+    );
+    const first = focusableElements[0];
+    const last = focusableElements[focusableElements.length - 1];
     if (event.shiftKey && document.activeElement === first) {
       event.preventDefault();
       last?.focus();
@@ -540,6 +570,9 @@ function App() {
                         !view.visibleEnemies.some((visible) => visible.unitId === unit.unitId) &&
                         unit.x === commander.x && unit.y === commander.y,
                       );
+                  const observedEnemyOfficer = commander.faction === "enemy"
+                    ? view.visibleEnemyOfficers.find((officer) => officer.unitId === commander.id)
+                    : undefined;
                   const offset = sharesTileWithUnit ? -9 : 0;
                   return (
                     <g
@@ -548,7 +581,7 @@ function App() {
                       aria-label={`${commander.name} ${commander.officerName} 兵力${commander.troops}`}
                       transform={`translate(${commander.x * CELL + CELL / 2 + offset}, ${commander.y * CELL + CELL / 2 + offset})`}
                     >
-                      <title>{commander.name}・{commander.officerName} · {commander.troops}兵</title>
+                      <title>{commander.name}・{commander.officerName} · {commander.troops}兵{observedEnemyOfficer && ` · ${observedEnemyOfficer.tendency}`}</title>
                       <circle r={sharesTileWithUnit ? 10 : 13} />
                       <text y="4" textAnchor="middle" className="commander-label">総</text>
                       <text y={sharesTileWithUnit ? 16 : 25} textAnchor="middle" className="unit-count">{commander.troops}</text>
@@ -574,6 +607,7 @@ function App() {
                     pointerEvents="none"
                   >
                     <circle r={sharesTileWithCommander ? 10 : 13} />
+                    <title>{enemy.name}{enemy.officerName && ` · ${enemy.officerName}（${enemy.officerTendency}）`}</title>
                     <text y="4" textAnchor="middle">敵</text>
                     <text y={sharesTileWithCommander ? 16 : 25} textAnchor="middle" className="unit-count">
                       約{enemy.estimatedTroops}
@@ -583,6 +617,7 @@ function App() {
               })}
 
               {!frame && view.visibleEnemies.map((enemy) => {
+                const officer = view.visibleEnemyOfficers.find((candidate) => candidate.unitId === enemy.unitId);
                 const sharesTileWithCommander = view.commanders.some(
                   (commander) => commander.faction === "enemy" && commander.x === enemy.x && commander.y === enemy.y,
                 );
@@ -595,6 +630,7 @@ function App() {
                     pointerEvents="none"
                     aria-label={`視認中の敵 (${enemy.x + 1}, ${enemy.y + 1})`}
                   >
+                    {officer && <title>{officer.officerName}（{officer.tendency}）</title>}
                     <circle r={sharesTileWithCommander ? 10 : 13} />
                     <text y="4" textAnchor="middle">敵</text>
                     <text y={sharesTileWithCommander ? 16 : 25} textAnchor="middle" className="unit-count">
@@ -797,20 +833,47 @@ function App() {
                   <div className="report-title"><strong>{commander.name} · {commander.officerName}</strong></div>
                   <p>{commander.troops}兵 · 本陣を守備</p>
                   <p>命令対象外</p>
+                  <OfficerSummary officer={view.playerCommanderOfficer} />
                 </li>
               ))}
-              {view.units.map((unit) => <li key={unit.id}>
-                <div className="report-title"><strong>{unit.name} · {view.officers.find((officer) => officer.id === unit.officerId)?.name}</strong></div>
-                <p>{unit.troops}兵 · 士気 {unit.morale} · 疲労 {unit.fatigue}</p>
-                <p>現在の命令：{unit.order ? `${orderLabels[unit.order.kind]}${unit.order.encounterPolicy ? `（${encounterLabels[unit.order.encounterPolicy]}）` : ""}` : "なし"}</p>
-              </li>)}
+              {view.units.map((unit) => {
+                const officer = view.officers.find((candidate) => candidate.id === unit.officerId);
+                return <li key={unit.id}>
+                  <div className="report-title"><strong>{unit.name} · {officer?.name}</strong></div>
+                  <p>{unit.troops}兵 · 士気 {unit.morale} · 疲労 {unit.fatigue}</p>
+                  <p>現在の命令：{unit.order ? `${orderLabels[unit.order.kind]}${unit.order.encounterPolicy ? `（${encounterLabels[unit.order.encounterPolicy]}）` : ""}` : "なし"}</p>
+                  {officer && <OfficerSummary officer={officer} />}
+                </li>;
+              })}
             </ul>}
             {infoPanel === "reports" && (view.reports.length === 0 ? <p>報告はまだありません。斥候を派遣してください。</p> :
               <ul className="report-list">{[...view.reports].reverse().map((report) => <li key={report.id}>
                 <div className="report-title"><strong>{report.name}</strong><span>信頼度 {report.confidence}%</span></div>
+                {report.officerName && <p>敵将：{report.officerName}（{report.officerTendency}）</p>}
                 <p>兵力推定 {report.estimatedTroops}（幅 {report.estimatedRange[0]}〜{report.estimatedRange[1]}）</p>
                 <small>発見 {formatTime(report.observedAt)} · 到着 {formatTime(report.arrivedAt ?? 0)} · {formatElapsedTime(view.time - report.observedAt)}の情報</small>
               </li>)}</ul>)}
+            {infoPanel === "reports" && (
+              view.visibleEnemyOfficers.length > 0 ||
+              view.knownEnemies.some((enemy) => enemy.officerName)
+            ) && (
+              <section className="briefing-section" aria-labelledby="known-enemy-officers-heading">
+                <h3 id="known-enemy-officers-heading">把握している敵将</h3>
+                <ul className="report-list">
+                  {view.visibleEnemyOfficers.map((officer) => (
+                    <li key={officer.unitId}>{officer.officerName}（{officer.tendency}）</li>
+                  ))}
+                  {view.knownEnemies
+                    .filter((enemy) =>
+                      enemy.officerName &&
+                      !view.visibleEnemyOfficers.some((officer) => officer.unitId === enemy.unitId),
+                    )
+                    .map((enemy) => (
+                      <li key={enemy.unitId}>{enemy.name} · {enemy.officerName}（{enemy.officerTendency}）</li>
+                    ))}
+                </ul>
+              </section>
+            )}
             {infoPanel === "log" && <ul className="event-list">{[...view.events].reverse().map((event) =>
               <li key={event.id}><time>{formatTime(event.time)}</time><span>{event.text}</span></li>)}</ul>}
             {infoPanel === "replay" && replay && frame && <>
