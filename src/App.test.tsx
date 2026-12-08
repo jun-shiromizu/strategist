@@ -531,6 +531,40 @@ describe("battlefield interface", () => {
     expect(within(dialog).getByText(/選んだ地点へ後退します/)).toBeTruthy();
   });
 
+  it("opens a selected unit's order flow and status directly from its map marker", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await dismissBattleBriefing(user);
+
+    await user.click(screen.getByRole("button", { name: /中軍・.*を選択/ }));
+    const dialog = screen.getByRole("dialog", { name: "命令を選択" });
+    const status = within(dialog).getByRole("group", { name: "中軍の状態" });
+    expect(status.textContent).toMatch(/兵力 \d+ · 士気 \d+ · 疲労 \d+/);
+    expect(status.textContent).toContain("現在の命令：なし");
+    expect(within(dialog).getByRole("button", { name: /^攻撃せよ/ })).toBeTruthy();
+
+    await user.click(within(dialog).getByRole("button", { name: "取消" }));
+    expect(screen.queryByRole("dialog", { name: "命令を選択" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "部隊" }));
+    const unit = within(screen.getByRole("dialog", { name: "味方部隊" }))
+      .getAllByRole("listitem").find((item) => item.textContent?.includes("中軍"));
+    if (!unit) throw new Error("The middle unit entry was not rendered");
+    expect(unit.textContent).toContain("現在の命令：なし");
+  });
+
+  it("opens the direct unit order flow with the keyboard and cancels with Escape", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await dismissBattleBriefing(user);
+
+    const unitMarker = screen.getByRole("button", { name: /中軍・.*を選択/ });
+    unitMarker.focus();
+    await user.keyboard("{Enter}");
+    expect(screen.getByRole("dialog", { name: "命令を選択" })).toBeTruthy();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog", { name: "命令を選択" })).toBeNull();
+  });
+
   it("shows combat banners one at a time for about a second and flags troop losses", async () => {
     const user = userEvent.setup();
     render(<App />);

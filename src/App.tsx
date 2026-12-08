@@ -354,7 +354,9 @@ function App() {
 
   function selectUnit(unitId: string) {
     const unit = view.units.find((item) => item.id === unitId);
-    if (wizard !== "unit" || !unit || unit.troops <= 0) return;
+    const selectingFromWizard = wizard === "unit";
+    const selectingFromMap = wizard === null && infoPanel === null && view.status === "playing";
+    if ((!selectingFromWizard && !selectingFromMap) || !unit || unit.troops <= 0) return;
     setSelectedUnitId(unitId);
     setError("");
     setWizard("order");
@@ -698,12 +700,17 @@ function App() {
                     transform={`translate(${unit.x * CELL + CELL / 2 + offset}, ${unit.y * CELL + CELL / 2 + offset})`}
                     onClick={(event) => {
                       event.stopPropagation();
-                      if (wizard === "unit") selectUnit(unit.id);
+                      if (wizard === "unit" || (wizard === null && infoPanel === null)) selectUnit(unit.id);
                       else handleTileClick({ x: unit.x, y: unit.y });
                     }}
-                    role={wizard === "unit" && unit.troops > 0 ? "button" : undefined}
-                    tabIndex={wizard === "unit" && unit.troops > 0 ? 0 : undefined}
-                    onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); selectUnit(unit.id); } }}
+                    role={wizard === "unit" || (wizard === null && infoPanel === null && view.status === "playing") ? "button" : undefined}
+                    tabIndex={wizard === "unit" || (wizard === null && infoPanel === null && view.status === "playing") ? 0 : undefined}
+                    onKeyDown={(event) => {
+                      if (event.key !== "Enter" && event.key !== " ") return;
+                      event.preventDefault();
+                      if (wizard === "unit" || (wizard === null && infoPanel === null)) selectUnit(unit.id);
+                      else handleTileClick({ x: unit.x, y: unit.y });
+                    }}
                     aria-label={`${unit.name}・${view.officers.find((officer) => officer.id === unit.officerId)?.name ?? ""}を選択`}
                   >
                     <circle r={sharesTileWithCommander ? 10 : 13} />
@@ -822,7 +829,15 @@ function App() {
               <h2 id="wizard-title">{wizard === "type" ? "新規軍令" : wizard === "order" ? "命令を選択" : "敵を発見したら"}</h2>
               <button onClick={() => setWizard(null)} aria-label="軍令を閉じる">×</button>
             </div>
-            {wizard !== "type" && <p>{selectedUnit?.name} · {view.officers.find((officer) => officer.id === selectedUnit?.officerId)?.name}</p>}
+            {wizard !== "type" && selectedUnit && <>
+              <p>{selectedUnit.name} · {view.officers.find((officer) => officer.id === selectedUnit.officerId)?.name}</p>
+              <section className="selected-unit-status" role="group" aria-label={`${selectedUnit.name}の状態`}>
+                <p>兵力 {selectedUnit.troops} · 士気 {selectedUnit.morale} · 疲労 {selectedUnit.fatigue}</p>
+                <p>現在の命令：{selectedUnit.order
+                  ? `${orderLabels[selectedUnit.order.kind]}${selectedUnit.order.encounterPolicy ? `（${encounterLabels[selectedUnit.order.encounterPolicy]}）` : ""}`
+                  : "なし"}</p>
+              </section>
+            </>}
             <div className="wizard-options">
               {wizard === "type" && <>
                 <button onClick={() => setWizard("scout-target")}>斥候を派遣</button>
@@ -841,6 +856,7 @@ function App() {
             {wizard === "policy" && <p className="instruction">「仕掛けるな」は停止し、攻撃を受ければ反撃します。迂回できない場合は待機します。</p>}
             {error && <p className="error-message" role="alert">{error}</p>}
             {wizard !== "type" && <button className="modal-back" onClick={() => { setError(""); setWizard(wizard === "policy" ? "order" : "unit"); }}>戻る</button>}
+            {wizard !== "type" && <button className="modal-back" onClick={() => { setWizard(null); setSelectedUnitId(null); setError(""); }}>取消</button>}
           </section>
         </div>
       )}

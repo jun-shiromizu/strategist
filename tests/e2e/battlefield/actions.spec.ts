@@ -230,3 +230,25 @@ test("BATTLE-015: 待機命令の到着前は現在地を固定の目的地と�
   await expect(unit).toContainText("命令の目的地：命令到着時の現在地");
   await expect(unit).toContainText("伝令の到着見込み：あと約4秒");
 });
+
+test("BATTLE-016: 味方部隊をクリックして状態を確認し命令を選ぶ", async ({ gamePage: page }) => {
+  await page.locator('g[aria-label^="中軍・"]').click();
+
+  const dialog = page.getByRole("dialog", { name: "命令を選択" });
+  const status = dialog.getByRole("group", { name: "中軍の状態" });
+  await expect(status).toContainText(/兵力 \d+ · 士気 \d+ · 疲労 \d+/);
+  await expect(status).toContainText("現在の命令：なし");
+  await expect(dialog.getByRole("button", { name: /^攻撃せよ/ })).toBeVisible();
+});
+
+test("BATTLE-017: 部隊選択後の命令を発令せずに取り消す", async ({ gamePage: page }) => {
+  await page.locator('g[aria-label^="中軍・"]').click();
+  const dialog = page.getByRole("dialog", { name: "命令を選択" });
+  await dialog.getByRole("button", { name: "取消" }).click();
+  await expect(dialog).toHaveCount(0);
+
+  await page.getByRole("button", { name: "部隊", exact: true }).click();
+  const unit = page.getByRole("dialog", { name: "味方部隊" })
+    .getByRole("listitem").filter({ hasText: "中軍" });
+  await expect(unit).toContainText("現在の命令：なし");
+});

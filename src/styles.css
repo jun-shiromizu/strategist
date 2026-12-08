@@ -564,6 +564,11 @@ h1 span {
   filter: drop-shadow(0 0 4px #f1d27e);
 }
 
+.friendly-unit:focus-visible circle {
+  stroke: #f1d27e;
+  stroke-width: 3px;
+}
+
 .unit-count {
   font: 600 8px "Zen Kaku Gothic New", sans-serif !important;
   paint-order: stroke;
@@ -922,6 +927,23 @@ select {
   padding: 8px 9px;
   border-left: 2px solid #a48d4e;
   background: rgba(12, 21, 15, 0.45);
+}
+
+.selected-unit-status {
+  margin: 0 0 12px;
+  padding: 8px 10px;
+  border-left: 2px solid var(--gold);
+  background: rgba(12, 21, 15, 0.45);
+}
+
+.selected-unit-status p {
+  margin: 0 0 4px;
+  color: #c2c7b9;
+  font-size: 12px;
+}
+
+.selected-unit-status p:last-child {
+  margin-bottom: 0;
 }
 
 .report-title {
