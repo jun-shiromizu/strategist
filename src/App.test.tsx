@@ -4,12 +4,21 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import App from "./App";
 
-const bannerScenario = vi.hoisted(() => ({ cooldownSequence: false }));
+const bannerScenario = vi.hoisted(() => ({ cooldownSequence: false, zeroTroops: false, combatArrows: false }));
 
 vi.mock("./game/engine", async (importOriginal) => {
   const actual = await importOriginal<typeof import("./game/engine")>();
   return {
     ...actual,
+    getPlayerView: (state: Parameters<typeof actual.getPlayerView>[0]) => {
+      const view = actual.getPlayerView(state);
+      if (!bannerScenario.combatArrows || state.time === 0) return view;
+      return {
+        ...view,
+        visibleEnemies: [{ unitId: "e1", x: 15, y: 5 }],
+        visibleAttacks: [{ attackerUnitId: "p1", targetUnitId: "e1" }],
+      };
+    },
     tick: (state: Parameters<typeof actual.tick>[0]) => {
       const next = actual.tick(state);
       if (bannerScenario.cooldownSequence) {
@@ -31,7 +40,11 @@ vi.mock("./game/engine", async (importOriginal) => {
         return next;
       }
       if (next.time !== 1) return next;
-      next.units.find((unit) => unit.id === "p1")!.troops -= 30;
+      const firstUnit = next.units.find((unit) => unit.id === "p1")!;
+      firstUnit.troops = bannerScenario.zeroTroops ? 0 : firstUnit.troops - 30;
+      if (bannerScenario.combatArrows) {
+        firstUnit.x = 15;
+      }
       next.events.push(
         { id: "banner-a", time: 1, text: "a", audience: "player", banner: "先鋒隊、交戦開始！" },
         { id: "banner-b", time: 1, text: "b", audience: "player", banner: "敵先鋒を撃破！" },
@@ -47,6 +60,8 @@ vi.mock("./game/engine", async (importOriginal) => {
 afterEach(() => {
   cleanup();
   bannerScenario.cooldownSequence = false;
+  bannerScenario.zeroTroops = false;
+  bannerScenario.combatArrows = false;
 });
 
 async function dismissBattleBriefing(user: ReturnType<typeof userEvent.setup>) {
@@ -123,6 +138,27 @@ describe("battlefield interface", () => {
 
       act(() => { vi.advanceTimersByTime(2000); });
       expect(screen.getByText("06:00:05")).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("keeps a manually paused game stopped after closing help", () => {
+    vi.useFakeTimers();
+    try {
+      render(<App />);
+      fireEvent.click(within(screen.getByRole("dialog", { name: "新しい軍議" })).getByRole("button", { name: /田字路の戦いを開始/ }));
+      fireEvent.click(screen.getByRole("button", { name: /再開/ }));
+      act(() => { vi.advanceTimersByTime(2000); });
+      fireEvent.click(screen.getByRole("button", { name: "Ⅱ 停止" }));
+      fireEvent.click(screen.getByRole("button", { name: "ヘルプ" }));
+      act(() => { vi.advanceTimersByTime(5000); });
+      fireEvent.click(screen.getByRole("button", { name: "閉じる" }));
+
+      expect(screen.getByText("停止中")).toBeTruthy();
+      expect(screen.getByText("06:00:02")).toBeTruthy();
+      act(() => { vi.advanceTimersByTime(2000); });
+      expect(screen.getByText("06:00:02")).toBeTruthy();
     } finally {
       vi.useRealTimers();
     }
@@ -224,6 +260,11 @@ describe("battlefield interface", () => {
       expect(screen.queryByText("敵先鋒を撃破！")).toBeNull();
       expect(screen.queryByText("敵だけが知る出来事！")).toBeNull();
       expect(screen.getByText("−30")).toBeTruthy();
+      const firstUnit = screen.getByRole("img", { name: "情報制限付き戦場マップ" })
+        .querySelector<SVGGElement>('[aria-label="先鋒隊・夏侯明を選択"]');
+      const troopCount = firstUnit?.querySelector(".unit-count");
+      const lossAmount = firstUnit?.querySelector(".troop-loss-popup");
+      expect(Number(troopCount?.getAttribute("y")) - Number(lossAmount?.getAttribute("y"))).toBeGreaterThanOrEqual(48);
       act(() => { vi.advanceTimersByTime(999); });
       expect(screen.getByText("先鋒隊、交戦開始！")).toBeTruthy();
       act(() => { vi.advanceTimersByTime(1); });
@@ -234,6 +275,49 @@ describe("battlefield interface", () => {
       act(() => { vi.advanceTimersByTime(1); });
       expect(screen.queryByText("敵先鋒を撃破！")).toBeNull();
       expect(screen.queryByText("敵中軍、本陣に接近！")).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("hides friendly unit markers after their troop count reaches zero", () => {
+    bannerScenario.zeroTroops = true;
+    vi.useFakeTimers();
+    try {
+      render(<App />);
+      fireEvent.click(within(screen.getByRole("dialog", { name: "新しい軍議" })).getByRole("button", { name: /田字路の戦いを開始/ }));
+      const battlefield = screen.getByRole("img", { name: "情報制限付き戦場マップ" });
+      expect(battlefield.querySelector('[aria-label="先鋒隊・夏侯明を選択"]')).toBeTruthy();
+
+      fireEvent.click(screen.getByRole("button", { name: /再開/ }));
+      act(() => { vi.advanceTimersByTime(1000); });
+
+      expect(battlefield.querySelector('[aria-label="先鋒隊・夏侯明を選択"]')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("renders combat arrows above unit markers", () => {
+    bannerScenario.combatArrows = true;
+    vi.useFakeTimers();
+    try {
+      render(<App />);
+      fireEvent.click(within(screen.getByRole("dialog", { name: "新しい軍議" })).getByRole("button", { name: /田字路の戦いを開始/ }));
+      fireEvent.click(screen.getByRole("button", { name: /再開/ }));
+      act(() => { vi.advanceTimersByTime(1000); });
+
+      const battlefield = screen.getByRole("img", { name: "情報制限付き戦場マップ" });
+      const unitMarker = battlefield.querySelector(".friendly-unit");
+      const arrowLayer = battlefield.querySelector(".combat-arrows");
+      const friendlyArrow = battlefield.querySelector(".combat-arrow.friendly");
+      const centerX = Number(unitMarker?.getAttribute("transform")?.match(/translate\(([^,]+)/u)?.[1]);
+      expect(battlefield.querySelector("#friendly-attack-arrowhead")?.getAttribute("markerUnits"))
+        .toBe("userSpaceOnUse");
+      expect(friendlyArrow?.getAttribute("marker-end")).toBe("url(#friendly-attack-arrowhead)");
+      expect(Math.abs(centerX - Number(friendlyArrow?.getAttribute("x1")))).toBeGreaterThanOrEqual(12);
+      expect(unitMarker?.compareDocumentPosition(arrowLayer ?? document.body))
+        .toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     } finally {
       vi.useRealTimers();
     }

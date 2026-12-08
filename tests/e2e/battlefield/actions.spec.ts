@@ -82,6 +82,8 @@ test("BATTLE-006: 斥候の発見は報告が到着するまで表示されな�
   await expect(report).toContainText("兵力推定");
   await expect(report).toContainText("信頼度");
   await expect(report).toContainText("発見 06:00:26 · 到着 06:00:52");
+  await page.clock.runFor(40_000);
+  await expect(report).toContainText("1分6秒前の情報");
 });
 
 test("BATTLE-007: 終戦後に実際の戦場と記録を振り返る", async ({ gamePage: page }) => {

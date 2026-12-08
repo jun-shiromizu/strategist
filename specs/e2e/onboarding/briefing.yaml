@@ -16,13 +16,13 @@ scenarios:
     title: 対局中にヘルプを再表示しても状態を保つ
     category: regression
     status: implemented
-    preconditions: [first-visit]
+    preconditions: [fresh-battle]
     steps:
-      - 河畔の戦いを開始し、進行速度を4倍にする。
-      - ヘルプを開き、閉じる。
+      - 開始済みの河畔の戦いで時間を再開してから停止する。
+      - ヘルプを開いて時間を進め、閉じる。
     expected:
       - 初回案内と同じ勝利条件・基本ルールが表示され、戦場選択（対局を終了させるボタン）は表示されない。
-      - ヘルプを閉じた後も河畔の戦いと4倍の進行速度が維持される。
+      - ヘルプを閉じた後も河畔の戦いが維持され、手動で停止していた対局は停止中のままになる。
   - id: GUIDE-003
     title: 命令を選ぶと移動・攻撃・防御の違いが分かる
     category: normal
