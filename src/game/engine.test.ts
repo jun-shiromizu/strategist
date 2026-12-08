@@ -62,6 +62,25 @@ describe("simulation", () => {
     expect(enemyCommand).toMatchObject({ x: 18, y: 1, order: { target: { x: 1, y: 10 } } });
   });
 
+  it("exposes only the player's pending and active order destinations", () => {
+    const initial = createInitialState(42);
+    const ordered = issueOrder(initial, "p2", "move", { x: 8, y: 6 });
+    const pendingView = getPlayerView(ordered);
+
+    expect(pendingView.pendingOrders).toMatchObject([{
+      unitId: "p2",
+      order: { kind: "move", target: { x: 8, y: 6 } },
+      courier: { destination: { x: 3, y: 6 } },
+    }]);
+    expect(pendingView.units.find((unit) => unit.id === "p2")?.order).toBeNull();
+
+    const delivered = advance(ordered, 5);
+    const deliveredView = getPlayerView(delivered);
+    expect(deliveredView.pendingOrders).toHaveLength(0);
+    expect(deliveredView.units.find((unit) => unit.id === "p2")?.order)
+      .toMatchObject({ kind: "move", target: { x: 8, y: 6 } });
+  });
+
   it("makes every outer and central crossroads corridor two tiles wide", () => {
     const rows = [
       "....................",

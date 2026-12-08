@@ -119,6 +119,10 @@ function formatElapsedTime(seconds: number): string {
   return `${remainingSeconds}秒前`;
 }
 
+function estimateArrivalSeconds(from: Position, to: Position): number {
+  return Math.max(1, (Math.abs(from.x - to.x) + Math.abs(from.y - to.y)) * 2);
+}
+
 function App() {
   const [game, setGame] = useState<GameState>(() => createInitialState());
   const [paused, setPaused] = useState(true);
@@ -220,6 +224,21 @@ function App() {
       faction: attacker.faction === "player" ? "friendly" : "hostile",
     }];
   });
+  const commandMarkers = view.units.flatMap((unit, index) => {
+    const pending = view.pendingOrders.filter((order) => order.unitId === unit.id).at(-1);
+    const usePending = pending !== undefined &&
+      (!unit.order || pending.order.issuedAt >= unit.order.issuedAt);
+    const order = usePending ? pending.order : unit.order;
+    if (!order || unit.troops <= 0) return [];
+    return [{
+      unitId: unit.id,
+      unitName: unit.name,
+      target: order.target,
+      colorIndex: index % 5,
+      pending: usePending ? pending : undefined,
+    }];
+  });
+  const commandMarkersByUnit = new Map(commandMarkers.map((marker) => [marker.unitId, marker]));
 
   const currentBannerId = bannerQueue[0]?.id;
   useEffect(() => {
@@ -456,6 +475,7 @@ function App() {
             <div className="legend">
               <span><i className="legend-dot friendly" />味方</span>
               <span><i className="legend-dot hostile" />{frame ? "敵" : "視認中の敵"}</span>
+              {!frame && <span><i className="legend-dot command-destination" />命令の目的地</span>}
               {combatArrows.length > 0 && <>
                 <span><i className="combat-legend-arrow friendly" />味方の攻撃方向</span>
                 <span><i className="combat-legend-arrow hostile" />敵の攻撃方向</span>
@@ -688,6 +708,20 @@ function App() {
                 );
               })}
 
+              {!frame && commandMarkers.map((marker) => (
+                <g
+                  key={marker.unitId}
+                  className={`command-destination-marker command-color-${marker.colorIndex}`}
+                  transform={`translate(${marker.target.x * CELL + CELL - 9}, ${marker.target.y * CELL + 9})`}
+                  pointerEvents="none"
+                  aria-label={`${marker.unitName}の命令目的地 (${marker.target.x + 1}, ${marker.target.y + 1})`}
+                >
+                  <title>{marker.unitName}の命令目的地</title>
+                  <circle r="9" />
+                  <text y="3" textAnchor="middle">{marker.unitName.slice(0, 1)}</text>
+                </g>
+              ))}
+
               <g className="combat-arrows">
                 {combatArrows.map((arrow) => (
                   <line
@@ -838,10 +872,17 @@ function App() {
               ))}
               {view.units.map((unit) => {
                 const officer = view.officers.find((candidate) => candidate.id === unit.officerId);
+                const commandMarker = commandMarkersByUnit.get(unit.id);
                 return <li key={unit.id}>
                   <div className="report-title"><strong>{unit.name} · {officer?.name}</strong></div>
                   <p>{unit.troops}兵 · 士気 {unit.morale} · 疲労 {unit.fatigue}</p>
                   <p>現在の命令：{unit.order ? `${orderLabels[unit.order.kind]}${unit.order.encounterPolicy ? `（${encounterLabels[unit.order.encounterPolicy]}）` : ""}` : "なし"}</p>
+                  {commandMarker && <>
+                    <p>命令の目的地：({commandMarker.target.x + 1}, {commandMarker.target.y + 1})</p>
+                    <p>{commandMarker.pending
+                      ? `伝令の到着見込み：あと約${estimateArrivalSeconds(commandMarker.pending.courier, commandMarker.pending.courier.destination)}秒`
+                      : "命令の到着見込み：到着済み"}</p>
+                  </>}
                   {officer && <OfficerSummary officer={officer} />}
                 </li>;
               })}

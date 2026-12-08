@@ -1065,9 +1065,35 @@ export function getPlayerView(state: GameState): PlayerView {
       .map(({ localKnownEnemies: _localKnownEnemies, engagement: _engagement, panicDirections: _panicDirections, ...unit }) => ({
         ...structuredClone(unit),
         order: unit.order
-          ? { kind: unit.order.kind, issuedAt: unit.order.issuedAt, encounterPolicy: unit.order.encounterPolicy }
+          ? {
+            kind: unit.order.kind,
+            target: structuredClone(unit.order.target),
+            issuedAt: unit.order.issuedAt,
+            encounterPolicy: unit.order.encounterPolicy,
+          }
           : null,
       })),
+    pendingOrders: state.messengers.flatMap((messenger) =>
+      messenger.faction === "player" &&
+      messenger.status === "traveling" &&
+      messenger.purpose === "command" &&
+      messenger.targetUnitId &&
+      messenger.order
+        ? [{
+          unitId: messenger.targetUnitId,
+          order: {
+            kind: messenger.order.kind,
+            target: structuredClone(messenger.order.target),
+            issuedAt: messenger.order.issuedAt,
+          },
+          courier: {
+            x: messenger.x,
+            y: messenger.y,
+            destination: structuredClone(messenger.destination),
+          },
+        }]
+        : [],
+    ),
     officers: state.officers
       .filter((officer) =>
         state.units.some(

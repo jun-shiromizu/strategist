@@ -154,3 +154,43 @@ test("BATTLE-011: 部隊一覧で武将の性格と能力値、総大将の状�
   await vanguard.getByText("能力値の詳細").click();
   await expect(vanguard).toContainText("武力78");
 });
+
+async function issueMiddleUnitMoveOrder(page: import("@playwright/test").Page, destination: string) {
+  await page.getByRole("button", { name: /新規軍令/ }).click();
+  await page.getByRole("button", { name: "武将に命令" }).click();
+  await page.locator('g[aria-label^="中軍・"]').click();
+  await page.getByRole("button", { name: "移動せよ" }).click();
+  await page.getByRole("button", { name: "敵を見たらこちらから仕掛けるな" }).click();
+  await page.locator(`g[aria-label="${destination}"]`).click();
+}
+
+test("BATTLE-012: 命令目的地と伝令到着見込みを確認する", async ({ gamePage: page }) => {
+  await issueMiddleUnitMoveOrder(page, "9,7 街道");
+  const firstDestination = page.getByLabel("中軍の命令目的地 (9, 7)");
+  await expect(firstDestination).toBeVisible();
+
+  await page.getByRole("button", { name: "部隊", exact: true }).click();
+  const unit = page.getByRole("dialog", { name: "味方部隊" })
+    .getByRole("listitem").filter({ hasText: "中軍" });
+  await expect(unit).toContainText("命令の目的地：(9, 7)");
+  await expect(unit).toContainText("伝令の到着見込み：あと約4秒");
+  await page.getByRole("button", { name: "閉じる" }).click();
+
+  await page.getByRole("button", { name: "▶ 再開" }).click();
+  await page.clock.runFor(4000);
+  await expect(firstDestination).toBeVisible();
+  await page.clock.runFor(9000);
+  await expect(firstDestination).toHaveCount(0);
+});
+
+test("BATTLE-013: 新しい命令で古い目的地マーカーを置き換える", async ({ gamePage: page }) => {
+  await issueMiddleUnitMoveOrder(page, "9,7 街道");
+  await issueMiddleUnitMoveOrder(page, "8,7 街道");
+
+  await expect(page.getByLabel("中軍の命令目的地 (9, 7)")).toHaveCount(0);
+  await expect(page.getByLabel("中軍の命令目的地 (8, 7)")).toBeVisible();
+  await page.getByRole("button", { name: "部隊", exact: true }).click();
+  const unit = page.getByRole("dialog", { name: "味方部隊" })
+    .getByRole("listitem").filter({ hasText: "中軍" });
+  await expect(unit).toContainText("命令の目的地：(8, 7)");
+});

@@ -168,7 +168,12 @@ export interface PlayerView {
   time: number;
   status: GameStatus;
   units: Array<Omit<Unit, "order" | "localKnownEnemies" | "engagement" | "panicDirections"> & {
-    order: Pick<Order, "kind" | "issuedAt" | "encounterPolicy"> | null;
+    order: Pick<Order, "kind" | "target" | "issuedAt" | "encounterPolicy"> | null;
+  }>;
+  pendingOrders: Array<{
+    unitId: string;
+    order: Pick<Order, "kind" | "target" | "issuedAt">;
+    courier: Pick<Messenger, "x" | "y" | "destination">;
   }>;
   officers: Officer[];
   playerCommanderOfficer: Officer;
