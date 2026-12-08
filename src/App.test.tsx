@@ -15,7 +15,7 @@ vi.mock("./game/engine", async (importOriginal) => {
       if (!bannerScenario.combatArrows || state.time === 0) return view;
       return {
         ...view,
-        visibleEnemies: [{ unitId: "e1", x: 16, y: 4 }],
+        visibleEnemies: [{ unitId: "e1", x: 15, y: 5 }],
         visibleAttacks: [{ attackerUnitId: "p1", targetUnitId: "e1" }],
       };
     },
@@ -310,10 +310,12 @@ describe("battlefield interface", () => {
       const battlefield = screen.getByRole("img", { name: "情報制限付き戦場マップ" });
       const unitMarker = battlefield.querySelector(".friendly-unit");
       const arrowLayer = battlefield.querySelector(".combat-arrows");
+      const friendlyArrow = battlefield.querySelector(".combat-arrow.friendly");
+      const centerX = Number(unitMarker?.getAttribute("transform")?.match(/translate\(([^,]+)/u)?.[1]);
       expect(battlefield.querySelector("#friendly-attack-arrowhead")?.getAttribute("markerUnits"))
         .toBe("userSpaceOnUse");
-      expect(battlefield.querySelector(".combat-arrow.friendly")?.getAttribute("marker-end"))
-        .toBe("url(#friendly-attack-arrowhead)");
+      expect(friendlyArrow?.getAttribute("marker-end")).toBe("url(#friendly-attack-arrowhead)");
+      expect(Math.abs(centerX - Number(friendlyArrow?.getAttribute("x1")))).toBeGreaterThanOrEqual(12);
       expect(unitMarker?.compareDocumentPosition(arrowLayer ?? document.body))
         .toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     } finally {

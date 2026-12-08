@@ -179,16 +179,16 @@ function App() {
     const endX = target.x * CELL + CELL / 2;
     const endY = target.y * CELL + CELL / 2;
     const distance = Math.hypot(endX - startX, endY - startY) || 1;
-    const offsetX = -(endY - startY) / distance * 3;
-    const offsetY = (endX - startX) / distance * 3;
+    const offsetX = -(endY - startY) / distance * 12;
+    const offsetY = (endX - startX) / distance * 12;
     const attackDirectionX = (endX - startX) / distance;
     const attackDirectionY = (endY - startY) / distance;
     return [{
       ...attack,
-      x1: startX + attackDirectionX * 16 + offsetX,
-      y1: startY + attackDirectionY * 16 + offsetY,
-      x2: endX - attackDirectionX * 17 + offsetX,
-      y2: endY - attackDirectionY * 17 + offsetY,
+      x1: startX + attackDirectionX * 13 + offsetX,
+      y1: startY + attackDirectionY * 13 + offsetY,
+      x2: endX - attackDirectionX * 14 + offsetX,
+      y2: endY - attackDirectionY * 14 + offsetY,
       faction: attacker.faction === "player" ? "friendly" : "hostile",
     }];
   });
