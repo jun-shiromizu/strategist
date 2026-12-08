@@ -536,7 +536,10 @@ function App() {
                       unit.troops > 0 && unit.x === commander.x && unit.y === commander.y,
                     )
                     : view.visibleEnemies.some((unit) => unit.x === commander.x && unit.y === commander.y) ||
-                      view.knownEnemies.some((unit) => unit.x === commander.x && unit.y === commander.y);
+                      view.knownEnemies.some((unit) =>
+                        !view.visibleEnemies.some((visible) => visible.unitId === unit.unitId) &&
+                        unit.x === commander.x && unit.y === commander.y,
+                      );
                   const offset = sharesTileWithUnit ? -9 : 0;
                   return (
                     <g

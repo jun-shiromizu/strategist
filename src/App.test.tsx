@@ -10,6 +10,7 @@ const bannerScenario = vi.hoisted(() => ({
   combatArrows: false,
   commanderOverlap: false,
   enemyCommanderOverlap: false,
+  staleEnemyReportOverlap: false,
 }));
 
 vi.mock("./game/engine", async (importOriginal) => {
@@ -28,6 +29,23 @@ vi.mock("./game/engine", async (importOriginal) => {
         return {
           ...view,
           visibleEnemies: [{ unitId: "e1", x: 18, y: 6 }],
+          visibleEnemyEstimates: [{ unitId: "e1", estimatedTroops: 500 }],
+        };
+      }
+      if (bannerScenario.staleEnemyReportOverlap) {
+        return {
+          ...view,
+          knownEnemies: [{
+            unitId: "e1",
+            name: "敵先鋒",
+            x: 18,
+            y: 6,
+            estimatedTroops: 500,
+            observedAt: 0,
+            confidence: 1,
+            estimatedRange: [400, 600],
+          }],
+          visibleEnemies: [{ unitId: "e1", x: 15, y: 5 }],
           visibleEnemyEstimates: [{ unitId: "e1", estimatedTroops: 500 }],
         };
       }
@@ -83,6 +101,7 @@ afterEach(() => {
   bannerScenario.combatArrows = false;
   bannerScenario.commanderOverlap = false;
   bannerScenario.enemyCommanderOverlap = false;
+  bannerScenario.staleEnemyReportOverlap = false;
 });
 
 async function dismissBattleBriefing(user: ReturnType<typeof userEvent.setup>) {
@@ -118,6 +137,16 @@ describe("battlefield interface", () => {
     expect(commander.getAttribute("transform")).not.toBe(unit.getAttribute("transform"));
     expect(within(commander).getByText("総")).toBeTruthy();
     expect(within(commander).getByText("100")).toBeTruthy();
+  });
+
+  it("does not offset the enemy commander for a stale report whose enemy is visible elsewhere", () => {
+    bannerScenario.staleEnemyReportOverlap = true;
+    render(<App />);
+
+    const commander = screen.getByLabelText("敵総大将 敵将・董厳 兵力100");
+    expect(commander.getAttribute("transform")).toBe("translate(703, 247)");
+    expect(commander.querySelector("circle")?.getAttribute("r")).toBe("13");
+    expect(screen.getByLabelText("視認中の敵 (16, 6)")).toBeTruthy();
   });
 
   it("shows only the information available to the player at the start", () => {
