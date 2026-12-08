@@ -1062,6 +1062,17 @@ export function getPlayerView(state: GameState): PlayerView {
     return (attacker.faction !== "enemy" || visibleEnemyIds.has(attackerUnitId)) &&
       (target.faction !== "enemy" || visibleEnemyIds.has(targetUnitId));
   });
+  const latestPlayerCommandByUnit = new Map<string, string>();
+  for (const messenger of state.messengers) {
+    if (
+      messenger.faction === "player" &&
+      messenger.purpose === "command" &&
+      messenger.targetUnitId &&
+      messenger.order
+    ) {
+      latestPlayerCommandByUnit.set(messenger.targetUnitId, messenger.id);
+    }
+  }
   return {
     time: state.time,
     status: state.status,
@@ -1084,12 +1095,15 @@ export function getPlayerView(state: GameState): PlayerView {
       messenger.status === "traveling" &&
       messenger.purpose === "command" &&
       messenger.targetUnitId &&
-      messenger.order
+      messenger.order &&
+      latestPlayerCommandByUnit.get(messenger.targetUnitId) === messenger.id
         ? [{
           unitId: messenger.targetUnitId,
           order: {
             kind: messenger.order.kind,
-            target: structuredClone(messenger.order.target),
+            target: messenger.order.kind === "wait" || messenger.order.kind === "defend"
+              ? null
+              : structuredClone(messenger.order.target),
             issuedAt: messenger.order.issuedAt,
           },
           courier: {

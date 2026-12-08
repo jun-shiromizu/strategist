@@ -242,6 +242,7 @@ function App() {
   const commandMarkersByUnit = new Map(commandMarkers.map((marker) => [marker.unitId, marker]));
   const commandMarkersByDestination = new Map<string, typeof commandMarkers>();
   for (const marker of commandMarkers) {
+    if (!marker.target) continue;
     const key = `${marker.target.x},${marker.target.y}`;
     const group = commandMarkersByDestination.get(key);
     if (group) group.push(marker);
@@ -717,7 +718,8 @@ function App() {
               })}
 
               {!frame && [...commandMarkersByDestination.values()].flatMap((markers) =>
-                markers.map((marker, index) => {
+                markers.flatMap((marker, index) => {
+                  if (!marker.target) return [];
                   const spread = markers.length > 1;
                   const angle = -Math.PI / 2 + 2 * Math.PI * index / markers.length;
                   const offsetX = spread ? Math.cos(angle) * 12 : CELL / 2 - 9;
@@ -894,7 +896,9 @@ function App() {
                   <p>{unit.troops}兵 · 士気 {unit.morale} · 疲労 {unit.fatigue}</p>
                   <p>現在の命令：{unit.order ? `${orderLabels[unit.order.kind]}${unit.order.encounterPolicy ? `（${encounterLabels[unit.order.encounterPolicy]}）` : ""}` : "なし"}</p>
                   {commandMarker && <>
-                    <p>命令の目的地：({commandMarker.target.x + 1}, {commandMarker.target.y + 1})</p>
+                    <p>命令の目的地：{commandMarker.target
+                      ? `(${commandMarker.target.x + 1}, ${commandMarker.target.y + 1})`
+                      : "命令到着時の現在地"}</p>
                     <p>{commandMarker.pending
                       ? `伝令の到着見込み：あと約${estimateArrivalSeconds(commandMarker.pending.courier, commandMarker.pending.courier.destination)}秒`
                       : "命令の到着見込み：到着済み"}</p>

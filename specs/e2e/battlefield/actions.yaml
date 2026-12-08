@@ -163,3 +163,14 @@ scenarios:
     expected:
       - 地点「9,7」に中軍と先鋒隊のマーカーがそれぞれ表示される。
       - マーカーの配置と部隊名・色で命令した部隊を判別できる。
+  - id: BATTLE-015
+    title: 待機命令の到着前は現在地を固定の目的地として表示しない
+    category: regression
+    status: implemented
+    preconditions: [fresh-battle]
+    steps:
+      - 中軍に待機命令を出し、部隊一覧と地図を確認する。
+    expected:
+      - 部隊一覧の目的地は「命令到着時の現在地」と表示される。
+      - 伝令の到着見込みが表示される。
+      - 命令到着前に固定座標の目的地マーカーは表示されない。

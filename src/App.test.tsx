@@ -14,6 +14,7 @@ const bannerScenario = vi.hoisted(() => ({
   visibleEnemyOfficer: false,
   enemyOfficerReport: false,
   autonomyOrderDuringDispatch: false,
+  pendingDynamicOrder: false,
 }));
 
 vi.mock("./game/engine", async (importOriginal) => {
@@ -22,6 +23,16 @@ vi.mock("./game/engine", async (importOriginal) => {
     ...actual,
     getPlayerView: (state: Parameters<typeof actual.getPlayerView>[0]) => {
       const view = actual.getPlayerView(state);
+      if (bannerScenario.pendingDynamicOrder) {
+        return {
+          ...view,
+          pendingOrders: [{
+            unitId: "p2",
+            order: { kind: "wait", target: null, issuedAt: view.time },
+            courier: { x: 1, y: 6, destination: { x: 3, y: 6 } },
+          }],
+        };
+      }
       if (bannerScenario.autonomyOrderDuringDispatch) {
         return {
           ...view,
@@ -160,6 +171,7 @@ afterEach(() => {
   bannerScenario.visibleEnemyOfficer = false;
   bannerScenario.enemyOfficerReport = false;
   bannerScenario.autonomyOrderDuringDispatch = false;
+  bannerScenario.pendingDynamicOrder = false;
 });
 
 async function dismissBattleBriefing(user: ReturnType<typeof userEvent.setup>) {
@@ -198,6 +210,21 @@ describe("battlefield interface", () => {
       .getAllByRole("listitem").find((item) => item.textContent?.includes("中軍"));
     if (!unit) throw new Error("The middle unit entry was not rendered");
     expect(unit.textContent).toContain("命令の目的地：(9, 7)");
+    expect(unit.textContent).toContain("伝令の到着見込み：あと約4秒");
+  });
+
+  it("shows the arrival-time position instead of a fixed destination for a pending wait order", async () => {
+    const user = userEvent.setup();
+    bannerScenario.pendingDynamicOrder = true;
+    render(<App />);
+    await dismissBattleBriefing(user);
+
+    expect(document.querySelector(".command-destination-marker")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "部隊" }));
+    const unit = within(screen.getByRole("dialog", { name: "味方部隊" }))
+      .getAllByRole("listitem").find((item) => item.textContent?.includes("中軍"));
+    if (!unit) throw new Error("The middle unit entry was not rendered");
+    expect(unit.textContent).toContain("命令の目的地：命令到着時の現在地");
     expect(unit.textContent).toContain("伝令の到着見込み：あと約4秒");
   });
 

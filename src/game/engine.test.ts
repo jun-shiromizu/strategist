@@ -81,6 +81,41 @@ describe("simulation", () => {
       .toMatchObject({ kind: "move", target: { x: 8, y: 6 } });
   });
 
+  it("does not resurface an older pending order after a newer order completes", () => {
+    const state = issueOrder(
+      issueOrder(createInitialState(42), "p2", "move", { x: 8, y: 6 }),
+      "p2",
+      "move",
+      { x: 8, y: 7 },
+    );
+    const oldMessenger = state.messengers.find((messenger) =>
+      messenger.order?.target.y === 6,
+    )!;
+    const latestMessenger = state.messengers.find((messenger) =>
+      messenger.order?.target.y === 7,
+    )!;
+    expect(getPlayerView(state).pendingOrders).toMatchObject([{
+      order: { target: { x: 8, y: 7 } },
+    }]);
+    latestMessenger.status = "arrived";
+    state.units.find((unit) => unit.id === "p2")!.order = latestMessenger.order!;
+
+    expect(getPlayerView(state).pendingOrders).toHaveLength(0);
+
+    state.units.find((unit) => unit.id === "p2")!.order = null;
+    expect(getPlayerView(state).pendingOrders).toHaveLength(0);
+    expect(oldMessenger.status).toBe("traveling");
+  });
+
+  it("does not expose a fixed destination for a pending wait or defend order", () => {
+    const initial = createInitialState(42);
+    const waiting = getPlayerView(issueOrder(initial, "p2", "wait", { x: 3, y: 6 }));
+    const defending = getPlayerView(issueOrder(initial, "p2", "defend", { x: 3, y: 6 }));
+
+    expect(waiting.pendingOrders[0].order).toMatchObject({ kind: "wait", target: null });
+    expect(defending.pendingOrders[0].order).toMatchObject({ kind: "defend", target: null });
+  });
+
   it("keeps an issued destination visible when low morale creates an autonomous order", () => {
     const ordered = issueOrder(createInitialState(42), "p2", "move", { x: 8, y: 6 });
     const lowMorale = structuredClone(ordered);
