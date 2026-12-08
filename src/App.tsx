@@ -530,19 +530,25 @@ function App() {
                 >
                   敵
                 </text>
-                {!frame && view.commanders.map((commander) => (
-                  <g
-                    key={commander.id}
-                    className={`commander-marker ${commander.faction === "player" ? "friendly-commander" : "enemy-commander"}`}
-                    aria-label={`${commander.name} ${commander.officerName} 兵力${commander.troops}`}
-                    transform={`translate(${commander.x * CELL + CELL / 2}, ${commander.y * CELL + CELL / 2})`}
-                  >
-                    <title>{commander.name}・{commander.officerName} · {commander.troops}兵</title>
-                    <circle r="13" />
-                    <text y="4" textAnchor="middle" className="commander-label">総</text>
-                    <text y="25" textAnchor="middle" className="unit-count">{commander.troops}</text>
-                  </g>
-                ))}
+                {!frame && view.commanders.map((commander) => {
+                  const sharesTileWithUnit = commander.faction === "player" && view.units.some(
+                    (unit) => unit.x === commander.x && unit.y === commander.y,
+                  );
+                  const offset = sharesTileWithUnit ? -9 : 0;
+                  return (
+                    <g
+                      key={commander.id}
+                      className={`commander-marker ${commander.faction === "player" ? "friendly-commander" : "enemy-commander"}`}
+                      aria-label={`${commander.name} ${commander.officerName} 兵力${commander.troops}`}
+                      transform={`translate(${commander.x * CELL + CELL / 2 + offset}, ${commander.y * CELL + CELL / 2 + offset})`}
+                    >
+                      <title>{commander.name}・{commander.officerName} · {commander.troops}兵</title>
+                      <circle r={sharesTileWithUnit ? 10 : 13} />
+                      <text y="4" textAnchor="middle" className="commander-label">総</text>
+                      <text y={sharesTileWithUnit ? 16 : 25} textAnchor="middle" className="unit-count">{commander.troops}</text>
+                    </g>
+                  );
+                })}
               </g>
 
               {!frame && view.knownEnemies
@@ -596,33 +602,39 @@ function App() {
                 </g>
               ))}
 
-              {!frame && view.units.filter((unit) => unit.troops > 0).map((unit) => (
-                <g
-                  key={unit.id}
-                  className={`unit-marker friendly-unit ${selectedUnitId === unit.id ? "selected" : ""}`}
-                  transform={`translate(${unit.x * CELL + CELL / 2}, ${unit.y * CELL + CELL / 2})`}
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    if (wizard === "unit") selectUnit(unit.id);
-                    else handleTileClick({ x: unit.x, y: unit.y });
-                  }}
-                  role={wizard === "unit" && unit.troops > 0 ? "button" : undefined}
-                  tabIndex={wizard === "unit" && unit.troops > 0 ? 0 : undefined}
-                  onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); selectUnit(unit.id); } }}
-                  aria-label={`${unit.name}・${view.officers.find((officer) => officer.id === unit.officerId)?.name ?? ""}を選択`}
-                >
-                  <circle r="13" />
-                  <text y="4" textAnchor="middle">{unit.name.slice(0, 1)}</text>
-                  <text y="25" textAnchor="middle" className={`unit-count ${lossFlashes[unit.id] ? "troop-loss" : ""}`}>
-                    {unit.troops}
-                  </text>
-                  {lossFlashes[unit.id] && (
-                    <text key={lossFlashes[unit.id].seq} y="-24" textAnchor="middle" className="troop-loss-popup">
-                      −{lossFlashes[unit.id].amount}
+              {!frame && view.units.filter((unit) => unit.troops > 0).map((unit) => {
+                const sharesTileWithCommander = view.commanders.some(
+                  (commander) => commander.faction === "player" && commander.x === unit.x && commander.y === unit.y,
+                );
+                const offset = sharesTileWithCommander ? 9 : 0;
+                return (
+                  <g
+                    key={unit.id}
+                    className={`unit-marker friendly-unit ${selectedUnitId === unit.id ? "selected" : ""}`}
+                    transform={`translate(${unit.x * CELL + CELL / 2 + offset}, ${unit.y * CELL + CELL / 2 + offset})`}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      if (wizard === "unit") selectUnit(unit.id);
+                      else handleTileClick({ x: unit.x, y: unit.y });
+                    }}
+                    role={wizard === "unit" && unit.troops > 0 ? "button" : undefined}
+                    tabIndex={wizard === "unit" && unit.troops > 0 ? 0 : undefined}
+                    onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); selectUnit(unit.id); } }}
+                    aria-label={`${unit.name}・${view.officers.find((officer) => officer.id === unit.officerId)?.name ?? ""}を選択`}
+                  >
+                    <circle r={sharesTileWithCommander ? 10 : 13} />
+                    <text y="4" textAnchor="middle">{unit.name.slice(0, 1)}</text>
+                    <text y={sharesTileWithCommander ? 18 : 25} textAnchor="middle" className={`unit-count ${lossFlashes[unit.id] ? "troop-loss" : ""}`}>
+                      {unit.troops}
                     </text>
-                  )}
-                </g>
-              ))}
+                    {lossFlashes[unit.id] && (
+                      <text key={lossFlashes[unit.id].seq} y="-24" textAnchor="middle" className="troop-loss-popup">
+                        −{lossFlashes[unit.id].amount}
+                      </text>
+                    )}
+                  </g>
+                );
+              })}
 
               <g className="combat-arrows">
                 {combatArrows.map((arrow) => (

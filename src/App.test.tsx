@@ -4,7 +4,12 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import App from "./App";
 
-const bannerScenario = vi.hoisted(() => ({ cooldownSequence: false, zeroTroops: false, combatArrows: false }));
+const bannerScenario = vi.hoisted(() => ({
+  cooldownSequence: false,
+  zeroTroops: false,
+  combatArrows: false,
+  commanderOverlap: false,
+}));
 
 vi.mock("./game/engine", async (importOriginal) => {
   const actual = await importOriginal<typeof import("./game/engine")>();
@@ -12,6 +17,12 @@ vi.mock("./game/engine", async (importOriginal) => {
     ...actual,
     getPlayerView: (state: Parameters<typeof actual.getPlayerView>[0]) => {
       const view = actual.getPlayerView(state);
+      if (bannerScenario.commanderOverlap) {
+        return {
+          ...view,
+          units: view.units.map((unit, index) => index === 0 ? { ...unit, x: 1, y: 6 } : unit),
+        };
+      }
       if (!bannerScenario.combatArrows || state.time === 0) return view;
       return {
         ...view,
@@ -62,6 +73,7 @@ afterEach(() => {
   bannerScenario.cooldownSequence = false;
   bannerScenario.zeroTroops = false;
   bannerScenario.combatArrows = false;
+  bannerScenario.commanderOverlap = false;
 });
 
 async function dismissBattleBriefing(user: ReturnType<typeof userEvent.setup>) {
@@ -75,6 +87,17 @@ describe("battlefield interface", () => {
 
     expect(screen.getByLabelText("総大将 劉烈 兵力100")).toBeTruthy();
     expect(screen.getByLabelText("敵総大将 敵将・董厳 兵力100")).toBeTruthy();
+  });
+
+  it("keeps the commander and friendly unit markers distinct when they share the base tile", () => {
+    bannerScenario.commanderOverlap = true;
+    render(<App />);
+
+    const commander = screen.getByLabelText("総大将 劉烈 兵力100");
+    const unit = screen.getByLabelText(/先鋒隊・.*を選択/);
+    expect(commander.getAttribute("transform")).not.toBe(unit.getAttribute("transform"));
+    expect(within(commander).getByText("総")).toBeTruthy();
+    expect(within(commander).getByText("100")).toBeTruthy();
   });
 
   it("shows only the information available to the player at the start", () => {
