@@ -16,9 +16,9 @@ scenarios:
     title: 対局中にヘルプを再表示しても状態を保つ
     category: regression
     status: implemented
-    preconditions: [first-visit]
+    preconditions: [fresh-battle]
     steps:
-      - 河畔の戦いを開始し、時間を再開してから停止する。
+      - 開始済みの河畔の戦いで時間を再開してから停止する。
       - ヘルプを開いて時間を進め、閉じる。
     expected:
       - 初回案内と同じ勝利条件・基本ルールが表示され、戦場選択（対局を終了させるボタン）は表示されない。

@@ -15,10 +15,7 @@ test("GUIDE-001: 初回案内から戦場を選んで対局を始める", async 
   await expect(page.getByRole("heading", { name: /田字路の戦い/ })).toBeVisible();
 });
 
-test("GUIDE-002: 対局中にヘルプを再表示しても状態を保つ", async ({ page }) => {
-  await page.goto("/");
-  await page.getByRole("dialog", { name: "新しい軍議" })
-    .getByRole("button", { name: /河畔の戦いを開始/ }).click();
+test("GUIDE-002: 対局中にヘルプを再表示しても状態を保つ", async ({ gamePage: page }) => {
   await page.getByRole("button", { name: "▶ 再開" }).click();
   await page.clock.runFor(2000);
   await page.getByRole("button", { name: "Ⅱ 停止" }).click();

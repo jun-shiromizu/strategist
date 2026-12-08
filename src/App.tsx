@@ -444,10 +444,10 @@ function App() {
               aria-label={frame ? `実際の戦場マップ ${formatTime(frame.time)}` : "情報制限付き戦場マップ"}
             >
               <defs>
-                <marker id="friendly-attack-arrowhead" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" orient="auto">
+                <marker id="friendly-attack-arrowhead" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto">
                   <path d="M 0 0 L 10 5 L 0 10 z" className="friendly-attack-arrowhead" />
                 </marker>
-                <marker id="hostile-attack-arrowhead" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" orient="auto">
+                <marker id="hostile-attack-arrowhead" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto">
                   <path d="M 0 0 L 10 5 L 0 10 z" className="hostile-attack-arrowhead" />
                 </marker>
               </defs>

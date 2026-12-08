@@ -310,6 +310,8 @@ describe("battlefield interface", () => {
       const battlefield = screen.getByRole("img", { name: "情報制限付き戦場マップ" });
       const unitMarker = battlefield.querySelector(".friendly-unit");
       const arrowLayer = battlefield.querySelector(".combat-arrows");
+      expect(battlefield.querySelector("#friendly-attack-arrowhead")?.getAttribute("markerUnits"))
+        .toBe("userSpaceOnUse");
       expect(battlefield.querySelector(".combat-arrow.friendly")?.getAttribute("marker-end"))
         .toBe("url(#friendly-attack-arrowhead)");
       expect(unitMarker?.compareDocumentPosition(arrowLayer ?? document.body))
