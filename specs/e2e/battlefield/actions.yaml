@@ -174,3 +174,27 @@ scenarios:
       - 部隊一覧の目的地は「命令到着時の現在地」と表示される。
       - 伝令の到着見込みが表示される。
       - 命令到着前に固定座標の目的地マーカーは表示されない。
+  - id: BATTLE-016
+    title: 味方部隊をクリックして状態を確認し命令を選ぶ
+    category: normal
+    status: implemented
+    preconditions: [fresh-battle]
+    steps:
+      - 戦場マップ上の中軍をクリックする。
+    expected:
+      - 中軍を選択した命令選択が開く。
+      - 中軍の兵力・士気・疲労・現在の命令が表示される。
+      - 移動・攻撃などの命令を選択できる。
+  - id: BATTLE-017
+    title: 部隊選択後の命令を発令せずに取り消す
+    category: regression
+    status: implemented
+    preconditions: [fresh-battle]
+    steps:
+      - 戦場マップ上の中軍をクリックする。
+      - 命令選択画面で取消を選ぶ。
+      - 部隊一覧を開いて中軍の現在の命令を確認する。
+    expected:
+      - 命令選択画面が閉じる。
+      - 中軍に新しい命令が発令されず、現在の命令は「なし」のままである。
+      - 未到着の命令の目的地も表示されない。
