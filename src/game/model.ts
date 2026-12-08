@@ -169,7 +169,8 @@ export interface PlayerView {
   time: number;
   status: GameStatus;
   units: Array<Omit<Unit, "order" | "localKnownEnemies" | "engagement" | "panicDirections"> & {
-    order: Pick<Order, "kind" | "target" | "issuer" | "issuedAt" | "encounterPolicy"> | null;
+    order: Pick<Order, "id" | "kind" | "target" | "issuer" | "issuedAt" | "encounterPolicy"> | null;
+    latestArrivedPlayerOrderId: string | null;
   }>;
   pendingOrders: Array<{
     unitId: string;

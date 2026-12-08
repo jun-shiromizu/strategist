@@ -101,10 +101,23 @@ describe("simulation", () => {
     state.units.find((unit) => unit.id === "p2")!.order = latestMessenger.order!;
 
     expect(getPlayerView(state).pendingOrders).toHaveLength(0);
+    expect(getPlayerView(state).units.find((unit) => unit.id === "p2")?.latestArrivedPlayerOrderId)
+      .toBe(latestMessenger.order!.id);
 
     state.units.find((unit) => unit.id === "p2")!.order = null;
     expect(getPlayerView(state).pendingOrders).toHaveLength(0);
     expect(oldMessenger.status).toBe("traveling");
+
+    const oldOrderId = oldMessenger.order!.id;
+    oldMessenger.x = oldMessenger.destination.x;
+    oldMessenger.y = oldMessenger.destination.y;
+    const afterOldArrival = tick(state);
+    expect(afterOldArrival.messengers.find((messenger) => messenger.id === oldMessenger.id)?.status)
+      .toBe("arrived");
+    expect(afterOldArrival.units.find((unit) => unit.id === "p2")?.order?.id).not.toBe(oldOrderId);
+    expect(getPlayerView(afterOldArrival).pendingOrders).toHaveLength(0);
+    expect(getPlayerView(afterOldArrival).units.find((unit) => unit.id === "p2")?.latestArrivedPlayerOrderId)
+      .toBe(latestMessenger.order!.id);
   });
 
   it("does not expose a fixed destination for a pending wait or defend order", () => {

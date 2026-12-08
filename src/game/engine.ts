@@ -516,7 +516,7 @@ function moveScouts(state: GameState): void {
 }
 
 function moveMessengers(state: GameState): void {
-  for (const messenger of state.messengers) {
+  for (const [messengerIndex, messenger] of state.messengers.entries()) {
     if (messenger.status !== "traveling") continue;
     const intercepted = state.units.some(
       (unit) =>
@@ -573,12 +573,20 @@ function moveMessengers(state: GameState): void {
       (candidate) => candidate.id === messenger.targetUnitId,
     );
     if (unit && unit.troops > 0 && messenger.order) {
+      const superseded = state.messengers.slice(messengerIndex + 1).some((candidate) =>
+        candidate.faction === "player" &&
+        candidate.purpose === "command" &&
+        candidate.targetUnitId === unit.id &&
+        candidate.order &&
+        candidate.status === "arrived",
+      );
+      messenger.status = "arrived";
+      if (superseded) continue;
       unit.order = messenger.order.kind === "wait" || messenger.order.kind === "defend"
         ? { ...messenger.order, target: { x: unit.x, y: unit.y } }
         : messenger.order;
       unit.engagement = null;
       unit.moveProgress = 0;
-      messenger.status = "arrived";
       addEvent(state, `${unit.name}に命令が到着しました。`, unit.faction);
     } else {
       messenger.status = "captured";
@@ -1063,6 +1071,7 @@ export function getPlayerView(state: GameState): PlayerView {
       (target.faction !== "enemy" || visibleEnemyIds.has(targetUnitId));
   });
   const latestPlayerCommandByUnit = new Map<string, string>();
+  const latestArrivedPlayerCommandByUnit = new Map<string, string>();
   for (const messenger of state.messengers) {
     if (
       messenger.faction === "player" &&
@@ -1071,6 +1080,9 @@ export function getPlayerView(state: GameState): PlayerView {
       messenger.order
     ) {
       latestPlayerCommandByUnit.set(messenger.targetUnitId, messenger.id);
+      if (messenger.status === "arrived") {
+        latestArrivedPlayerCommandByUnit.set(messenger.targetUnitId, messenger.order.id);
+      }
     }
   }
   return {
@@ -1080,8 +1092,10 @@ export function getPlayerView(state: GameState): PlayerView {
       .filter((unit) => unit.faction === "player" && !unit.isCommander)
       .map(({ localKnownEnemies: _localKnownEnemies, engagement: _engagement, panicDirections: _panicDirections, ...unit }) => ({
         ...structuredClone(unit),
+        latestArrivedPlayerOrderId: latestArrivedPlayerCommandByUnit.get(unit.id) ?? null,
         order: unit.order
           ? {
+            id: unit.order.id,
             kind: unit.order.kind,
             target: structuredClone(unit.order.target),
             issuer: unit.order.issuer,

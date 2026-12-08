@@ -226,7 +226,10 @@ function App() {
   });
   const commandMarkers = view.units.flatMap((unit, index) => {
     const pending = view.pendingOrders.filter((order) => order.unitId === unit.id).at(-1);
-    const activePlayerOrder = unit.order?.issuer === "player" ? unit.order : null;
+    const activePlayerOrder = unit.order?.issuer === "player" &&
+      unit.order.id === unit.latestArrivedPlayerOrderId
+      ? unit.order
+      : null;
     const usePending = pending !== undefined &&
       (!activePlayerOrder || pending.order.issuedAt >= activePlayerOrder.issuedAt);
     const order = usePending ? pending.order : activePlayerOrder;
