@@ -4,25 +4,50 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import App from "./App";
 
+const bannerScenario = vi.hoisted(() => ({ cooldownSequence: false }));
+
 vi.mock("./game/engine", async (importOriginal) => {
   const actual = await importOriginal<typeof import("./game/engine")>();
   return {
     ...actual,
     tick: (state: Parameters<typeof actual.tick>[0]) => {
       const next = actual.tick(state);
+      if (bannerScenario.cooldownSequence) {
+        const bannerTextByTime: Record<number, string> = {
+          1: "敵先鋒、本陣に接近！",
+          8: "敵中軍、本陣に接近！",
+          12: "敵後軍、本陣に接近！",
+        };
+        const bannerText = bannerTextByTime[next.time];
+        if (bannerText) {
+          next.events.push({
+            id: `cooldown-banner-${next.time}`,
+            time: next.time,
+            text: bannerText,
+            audience: "player",
+            banner: bannerText,
+          });
+        }
+        return next;
+      }
       if (next.time !== 1) return next;
       next.units.find((unit) => unit.id === "p1")!.troops -= 30;
       next.events.push(
         { id: "banner-a", time: 1, text: "a", audience: "player", banner: "先鋒隊、交戦開始！" },
         { id: "banner-b", time: 1, text: "b", audience: "player", banner: "敵先鋒を撃破！" },
         { id: "banner-c", time: 1, text: "c", audience: "enemy", banner: "敵だけが知る出来事！" },
+        { id: "banner-d", time: 1, text: "d", audience: "player", banner: "敵先鋒、本陣に接近！" },
+        { id: "banner-e", time: 1, text: "e", audience: "player", banner: "敵中軍、本陣に接近！" },
       );
       return next;
     },
   };
 });
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  bannerScenario.cooldownSequence = false;
+});
 
 async function dismissBattleBriefing(user: ReturnType<typeof userEvent.setup>) {
   const dialog = screen.getByRole("dialog", { name: "新しい軍議" });
@@ -190,21 +215,93 @@ describe("battlefield interface", () => {
     const user = userEvent.setup();
     render(<App />);
     await dismissBattleBriefing(user);
+    fireEvent.click(screen.getByRole("button", { name: "4x" }));
+    vi.useFakeTimers();
+    try {
+      fireEvent.click(screen.getByRole("button", { name: "▶ 再開" }));
+      act(() => { vi.advanceTimersByTime(250); });
+      expect(screen.getByText("先鋒隊、交戦開始！")).toBeTruthy();
+      expect(screen.queryByText("敵先鋒を撃破！")).toBeNull();
+      expect(screen.queryByText("敵だけが知る出来事！")).toBeNull();
+      expect(screen.getByText("−30")).toBeTruthy();
+      act(() => { vi.advanceTimersByTime(999); });
+      expect(screen.getByText("先鋒隊、交戦開始！")).toBeTruthy();
+      act(() => { vi.advanceTimersByTime(1); });
+      expect(screen.queryByText("先鋒隊、交戦開始！")).toBeNull();
+      expect(screen.getByText("敵先鋒を撃破！")).toBeTruthy();
+      act(() => { vi.advanceTimersByTime(999); });
+      expect(screen.getByText("敵先鋒を撃破！")).toBeTruthy();
+      act(() => { vi.advanceTimersByTime(1); });
+      expect(screen.queryByText("敵先鋒を撃破！")).toBeNull();
+      expect(screen.queryByText("敵中軍、本陣に接近！")).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("coalesces repeated base-approach banners", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await dismissBattleBriefing(user);
     vi.useFakeTimers();
     try {
       fireEvent.click(screen.getByRole("button", { name: "▶ 再開" }));
       act(() => { vi.advanceTimersByTime(1000); });
       expect(screen.getByText("先鋒隊、交戦開始！")).toBeTruthy();
-      expect(screen.queryByText("敵先鋒を撃破！")).toBeNull();
-      expect(screen.queryByText("敵だけが知る出来事！")).toBeNull();
-      expect(screen.getByText("−30")).toBeTruthy();
       act(() => { vi.advanceTimersByTime(1000); });
-      expect(screen.queryByText("先鋒隊、交戦開始！")).toBeNull();
       expect(screen.getByText("敵先鋒を撃破！")).toBeTruthy();
       act(() => { vi.advanceTimersByTime(1000); });
-      expect(screen.queryByText("敵先鋒を撃破！")).toBeNull();
+      expect(screen.getByText("敵先鋒、本陣に接近！")).toBeTruthy();
+      expect(screen.queryByText("敵中軍、本陣に接近！")).toBeNull();
     } finally {
       vi.useRealTimers();
+    }
+  });
+
+  it("does not extend the cooldown when a repeated banner is suppressed", async () => {
+    const user = userEvent.setup();
+    bannerScenario.cooldownSequence = true;
+    render(<App />);
+    await dismissBattleBriefing(user);
+    fireEvent.click(screen.getByRole("button", { name: "4x" }));
+    vi.useFakeTimers();
+    try {
+      fireEvent.click(screen.getByRole("button", { name: "▶ 再開" }));
+      act(() => { vi.advanceTimersByTime(250); });
+      expect(screen.getByText("敵先鋒、本陣に接近！", { selector: ".battle-banner" })).toBeTruthy();
+
+      act(() => { vi.advanceTimersByTime(1750); });
+      expect(screen.queryByText("敵中軍、本陣に接近！", { selector: ".battle-banner" })).toBeNull();
+      act(() => { vi.advanceTimersByTime(1000); });
+      expect(screen.getByText("敵後軍、本陣に接近！", { selector: ".battle-banner" })).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+      bannerScenario.cooldownSequence = false;
+    }
+  });
+
+  it("resets the banner cooldown when starting a new battle", async () => {
+    const user = userEvent.setup();
+    bannerScenario.cooldownSequence = true;
+    render(<App />);
+    await dismissBattleBriefing(user);
+    fireEvent.click(screen.getByRole("button", { name: "4x" }));
+    vi.useFakeTimers();
+    try {
+      fireEvent.click(screen.getByRole("button", { name: "▶ 再開" }));
+      act(() => { vi.advanceTimersByTime(250); });
+      expect(screen.getByText("敵先鋒、本陣に接近！", { selector: ".battle-banner" })).toBeTruthy();
+
+      fireEvent.click(screen.getByRole("button", { name: "新しい軍議" }));
+      const dialog = screen.getByRole("dialog", { name: "新しい軍議" });
+      fireEvent.click(within(dialog).getByRole("button", { name: /田字路の戦いを開始/ }));
+      fireEvent.click(screen.getByRole("button", { name: "4x" }));
+      fireEvent.click(screen.getByRole("button", { name: "▶ 再開" }));
+      act(() => { vi.advanceTimersByTime(250); });
+      expect(screen.getByText("敵先鋒、本陣に接近！", { selector: ".battle-banner" })).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+      bannerScenario.cooldownSequence = false;
     }
   });
 

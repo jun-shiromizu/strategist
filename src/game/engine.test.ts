@@ -904,6 +904,27 @@ describe("battle banners and combat log", () => {
     expect(texts.some((text) => text.startsWith("先鋒隊、独自判断"))).toBe(true);
   });
 
+  it("does not repeatedly retreat autonomously while already at its own base", () => {
+    const state = createInitialState(8);
+    for (const unit of state.units) if (unit.id !== "p1" && unit.id !== "e1") unit.troops = 0;
+    const friendly = state.units.find((unit) => unit.id === "p1")!;
+    const enemy = state.units.find((unit) => unit.id === "e1")!;
+    Object.assign(friendly, { ...BATTLES[state.battleId].bases.player, troops: 20, morale: 80 });
+    Object.assign(enemy, {
+      x: 3,
+      y: 6,
+      order: { id: "hold", kind: "wait", target: { x: 3, y: 6 }, issuedAt: 0 },
+    });
+    const officer = state.officers.find((candidate) => candidate.id === friendly.officerId)!;
+    officer.caution = 100;
+    officer.aggression = 0;
+
+    const result = advance(state, 1);
+
+    expect(result.units.find((unit) => unit.id === "p1")?.order).toBeNull();
+    expect(getPlayerView(result).banners.some((banner) => banner.text === "先鋒隊、独自判断で後退！")).toBe(false);
+  });
+
   it("shows an approximate, stable troop estimate only for visible enemies", () => {
     const state = tick(duel(7));
     const view = getPlayerView(state);

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type KeyboardEvent } from "react";
+import { useEffect, useMemo, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { BATTLES, terrainFor } from "./game/battles";
 import {
   createInitialState,
@@ -20,6 +20,11 @@ import {
   type Position,
   type Terrain,
 } from "./game/model";
+import {
+  BANNER_COOLDOWN_SECONDS,
+  BANNER_MAX_AGE_SECONDS,
+  enqueueBattleBanners,
+} from "./bannerQueue";
 
 const CELL = 38;
 const BANNER_DURATION_MS = 1000;
@@ -88,18 +93,38 @@ function App() {
   const [error, setError] = useState("");
   const [replayIndex, setReplayIndex] = useState<number | null>(null);
   const [bannerQueue, setBannerQueue] = useState<BattleBanner[]>([]);
+  const [acceptedBannerHistory, setAcceptedBannerHistory] = useState<BattleBanner[]>([]);
   const [lossFlashes, setLossFlashes] = useState<Record<string, { amount: number; seq: number }>>({});
   const [seenBannerIds, setSeenBannerIds] = useState<ReadonlySet<string>>(() => new Set());
   const [previousTroops, setPreviousTroops] = useState<ReadonlyMap<string, number>>(() => new Map());
   const [lossSeq, setLossSeq] = useState(0);
 
   const view = useMemo(() => getPlayerView(game), [game]);
+  const mapCovered = infoPanel !== null || wizard === "type" || wizard === "order" || wizard === "policy";
 
   // 描画中の状態調整: 新しいバナーを待ち行列へ、兵数の減少を強調表示へ反映する。
   const freshBanners = view.banners.filter((banner) => !seenBannerIds.has(banner.id));
-  if (freshBanners.length > 0) {
-    setSeenBannerIds(new Set([...seenBannerIds, ...freshBanners.map((banner) => banner.id)]));
-    setBannerQueue((queue) => [...queue, ...freshBanners]);
+  const staleBanners = bannerQueue.some((banner, index) =>
+    (mapCovered || index > 0) && view.time - banner.time > BANNER_MAX_AGE_SECONDS);
+  if (freshBanners.length > 0 || staleBanners) {
+    if (freshBanners.length > 0) {
+      setSeenBannerIds(new Set([...seenBannerIds, ...freshBanners.map((banner) => banner.id)]));
+    }
+    const activeHistory = acceptedBannerHistory.filter((banner) =>
+      view.time >= banner.time && view.time - banner.time <= BANNER_COOLDOWN_SECONDS);
+    const nextQueue = enqueueBattleBanners(
+      bannerQueue,
+      freshBanners,
+      activeHistory,
+      view.time,
+      !mapCovered,
+    );
+    const queuedIds = new Set(nextQueue.map((banner) => banner.id));
+    setBannerQueue(nextQueue);
+    setAcceptedBannerHistory([
+      ...activeHistory,
+      ...freshBanners.filter((banner) => queuedIds.has(banner.id)),
+    ]);
   }
   const troopsChanged = view.units.some((unit) => previousTroops.get(unit.id) !== unit.troops);
   if (troopsChanged) {
@@ -159,7 +184,6 @@ function App() {
   });
 
   const currentBannerId = bannerQueue[0]?.id;
-  const mapCovered = infoPanel !== null || wizard === "type" || wizard === "order" || wizard === "policy";
   useEffect(() => {
     if (!currentBannerId || mapCovered) return undefined;
     const timer = window.setTimeout(() => setBannerQueue((queue) => queue.slice(1)), BANNER_DURATION_MS);
@@ -277,6 +301,7 @@ function App() {
     setError("");
     setReplayIndex(null);
     setBannerQueue([]);
+    setAcceptedBannerHistory([]);
     setLossFlashes({});
     setSeenBannerIds(new Set());
     setPreviousTroops(new Map());
@@ -638,7 +663,12 @@ function App() {
             </svg>
           </div>
           {!mapCovered && bannerQueue[0] && (
-            <div key={bannerQueue[0].id} className="battle-banner" aria-live="polite">
+            <div
+              key={bannerQueue[0].id}
+              className="battle-banner"
+              style={{ "--banner-character-count": Array.from(bannerQueue[0].text).length } as CSSProperties}
+              aria-live="polite"
+            >
               {bannerQueue[0].text}
             </div>
           )}

@@ -752,7 +752,11 @@ function updateOfficerAutonomy(state: GameState): void {
     const relativeStrength = unit.troops / enemy.estimatedTroops;
     const attackThreshold =
       0.8 + officer.caution / 250 - officer.aggression / 500;
-    if (relativeStrength < attackThreshold && officer.caution >= 60) {
+    if (
+      relativeStrength < attackThreshold &&
+      officer.caution >= 60 &&
+      !samePosition(unit, bases[unit.faction])
+    ) {
       unit.order = {
         id: nextId(state, "autonomy"),
         kind: "retreat",
