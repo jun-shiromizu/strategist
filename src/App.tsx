@@ -95,17 +95,19 @@ function App() {
   const [lossSeq, setLossSeq] = useState(0);
 
   const view = useMemo(() => getPlayerView(game), [game]);
+  const mapCovered = infoPanel !== null || wizard === "type" || wizard === "order" || wizard === "policy";
 
   // 描画中の状態調整: 新しいバナーを待ち行列へ、兵数の減少を強調表示へ反映する。
   const freshBanners = view.banners.filter((banner) => !seenBannerIds.has(banner.id));
-  const staleBanners = bannerQueue.some((banner) => view.time - banner.time > BANNER_MAX_AGE_SECONDS);
+  const staleBanners = bannerQueue.some((banner, index) =>
+    (mapCovered || index > 0) && view.time - banner.time > BANNER_MAX_AGE_SECONDS);
   if (freshBanners.length > 0 || staleBanners) {
     if (freshBanners.length > 0) {
       setSeenBannerIds(new Set([...seenBannerIds, ...freshBanners.map((banner) => banner.id)]));
     }
     const recentlySeenBanners = view.banners.filter((banner) => seenBannerIds.has(banner.id));
     setBannerQueue((queue) =>
-      enqueueBattleBanners(queue, freshBanners, recentlySeenBanners, view.time));
+      enqueueBattleBanners(queue, freshBanners, recentlySeenBanners, view.time, !mapCovered));
   }
   const troopsChanged = view.units.some((unit) => previousTroops.get(unit.id) !== unit.troops);
   if (troopsChanged) {
@@ -165,7 +167,6 @@ function App() {
   });
 
   const currentBannerId = bannerQueue[0]?.id;
-  const mapCovered = infoPanel !== null || wizard === "type" || wizard === "order" || wizard === "policy";
   useEffect(() => {
     if (!currentBannerId || mapCovered) return undefined;
     const timer = window.setTimeout(() => setBannerQueue((queue) => queue.slice(1)), BANNER_DURATION_MS);

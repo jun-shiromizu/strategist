@@ -20,8 +20,10 @@ export function enqueueBattleBanners(
   incoming: readonly BattleBanner[],
   recentlySeen: readonly BattleBanner[],
   currentTime: number,
+  preserveCurrent: boolean,
 ): BattleBanner[] {
-  const activeQueue = queue.filter((banner) =>
+  const activeQueue = queue.filter((banner, index) =>
+    (preserveCurrent && index === 0) ||
     isWithinSeconds(banner, currentTime, BANNER_MAX_AGE_SECONDS));
   const lastTimeByKind = new Map<string, number>();
   const recent = [...recentlySeen, ...activeQueue]
@@ -41,8 +43,9 @@ export function enqueueBattleBanners(
 
   const combined = [...activeQueue, ...accepted];
   if (combined.length <= BANNER_QUEUE_LIMIT) return combined;
-  if (activeQueue.length > 0) {
-    return [activeQueue[0], ...combined.slice(-(BANNER_QUEUE_LIMIT - 1))];
+  const currentBanner = preserveCurrent ? activeQueue[0] : undefined;
+  if (currentBanner) {
+    return [currentBanner, ...combined.slice(-(BANNER_QUEUE_LIMIT - 1))];
   }
   return combined.slice(-BANNER_QUEUE_LIMIT);
 }

@@ -206,7 +206,9 @@ describe("battlefield interface", () => {
       act(() => { vi.advanceTimersByTime(1); });
       expect(screen.queryByText("先鋒隊、交戦開始！")).toBeNull();
       expect(screen.getByText("敵先鋒を撃破！")).toBeTruthy();
-      act(() => { vi.advanceTimersByTime(1000); });
+      act(() => { vi.advanceTimersByTime(999); });
+      expect(screen.getByText("敵先鋒を撃破！")).toBeTruthy();
+      act(() => { vi.advanceTimersByTime(1); });
       expect(screen.queryByText("敵先鋒を撃破！")).toBeNull();
       expect(screen.queryByText("敵中軍、本陣に接近！")).toBeNull();
     } finally {

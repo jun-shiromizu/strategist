@@ -11,8 +11,8 @@ describe("battle banner queue", () => {
     const previous = banner("approach-a", 1, "敵先鋒、本陣に接近！");
     const repeated = banner("approach-b", 8, "敵中軍、本陣に接近！");
 
-    expect(enqueueBattleBanners([], [repeated], [previous], 8)).toEqual([]);
-    expect(enqueueBattleBanners([], [banner("approach-c", 12, "敵中軍、本陣に接近！")], [previous], 12))
+    expect(enqueueBattleBanners([], [repeated], [previous], 8, true)).toEqual([]);
+    expect(enqueueBattleBanners([], [banner("approach-c", 12, "敵中軍、本陣に接近！")], [previous], 12, true))
       .toEqual([banner("approach-c", 12, "敵中軍、本陣に接近！")]);
   });
 
@@ -24,9 +24,14 @@ describe("battle banner queue", () => {
       banner("new-b", 20, "新しい通知B"),
     ];
 
-    expect(enqueueBattleBanners([current, olderPending], newest, [], 20))
+    expect(enqueueBattleBanners([current, olderPending], newest, [], 20, true))
       .toEqual([current, ...newest]);
-    expect(enqueueBattleBanners([banner("stale", 10, "古い通知"), current], [], [], 20))
+    expect(enqueueBattleBanners([current, banner("stale", 10, "古い通知")], [], [], 20, true))
       .toEqual([current]);
+  });
+
+  it("expires the current banner when the map is covered", () => {
+    expect(enqueueBattleBanners([banner("stale", 10, "古い通知")], [], [], 20, false))
+      .toEqual([]);
   });
 });
