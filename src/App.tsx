@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type KeyboardEvent } from "react";
+import { useEffect, useMemo, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { BATTLES, terrainFor } from "./game/battles";
 import {
   createInitialState,
@@ -20,6 +20,7 @@ import {
   type Position,
   type Terrain,
 } from "./game/model";
+import { BANNER_MAX_AGE_SECONDS, enqueueBattleBanners } from "./bannerQueue";
 
 const CELL = 38;
 const BANNER_DURATION_MS = 1000;
@@ -97,9 +98,14 @@ function App() {
 
   // 描画中の状態調整: 新しいバナーを待ち行列へ、兵数の減少を強調表示へ反映する。
   const freshBanners = view.banners.filter((banner) => !seenBannerIds.has(banner.id));
-  if (freshBanners.length > 0) {
-    setSeenBannerIds(new Set([...seenBannerIds, ...freshBanners.map((banner) => banner.id)]));
-    setBannerQueue((queue) => [...queue, ...freshBanners]);
+  const staleBanners = bannerQueue.some((banner) => view.time - banner.time > BANNER_MAX_AGE_SECONDS);
+  if (freshBanners.length > 0 || staleBanners) {
+    if (freshBanners.length > 0) {
+      setSeenBannerIds(new Set([...seenBannerIds, ...freshBanners.map((banner) => banner.id)]));
+    }
+    const recentlySeenBanners = view.banners.filter((banner) => seenBannerIds.has(banner.id));
+    setBannerQueue((queue) =>
+      enqueueBattleBanners(queue, freshBanners, recentlySeenBanners, view.time));
   }
   const troopsChanged = view.units.some((unit) => previousTroops.get(unit.id) !== unit.troops);
   if (troopsChanged) {
@@ -638,7 +644,12 @@ function App() {
             </svg>
           </div>
           {!mapCovered && bannerQueue[0] && (
-            <div key={bannerQueue[0].id} className="battle-banner" aria-live="polite">
+            <div
+              key={bannerQueue[0].id}
+              className="battle-banner"
+              style={{ "--banner-character-count": Array.from(bannerQueue[0].text).length } as CSSProperties}
+              aria-live="polite"
+            >
               {bannerQueue[0].text}
             </div>
           )}

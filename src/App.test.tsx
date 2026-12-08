@@ -16,6 +16,8 @@ vi.mock("./game/engine", async (importOriginal) => {
         { id: "banner-a", time: 1, text: "a", audience: "player", banner: "先鋒隊、交戦開始！" },
         { id: "banner-b", time: 1, text: "b", audience: "player", banner: "敵先鋒を撃破！" },
         { id: "banner-c", time: 1, text: "c", audience: "enemy", banner: "敵だけが知る出来事！" },
+        { id: "banner-d", time: 1, text: "d", audience: "player", banner: "敵先鋒、本陣に接近！" },
+        { id: "banner-e", time: 1, text: "e", audience: "player", banner: "敵中軍、本陣に接近！" },
       );
       return next;
     },
@@ -190,19 +192,42 @@ describe("battlefield interface", () => {
     const user = userEvent.setup();
     render(<App />);
     await dismissBattleBriefing(user);
+    fireEvent.click(screen.getByRole("button", { name: "4x" }));
+    vi.useFakeTimers();
+    try {
+      fireEvent.click(screen.getByRole("button", { name: "▶ 再開" }));
+      act(() => { vi.advanceTimersByTime(250); });
+      expect(screen.getByText("先鋒隊、交戦開始！")).toBeTruthy();
+      expect(screen.queryByText("敵先鋒を撃破！")).toBeNull();
+      expect(screen.queryByText("敵だけが知る出来事！")).toBeNull();
+      expect(screen.getByText("−30")).toBeTruthy();
+      act(() => { vi.advanceTimersByTime(999); });
+      expect(screen.getByText("先鋒隊、交戦開始！")).toBeTruthy();
+      act(() => { vi.advanceTimersByTime(1); });
+      expect(screen.queryByText("先鋒隊、交戦開始！")).toBeNull();
+      expect(screen.getByText("敵先鋒を撃破！")).toBeTruthy();
+      act(() => { vi.advanceTimersByTime(1000); });
+      expect(screen.queryByText("敵先鋒を撃破！")).toBeNull();
+      expect(screen.queryByText("敵中軍、本陣に接近！")).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("coalesces repeated base-approach banners", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await dismissBattleBriefing(user);
     vi.useFakeTimers();
     try {
       fireEvent.click(screen.getByRole("button", { name: "▶ 再開" }));
       act(() => { vi.advanceTimersByTime(1000); });
       expect(screen.getByText("先鋒隊、交戦開始！")).toBeTruthy();
-      expect(screen.queryByText("敵先鋒を撃破！")).toBeNull();
-      expect(screen.queryByText("敵だけが知る出来事！")).toBeNull();
-      expect(screen.getByText("−30")).toBeTruthy();
       act(() => { vi.advanceTimersByTime(1000); });
-      expect(screen.queryByText("先鋒隊、交戦開始！")).toBeNull();
       expect(screen.getByText("敵先鋒を撃破！")).toBeTruthy();
       act(() => { vi.advanceTimersByTime(1000); });
-      expect(screen.queryByText("敵先鋒を撃破！")).toBeNull();
+      expect(screen.getByText("敵先鋒、本陣に接近！")).toBeTruthy();
+      expect(screen.queryByText("敵中軍、本陣に接近！")).toBeNull();
     } finally {
       vi.useRealTimers();
     }
