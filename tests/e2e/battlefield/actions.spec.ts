@@ -138,9 +138,13 @@ test("BATTLE-010: 縦長画面でも凡例の説明を最後まで読める", as
   })).toBe(true);
 });
 
-test("BATTLE-011: 両軍の本陣に総大将の兵力を表示する", async ({ gamePage: page }) => {
+test("BATTLE-011: 本陣と部隊一覧で総大将の状態と命令対象外を示す", async ({ gamePage: page }) => {
   await expect(page.locator('[aria-label="総大将 劉烈 兵力100"]')).toBeVisible();
   await expect(page.locator('[aria-label="敵総大将 敵将・董厳 兵力100"]')).toBeVisible();
+  await expect(page.getByText("総大将", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "部隊", exact: true }).click();
-  await expect(page.getByRole("dialog", { name: "味方部隊" })).not.toContainText("総大将");
+  const units = page.getByRole("dialog", { name: "味方部隊" });
+  await expect(units).toContainText("総大将 · 劉烈");
+  await expect(units).toContainText("100兵 · 本陣を守備");
+  await expect(units).toContainText("命令対象外");
 });

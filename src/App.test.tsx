@@ -4,7 +4,14 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import App from "./App";
 
-const bannerScenario = vi.hoisted(() => ({ cooldownSequence: false, zeroTroops: false, combatArrows: false }));
+const bannerScenario = vi.hoisted(() => ({
+  cooldownSequence: false,
+  zeroTroops: false,
+  combatArrows: false,
+  commanderOverlap: false,
+  enemyCommanderOverlap: false,
+  staleEnemyReportOverlap: false,
+}));
 
 vi.mock("./game/engine", async (importOriginal) => {
   const actual = await importOriginal<typeof import("./game/engine")>();
@@ -12,6 +19,36 @@ vi.mock("./game/engine", async (importOriginal) => {
     ...actual,
     getPlayerView: (state: Parameters<typeof actual.getPlayerView>[0]) => {
       const view = actual.getPlayerView(state);
+      if (bannerScenario.commanderOverlap) {
+        return {
+          ...view,
+          units: view.units.map((unit, index) => index === 0 ? { ...unit, x: 1, y: 6 } : unit),
+        };
+      }
+      if (bannerScenario.enemyCommanderOverlap) {
+        return {
+          ...view,
+          visibleEnemies: [{ unitId: "e1", x: 18, y: 6 }],
+          visibleEnemyEstimates: [{ unitId: "e1", estimatedTroops: 500 }],
+        };
+      }
+      if (bannerScenario.staleEnemyReportOverlap) {
+        return {
+          ...view,
+          knownEnemies: [{
+            unitId: "e1",
+            name: "敵先鋒",
+            x: 18,
+            y: 6,
+            estimatedTroops: 500,
+            observedAt: 0,
+            confidence: 1,
+            estimatedRange: [400, 600],
+          }],
+          visibleEnemies: [{ unitId: "e1", x: 15, y: 5 }],
+          visibleEnemyEstimates: [{ unitId: "e1", estimatedTroops: 500 }],
+        };
+      }
       if (!bannerScenario.combatArrows || state.time === 0) return view;
       return {
         ...view,
@@ -62,6 +99,9 @@ afterEach(() => {
   bannerScenario.cooldownSequence = false;
   bannerScenario.zeroTroops = false;
   bannerScenario.combatArrows = false;
+  bannerScenario.commanderOverlap = false;
+  bannerScenario.enemyCommanderOverlap = false;
+  bannerScenario.staleEnemyReportOverlap = false;
 });
 
 async function dismissBattleBriefing(user: ReturnType<typeof userEvent.setup>) {
@@ -75,6 +115,38 @@ describe("battlefield interface", () => {
 
     expect(screen.getByLabelText("総大将 劉烈 兵力100")).toBeTruthy();
     expect(screen.getByLabelText("敵総大将 敵将・董厳 兵力100")).toBeTruthy();
+  });
+
+  it("keeps the commander and friendly unit markers distinct when they share the base tile", () => {
+    bannerScenario.commanderOverlap = true;
+    render(<App />);
+
+    const commander = screen.getByLabelText("総大将 劉烈 兵力100");
+    const unit = screen.getByLabelText(/先鋒隊・.*を選択/);
+    expect(commander.getAttribute("transform")).not.toBe(unit.getAttribute("transform"));
+    expect(within(commander).getByText("総")).toBeTruthy();
+    expect(within(commander).getByText("100")).toBeTruthy();
+  });
+
+  it("keeps the enemy commander and visible enemy markers distinct when they share the base tile", () => {
+    bannerScenario.enemyCommanderOverlap = true;
+    render(<App />);
+
+    const commander = screen.getByLabelText("敵総大将 敵将・董厳 兵力100");
+    const unit = screen.getByLabelText("視認中の敵 (19, 7)");
+    expect(commander.getAttribute("transform")).not.toBe(unit.getAttribute("transform"));
+    expect(within(commander).getByText("総")).toBeTruthy();
+    expect(within(commander).getByText("100")).toBeTruthy();
+  });
+
+  it("does not offset the enemy commander for a stale report whose enemy is visible elsewhere", () => {
+    bannerScenario.staleEnemyReportOverlap = true;
+    render(<App />);
+
+    const commander = screen.getByLabelText("敵総大将 敵将・董厳 兵力100");
+    expect(commander.getAttribute("transform")).toBe("translate(703, 247)");
+    expect(commander.querySelector("circle")?.getAttribute("r")).toBe("13");
+    expect(screen.getByLabelText("視認中の敵 (16, 6)")).toBeTruthy();
   });
 
   it("shows only the information available to the player at the start", () => {
@@ -94,7 +166,9 @@ describe("battlefield interface", () => {
 
     const dialog = screen.getByRole("dialog", { name: "新しい軍議" });
     expect(within(dialog).getByText("勝利条件")).toBeTruthy();
-    expect(within(dialog).getByText(/味方部隊が敵本陣に到達すれば勝利/)).toBeTruthy();
+    expect(within(dialog).getByText(/敵総大将を倒して敵本陣を占拠すれば勝利/)).toBeTruthy();
+    expect(within(dialog).getByText(/両軍の本陣には総大将（兵力100名）がいます/)).toBeTruthy();
+    expect(within(dialog).getByText(/地図の「総」は総大将/)).toBeTruthy();
     expect(within(dialog).getByText(/敵の位置は、味方の視認や斥候の報告で分かります/)).toBeTruthy();
     expect(within(dialog).getByText(/命令は伝令が届けて初めて有効/)).toBeTruthy();
     expect(within(dialog).getByText(/命令が届くまでは、武将が状況に応じて独自に行動/)).toBeTruthy();
@@ -115,11 +189,25 @@ describe("battlefield interface", () => {
 
     const helpDialog = screen.getByRole("dialog", { name: "ヘルプ" });
     expect(within(helpDialog).getByText("勝利条件")).toBeTruthy();
+    expect(within(helpDialog).getByText(/敵総大将を倒して敵本陣を占拠すれば勝利/)).toBeTruthy();
+    expect(within(helpDialog).getByText(/両軍の本陣には総大将（兵力100名）がいます/)).toBeTruthy();
+    expect(within(helpDialog).getByText(/地図の「総」は総大将/)).toBeTruthy();
     expect(within(helpDialog).queryByRole("button", { name: /を開始/ })).toBeNull();
     await user.click(within(helpDialog).getByRole("button", { name: "閉じる" }));
 
     expect(screen.getByRole("heading", { name: /田字路の戦い/ })).toBeTruthy();
     expect(screen.getByRole("button", { name: "4x" }).getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("shows the friendly commander in the unit list without making them commandable", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.click(screen.getByRole("button", { name: "部隊" }));
+    const dialog = screen.getByRole("dialog", { name: "味方部隊" });
+    expect(within(dialog).getByText("総大将 · 劉烈")).toBeTruthy();
+    expect(within(dialog).getByText("100兵 · 本陣を守備")).toBeTruthy();
+    expect(within(dialog).getByText("命令対象外")).toBeTruthy();
   });
 
   it("stops game time while help is open and resumes after closing", () => {
