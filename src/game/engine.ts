@@ -446,6 +446,7 @@ export function issueOrder(
     id: nextId(state, "order"),
     kind,
     target: { ...target },
+    issuer: "player",
     targetUnitId,
     encounterPolicy,
     issuedAt: state.time,
@@ -515,7 +516,7 @@ function moveScouts(state: GameState): void {
 }
 
 function moveMessengers(state: GameState): void {
-  for (const messenger of state.messengers) {
+  for (const [messengerIndex, messenger] of state.messengers.entries()) {
     if (messenger.status !== "traveling") continue;
     const intercepted = state.units.some(
       (unit) =>
@@ -572,12 +573,20 @@ function moveMessengers(state: GameState): void {
       (candidate) => candidate.id === messenger.targetUnitId,
     );
     if (unit && unit.troops > 0 && messenger.order) {
+      const superseded = state.messengers.slice(messengerIndex + 1).some((candidate) =>
+        candidate.faction === "player" &&
+        candidate.purpose === "command" &&
+        candidate.targetUnitId === unit.id &&
+        candidate.order &&
+        candidate.status === "arrived",
+      );
+      messenger.status = "arrived";
+      if (superseded) continue;
       unit.order = messenger.order.kind === "wait" || messenger.order.kind === "defend"
         ? { ...messenger.order, target: { x: unit.x, y: unit.y } }
         : messenger.order;
       unit.engagement = null;
       unit.moveProgress = 0;
-      messenger.status = "arrived";
       addEvent(state, `${unit.name}に命令が到着しました。`, unit.faction);
     } else {
       messenger.status = "captured";
@@ -744,6 +753,7 @@ function updateOfficerAutonomy(state: GameState): void {
         id: nextId(state, "autonomy"),
         kind: "retreat",
         target: { ...bases[unit.faction] },
+        issuer: "autonomy",
         issuedAt: state.time,
       };
       const reason = "士気の低下を受けて";
@@ -772,6 +782,7 @@ function updateOfficerAutonomy(state: GameState): void {
         id: nextId(state, "autonomy"),
         kind: "retreat",
         target: { ...bases[unit.faction] },
+        issuer: "autonomy",
         issuedAt: state.time,
       };
       const reason = "敵の優勢を見て";
@@ -784,6 +795,7 @@ function updateOfficerAutonomy(state: GameState): void {
       id: nextId(state, "autonomy"),
       kind: "attack",
       target: { x: enemy.x, y: enemy.y },
+      issuer: "autonomy",
       targetUnitId: enemy.unitId,
       issuedAt: state.time,
     };
@@ -805,6 +817,7 @@ function updateEnemyCommander(state: GameState): void {
       id: nextId(state, "enemy-order"),
       kind: "attack",
       target: { ...bases.player },
+      issuer: "enemy",
       issuedAt: state.time,
     };
     state.messengers.push({
@@ -1057,6 +1070,21 @@ export function getPlayerView(state: GameState): PlayerView {
     return (attacker.faction !== "enemy" || visibleEnemyIds.has(attackerUnitId)) &&
       (target.faction !== "enemy" || visibleEnemyIds.has(targetUnitId));
   });
+  const latestPlayerCommandByUnit = new Map<string, string>();
+  const latestArrivedPlayerCommandByUnit = new Map<string, string>();
+  for (const messenger of state.messengers) {
+    if (
+      messenger.faction === "player" &&
+      messenger.purpose === "command" &&
+      messenger.targetUnitId &&
+      messenger.order
+    ) {
+      latestPlayerCommandByUnit.set(messenger.targetUnitId, messenger.id);
+      if (messenger.status === "arrived") {
+        latestArrivedPlayerCommandByUnit.set(messenger.targetUnitId, messenger.order.id);
+      }
+    }
+  }
   return {
     time: state.time,
     status: state.status,
@@ -1064,10 +1092,42 @@ export function getPlayerView(state: GameState): PlayerView {
       .filter((unit) => unit.faction === "player" && !unit.isCommander)
       .map(({ localKnownEnemies: _localKnownEnemies, engagement: _engagement, panicDirections: _panicDirections, ...unit }) => ({
         ...structuredClone(unit),
+        latestArrivedPlayerOrderId: latestArrivedPlayerCommandByUnit.get(unit.id) ?? null,
         order: unit.order
-          ? { kind: unit.order.kind, issuedAt: unit.order.issuedAt, encounterPolicy: unit.order.encounterPolicy }
+          ? {
+            id: unit.order.id,
+            kind: unit.order.kind,
+            target: structuredClone(unit.order.target),
+            issuer: unit.order.issuer,
+            issuedAt: unit.order.issuedAt,
+            encounterPolicy: unit.order.encounterPolicy,
+          }
           : null,
       })),
+    pendingOrders: state.messengers.flatMap((messenger) =>
+      messenger.faction === "player" &&
+      messenger.status === "traveling" &&
+      messenger.purpose === "command" &&
+      messenger.targetUnitId &&
+      messenger.order &&
+      latestPlayerCommandByUnit.get(messenger.targetUnitId) === messenger.id
+        ? [{
+          unitId: messenger.targetUnitId,
+          order: {
+            kind: messenger.order.kind,
+            target: messenger.order.kind === "wait" || messenger.order.kind === "defend"
+              ? null
+              : structuredClone(messenger.order.target),
+            issuedAt: messenger.order.issuedAt,
+          },
+          courier: {
+            x: messenger.x,
+            y: messenger.y,
+            destination: structuredClone(messenger.destination),
+          },
+        }]
+        : [],
+    ),
     officers: state.officers
       .filter((officer) =>
         state.units.some(

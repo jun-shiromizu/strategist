@@ -17,6 +17,7 @@ export interface Order {
   id: string;
   kind: OrderKind;
   target: Position;
+  issuer?: "player" | "autonomy" | "enemy";
   targetUnitId?: string;
   encounterPolicy?: EncounterPolicy;
   issuedAt: number;
@@ -168,7 +169,13 @@ export interface PlayerView {
   time: number;
   status: GameStatus;
   units: Array<Omit<Unit, "order" | "localKnownEnemies" | "engagement" | "panicDirections"> & {
-    order: Pick<Order, "kind" | "issuedAt" | "encounterPolicy"> | null;
+    order: Pick<Order, "id" | "kind" | "target" | "issuer" | "issuedAt" | "encounterPolicy"> | null;
+    latestArrivedPlayerOrderId: string | null;
+  }>;
+  pendingOrders: Array<{
+    unitId: string;
+    order: Pick<Order, "kind" | "issuedAt"> & { target: Position | null };
+    courier: Pick<Messenger, "x" | "y" | "destination">;
   }>;
   officers: Officer[];
   playerCommanderOfficer: Officer;
