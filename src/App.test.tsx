@@ -94,7 +94,9 @@ describe("battlefield interface", () => {
 
     const dialog = screen.getByRole("dialog", { name: "新しい軍議" });
     expect(within(dialog).getByText("勝利条件")).toBeTruthy();
-    expect(within(dialog).getByText(/味方部隊が敵本陣に到達すれば勝利/)).toBeTruthy();
+    expect(within(dialog).getByText(/敵総大将を倒して敵本陣を占拠すれば勝利/)).toBeTruthy();
+    expect(within(dialog).getByText(/両軍の本陣には総大将（兵力100名）がいます/)).toBeTruthy();
+    expect(within(dialog).getByText(/地図の「総」は総大将/)).toBeTruthy();
     expect(within(dialog).getByText(/敵の位置は、味方の視認や斥候の報告で分かります/)).toBeTruthy();
     expect(within(dialog).getByText(/命令は伝令が届けて初めて有効/)).toBeTruthy();
     expect(within(dialog).getByText(/命令が届くまでは、武将が状況に応じて独自に行動/)).toBeTruthy();
@@ -115,11 +117,25 @@ describe("battlefield interface", () => {
 
     const helpDialog = screen.getByRole("dialog", { name: "ヘルプ" });
     expect(within(helpDialog).getByText("勝利条件")).toBeTruthy();
+    expect(within(helpDialog).getByText(/敵総大将を倒して敵本陣を占拠すれば勝利/)).toBeTruthy();
+    expect(within(helpDialog).getByText(/両軍の本陣には総大将（兵力100名）がいます/)).toBeTruthy();
+    expect(within(helpDialog).getByText(/地図の「総」は総大将/)).toBeTruthy();
     expect(within(helpDialog).queryByRole("button", { name: /を開始/ })).toBeNull();
     await user.click(within(helpDialog).getByRole("button", { name: "閉じる" }));
 
     expect(screen.getByRole("heading", { name: /田字路の戦い/ })).toBeTruthy();
     expect(screen.getByRole("button", { name: "4x" }).getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("shows the friendly commander in the unit list without making them commandable", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.click(screen.getByRole("button", { name: "部隊" }));
+    const dialog = screen.getByRole("dialog", { name: "味方部隊" });
+    expect(within(dialog).getByText("総大将 · 劉烈")).toBeTruthy();
+    expect(within(dialog).getByText("100兵 · 本陣を守備")).toBeTruthy();
+    expect(within(dialog).getByText("命令対象外")).toBeTruthy();
   });
 
   it("stops game time while help is open and resumes after closing", () => {

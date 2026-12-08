@@ -402,6 +402,7 @@ describe("simulation", () => {
       expect(guarded.status).toBe("playing");
       expect(guarded.units.find((unit) => unit.id === "e1")).toMatchObject({ x: 2, y: 6 });
       expect(guarded.units.find((unit) => unit.id === "p-commander")!.troops).toBeLessThan(100);
+      expect(getPlayerView(guarded).banners.map((banner) => banner.text)).toContain("総大将、交戦開始！");
       defeatCommander(guarded, "player");
       expect(advance(guarded, 10).status).toBe("player-lost");
     });
@@ -417,8 +418,27 @@ describe("simulation", () => {
       const result = advance(state, 60);
       expect(result.status).toBe("player-won");
       const view = getPlayerView(result);
+      expect(view.banners.map((banner) => banner.text)).toContain("敵総大将と交戦開始！");
       expect(view.banners.map((banner) => banner.text)).toContain("敵総大将を撃破！");
       expect(view.commanders.some((commander) => commander.faction === "enemy")).toBe(false);
+    });
+
+    it("総大将が討ち取られたことをバナーで知らせる", () => {
+      const state = createInitialState(42);
+      for (const unit of state.units) {
+        if (unit.faction === "player" && !unit.isCommander) unit.troops = 0;
+        if (unit.faction === "enemy" && unit.id !== "e1") unit.troops = 0;
+      }
+      const enemy = state.units.find((unit) => unit.id === "e1")!;
+      Object.assign(enemy, {
+        x: 2,
+        y: 6,
+        order: { id: "capture", kind: "attack", target: { x: 1, y: 6 }, issuedAt: 0 },
+      });
+      state.units.find((unit) => unit.id === "p-commander")!.troops = 1;
+
+      const view = getPlayerView(advance(state, 30));
+      expect(view.banners.map((banner) => banner.text)).toContain("総大将、討ち取られる！");
     });
 
     it("斥候は敵総大将を報告対象にしない", () => {

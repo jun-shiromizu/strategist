@@ -433,6 +433,7 @@ function App() {
               {!frame && <span><i className="legend-dot reported" />報告された敵（過去）</span>}
               {!frame && <span><i className="legend-dot scout" />斥候</span>}
               {!frame && <span><i className="legend-dot courier" />伝令</span>}
+              {!frame && <span><i className="legend-dot commander" aria-hidden="true">総</i><span>総大将</span></span>}
             </div>
           </div>
 
@@ -532,11 +533,13 @@ function App() {
                 {!frame && view.commanders.map((commander) => (
                   <g
                     key={commander.id}
+                    className={`commander-marker ${commander.faction === "player" ? "friendly-commander" : "enemy-commander"}`}
                     aria-label={`${commander.name} ${commander.officerName} 兵力${commander.troops}`}
                     transform={`translate(${commander.x * CELL + CELL / 2}, ${commander.y * CELL + CELL / 2})`}
                   >
                     <title>{commander.name}・{commander.officerName} · {commander.troops}兵</title>
-                    <text y="-10" textAnchor="middle" className="commander-label">総</text>
+                    <circle r="13" />
+                    <text y="4" textAnchor="middle" className="commander-label">総</text>
                     <text y="25" textAnchor="middle" className="unit-count">{commander.troops}</text>
                   </g>
                 ))}
@@ -735,11 +738,13 @@ function App() {
             {(infoPanel === "battle" || infoPanel === "help") && <>
               <section className="briefing-section" aria-labelledby="victory-conditions">
                 <h3 id="victory-conditions">勝利条件</h3>
-                <p>味方部隊が敵本陣に到達すれば勝利、敵部隊が自本陣に到達すれば敗北です。</p>
+                <p>敵総大将を倒して敵本陣を占拠すれば勝利、自総大将が倒されて自本陣を占拠されれば敗北です。</p>
               </section>
               <section className="briefing-section" aria-labelledby="basic-rules">
                 <h3 id="basic-rules">基本ルール</h3>
                 <ul>
+                  <li>両軍の本陣には総大将（兵力100名）がいます。地図の「総」は総大将で、兵力は常に表示されます。</li>
+                  <li>総大将は本陣から動かず命令できません。倒されて本陣を占拠すると勝敗が決まります。</li>
                   <li>敵の位置は、味方の視認や斥候の報告で分かります。</li>
                   <li>命令は伝令が届けて初めて有効になります。</li>
                   <li>命令が届くまでは、武将が状況に応じて独自に行動します。</li>
@@ -759,6 +764,13 @@ function App() {
               </>}
             </>}
             {infoPanel === "units" && <ul className="report-list">
+              {view.commanders.filter((commander) => commander.faction === "player").map((commander) => (
+                <li key={commander.id}>
+                  <div className="report-title"><strong>{commander.name} · {commander.officerName}</strong></div>
+                  <p>{commander.troops}兵 · 本陣を守備</p>
+                  <p>命令対象外</p>
+                </li>
+              ))}
               {view.units.map((unit) => <li key={unit.id}>
                 <div className="report-title"><strong>{unit.name} · {view.officers.find((officer) => officer.id === unit.officerId)?.name}</strong></div>
                 <p>{unit.troops}兵 · 士気 {unit.morale} · 疲労 {unit.fatigue}</p>

@@ -418,6 +418,19 @@ h1 span {
   background: #ddd6b9;
 }
 
+.legend-dot.commander {
+  display: inline-grid;
+  width: 18px;
+  height: 18px;
+  place-items: center;
+  border: 2px solid #fff3d4;
+  background: #315b77;
+  color: #fff3d4;
+  font-size: 10px;
+  font-style: normal;
+  line-height: 1;
+}
+
 .map-scroll {
   overflow: auto;
   border: 1px solid rgba(233, 220, 179, 0.2);
@@ -468,8 +481,31 @@ h1 span {
   font: 700 16px "Noto Serif JP", serif;
 }
 
-.base-marker .commander-label {
-  font-size: 9px;
+.commander-marker .commander-label {
+  fill: #fff3d4;
+  font: 800 12px "Noto Serif JP", serif;
+  pointer-events: none;
+}
+
+.commander-marker {
+  pointer-events: none;
+}
+
+.commander-marker circle {
+  stroke: #fff3d4;
+  stroke-width: 2px;
+}
+
+.friendly-commander circle {
+  fill: #315b77;
+}
+
+.enemy-commander circle {
+  fill: #873e35;
+}
+
+.commander-marker .unit-count {
+  font-size: 8px !important;
 }
 
 .unit-marker {

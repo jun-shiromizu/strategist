@@ -5,7 +5,9 @@ test("GUIDE-001: 初回案内から戦場を選んで対局を始める", async 
 
   const briefing = page.getByRole("dialog", { name: "新しい軍議" });
   await expect(briefing).toContainText("勝利条件");
-  await expect(briefing).toContainText("味方部隊が敵本陣に到達すれば勝利");
+  await expect(briefing).toContainText("敵総大将を倒して敵本陣を占拠すれば勝利");
+  await expect(briefing).toContainText("両軍の本陣には総大将（兵力100名）がいます");
+  await expect(briefing).toContainText("地図の「総」は総大将");
   await expect(briefing).toContainText("敵の位置は、味方の視認や斥候の報告で分かります");
   await expect(briefing).toContainText("命令は伝令が届けて初めて有効になります");
   await expect(briefing).toContainText("命令が届くまでは、武将が状況に応じて独自に行動します");
@@ -24,6 +26,9 @@ test("GUIDE-002: 対局中にヘルプを再表示しても状態を保つ", asy
 
   const briefing = page.getByRole("dialog", { name: "ヘルプ" });
   await expect(briefing).toContainText("勝利条件");
+  await expect(briefing).toContainText("敵総大将を倒して敵本陣を占拠すれば勝利");
+  await expect(briefing).toContainText("両軍の本陣には総大将（兵力100名）がいます");
+  await expect(briefing).toContainText("地図の「総」は総大将");
   await expect(briefing).toContainText("命令は伝令が届けて初めて有効になります");
   await expect(briefing.getByRole("button", { name: /を開始/ })).toHaveCount(0);
   await page.clock.runFor(5000);
