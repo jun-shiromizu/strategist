@@ -13,6 +13,7 @@ const bannerScenario = vi.hoisted(() => ({
   staleEnemyReportOverlap: false,
   visibleEnemyOfficer: false,
   enemyOfficerReport: false,
+  autonomyOrderDuringDispatch: false,
 }));
 
 vi.mock("./game/engine", async (importOriginal) => {
@@ -21,6 +22,31 @@ vi.mock("./game/engine", async (importOriginal) => {
     ...actual,
     getPlayerView: (state: Parameters<typeof actual.getPlayerView>[0]) => {
       const view = actual.getPlayerView(state);
+      if (bannerScenario.autonomyOrderDuringDispatch) {
+        return {
+          ...view,
+          units: view.units.map((unit) => unit.id === "p2"
+            ? {
+              ...unit,
+              order: {
+                kind: "retreat",
+                target: { x: 1, y: 6 },
+                issuer: "autonomy",
+                issuedAt: view.time + 1,
+              },
+            }
+            : unit),
+          pendingOrders: [{
+            unitId: "p2",
+            order: {
+              kind: "move",
+              target: { x: 8, y: 6 },
+              issuedAt: view.time,
+            },
+            courier: { x: 1, y: 6, destination: { x: 3, y: 6 } },
+          }],
+        };
+      }
       if (bannerScenario.commanderOverlap) {
         return {
           ...view,
@@ -133,6 +159,7 @@ afterEach(() => {
   bannerScenario.staleEnemyReportOverlap = false;
   bannerScenario.visibleEnemyOfficer = false;
   bannerScenario.enemyOfficerReport = false;
+  bannerScenario.autonomyOrderDuringDispatch = false;
 });
 
 async function dismissBattleBriefing(user: ReturnType<typeof userEvent.setup>) {
@@ -157,6 +184,21 @@ describe("battlefield interface", () => {
     expect(commander.getAttribute("transform")).not.toBe(unit.getAttribute("transform"));
     expect(within(commander).getByText("総")).toBeTruthy();
     expect(within(commander).getByText("100")).toBeTruthy();
+  });
+
+  it("shows a pending player destination instead of a newer autonomous retreat", async () => {
+    const user = userEvent.setup();
+    bannerScenario.autonomyOrderDuringDispatch = true;
+    render(<App />);
+    await dismissBattleBriefing(user);
+
+    expect(screen.getByLabelText("中軍の命令目的地 (9, 7)")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "部隊" }));
+    const unit = within(screen.getByRole("dialog", { name: "味方部隊" }))
+      .getAllByRole("listitem").find((item) => item.textContent?.includes("中軍"));
+    if (!unit) throw new Error("The middle unit entry was not rendered");
+    expect(unit.textContent).toContain("命令の目的地：(9, 7)");
+    expect(unit.textContent).toContain("伝令の到着見込み：あと約4秒");
   });
 
   it("keeps the enemy commander and visible enemy markers distinct when they share the base tile", () => {

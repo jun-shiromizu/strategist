@@ -155,17 +155,17 @@ test("BATTLE-011: 部隊一覧で武将の性格と能力値、総大将の状�
   await expect(vanguard).toContainText("武力78");
 });
 
-async function issueMiddleUnitMoveOrder(page: import("@playwright/test").Page, destination: string) {
+async function issueMoveOrder(page: import("@playwright/test").Page, unitName: string, destination: string) {
   await page.getByRole("button", { name: /新規軍令/ }).click();
   await page.getByRole("button", { name: "武将に命令" }).click();
-  await page.locator('g[aria-label^="中軍・"]').click();
+  await page.locator(`g[aria-label^="${unitName}・"]`).click();
   await page.getByRole("button", { name: "移動せよ" }).click();
   await page.getByRole("button", { name: "敵を見たらこちらから仕掛けるな" }).click();
   await page.locator(`g[aria-label="${destination}"]`).click();
 }
 
 test("BATTLE-012: 命令目的地と伝令到着見込みを確認する", async ({ gamePage: page }) => {
-  await issueMiddleUnitMoveOrder(page, "9,7 街道");
+  await issueMoveOrder(page, "中軍", "9,7 街道");
   const firstDestination = page.getByLabel("中軍の命令目的地 (9, 7)");
   await expect(firstDestination).toBeVisible();
 
@@ -184,8 +184,8 @@ test("BATTLE-012: 命令目的地と伝令到着見込みを確認する", async
 });
 
 test("BATTLE-013: 新しい命令で古い目的地マーカーを置き換える", async ({ gamePage: page }) => {
-  await issueMiddleUnitMoveOrder(page, "9,7 街道");
-  await issueMiddleUnitMoveOrder(page, "8,7 街道");
+  await issueMoveOrder(page, "中軍", "9,7 街道");
+  await issueMoveOrder(page, "中軍", "8,7 街道");
 
   await expect(page.getByLabel("中軍の命令目的地 (9, 7)")).toHaveCount(0);
   await expect(page.getByLabel("中軍の命令目的地 (8, 7)")).toBeVisible();
@@ -193,4 +193,21 @@ test("BATTLE-013: 新しい命令で古い目的地マーカーを置き換え�
   const unit = page.getByRole("dialog", { name: "味方部隊" })
     .getByRole("listitem").filter({ hasText: "中軍" });
   await expect(unit).toContainText("命令の目的地：(8, 7)");
+});
+
+test("BATTLE-014: 同じ目的地でも命令した部隊を判別する", async ({ gamePage: page }) => {
+  await issueMoveOrder(page, "中軍", "9,7 街道");
+  await issueMoveOrder(page, "先鋒隊", "9,7 街道");
+
+  const middleMarker = page.getByLabel("中軍の命令目的地 (9, 7)");
+  const vanguardMarker = page.getByLabel("先鋒隊の命令目的地 (9, 7)");
+  await expect(middleMarker).toBeVisible();
+  await expect(vanguardMarker).toBeVisible();
+  const [middleBox, vanguardBox] = await Promise.all([
+    middleMarker.boundingBox(),
+    vanguardMarker.boundingBox(),
+  ]);
+  if (!middleBox || !vanguardBox) throw new Error("Command destination markers were not visible");
+  expect(Math.hypot(middleBox.x - vanguardBox.x, middleBox.y - vanguardBox.y))
+    .toBeGreaterThan(10);
 });

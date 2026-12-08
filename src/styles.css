@@ -450,11 +450,17 @@ h1 span {
   font-weight: 700;
 }
 
+.command-destination-marker.small text {
+  font-size: 7px;
+}
+
 .command-color-0 circle { fill: #a7d6a0; }
 .command-color-1 circle { fill: #f0c46d; }
 .command-color-2 circle { fill: #d39bd8; }
 .command-color-3 circle { fill: #78c9d2; }
 .command-color-4 circle { fill: #e9967d; }
+.command-color-5 circle { fill: #b4a1ed; }
+.command-color-6 circle { fill: #e0e0e0; }
 
 .map-scroll {
   overflow: auto;

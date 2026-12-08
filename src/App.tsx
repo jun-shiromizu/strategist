@@ -226,19 +226,27 @@ function App() {
   });
   const commandMarkers = view.units.flatMap((unit, index) => {
     const pending = view.pendingOrders.filter((order) => order.unitId === unit.id).at(-1);
+    const activePlayerOrder = unit.order?.issuer === "player" ? unit.order : null;
     const usePending = pending !== undefined &&
-      (!unit.order || pending.order.issuedAt >= unit.order.issuedAt);
-    const order = usePending ? pending.order : unit.order;
+      (!activePlayerOrder || pending.order.issuedAt >= activePlayerOrder.issuedAt);
+    const order = usePending ? pending.order : activePlayerOrder;
     if (!order || unit.troops <= 0) return [];
     return [{
       unitId: unit.id,
       unitName: unit.name,
       target: order.target,
-      colorIndex: index % 5,
+      colorIndex: index % 7,
       pending: usePending ? pending : undefined,
     }];
   });
   const commandMarkersByUnit = new Map(commandMarkers.map((marker) => [marker.unitId, marker]));
+  const commandMarkersByDestination = new Map<string, typeof commandMarkers>();
+  for (const marker of commandMarkers) {
+    const key = `${marker.target.x},${marker.target.y}`;
+    const group = commandMarkersByDestination.get(key);
+    if (group) group.push(marker);
+    else commandMarkersByDestination.set(key, [marker]);
+  }
 
   const currentBannerId = bannerQueue[0]?.id;
   useEffect(() => {
@@ -708,19 +716,27 @@ function App() {
                 );
               })}
 
-              {!frame && commandMarkers.map((marker) => (
-                <g
-                  key={marker.unitId}
-                  className={`command-destination-marker command-color-${marker.colorIndex}`}
-                  transform={`translate(${marker.target.x * CELL + CELL - 9}, ${marker.target.y * CELL + 9})`}
-                  pointerEvents="none"
-                  aria-label={`${marker.unitName}の命令目的地 (${marker.target.x + 1}, ${marker.target.y + 1})`}
-                >
-                  <title>{marker.unitName}の命令目的地</title>
-                  <circle r="9" />
-                  <text y="3" textAnchor="middle">{marker.unitName.slice(0, 1)}</text>
-                </g>
-              ))}
+              {!frame && [...commandMarkersByDestination.values()].flatMap((markers) =>
+                markers.map((marker, index) => {
+                  const spread = markers.length > 1;
+                  const angle = -Math.PI / 2 + 2 * Math.PI * index / markers.length;
+                  const offsetX = spread ? Math.cos(angle) * 12 : CELL / 2 - 9;
+                  const offsetY = spread ? Math.sin(angle) * 12 : -CELL / 2 + 9;
+                  return (
+                    <g
+                      key={marker.unitId}
+                      className={`command-destination-marker command-color-${marker.colorIndex}${spread ? " small" : ""}`}
+                      transform={`translate(${marker.target.x * CELL + CELL / 2 + offsetX}, ${marker.target.y * CELL + CELL / 2 + offsetY})`}
+                      pointerEvents="none"
+                      aria-label={`${marker.unitName}の命令目的地 (${marker.target.x + 1}, ${marker.target.y + 1})`}
+                    >
+                      <title>{marker.unitName}の命令目的地</title>
+                      <circle r={spread ? 4.5 : 9} />
+                      <text y={spread ? 2 : 3} textAnchor="middle">{marker.unitName.slice(0, 1)}</text>
+                    </g>
+                  );
+                }),
+              )}
 
               <g className="combat-arrows">
                 {combatArrows.map((arrow) => (

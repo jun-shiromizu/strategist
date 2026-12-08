@@ -152,3 +152,14 @@ scenarios:
     expected:
       - 地図上の「9,7」の古いマーカーは消え、「8,7」のマーカーだけが表示される。
       - 部隊一覧には最新の命令目的地「8,7」が表示される。
+  - id: BATTLE-014
+    title: 同じ目的地でも命令した部隊を判別する
+    category: regression
+    status: implemented
+    preconditions: [fresh-battle]
+    steps:
+      - 中軍と先鋒隊に地点「9,7」への移動命令を出す。
+      - 地図上の命令目的地マーカーを確認する。
+    expected:
+      - 地点「9,7」に中軍と先鋒隊のマーカーがそれぞれ表示される。
+      - マーカーの配置と部隊名・色で命令した部隊を判別できる。

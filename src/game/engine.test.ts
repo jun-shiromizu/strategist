@@ -81,6 +81,21 @@ describe("simulation", () => {
       .toMatchObject({ kind: "move", target: { x: 8, y: 6 } });
   });
 
+  it("keeps an issued destination visible when low morale creates an autonomous order", () => {
+    const ordered = issueOrder(createInitialState(42), "p2", "move", { x: 8, y: 6 });
+    const lowMorale = structuredClone(ordered);
+    lowMorale.units.find((unit) => unit.id === "p2")!.morale = 0;
+    const next = tick(lowMorale);
+    const playerView = getPlayerView(next);
+
+    expect(next.units.find((unit) => unit.id === "p2")?.order)
+      .toMatchObject({ kind: "retreat", issuer: "autonomy" });
+    expect(playerView.pendingOrders).toMatchObject([{
+      unitId: "p2",
+      order: { kind: "move", target: { x: 8, y: 6 } },
+    }]);
+  });
+
   it("makes every outer and central crossroads corridor two tiles wide", () => {
     const rows = [
       "....................",

@@ -446,6 +446,7 @@ export function issueOrder(
     id: nextId(state, "order"),
     kind,
     target: { ...target },
+    issuer: "player",
     targetUnitId,
     encounterPolicy,
     issuedAt: state.time,
@@ -744,6 +745,7 @@ function updateOfficerAutonomy(state: GameState): void {
         id: nextId(state, "autonomy"),
         kind: "retreat",
         target: { ...bases[unit.faction] },
+        issuer: "autonomy",
         issuedAt: state.time,
       };
       const reason = "士気の低下を受けて";
@@ -772,6 +774,7 @@ function updateOfficerAutonomy(state: GameState): void {
         id: nextId(state, "autonomy"),
         kind: "retreat",
         target: { ...bases[unit.faction] },
+        issuer: "autonomy",
         issuedAt: state.time,
       };
       const reason = "敵の優勢を見て";
@@ -784,6 +787,7 @@ function updateOfficerAutonomy(state: GameState): void {
       id: nextId(state, "autonomy"),
       kind: "attack",
       target: { x: enemy.x, y: enemy.y },
+      issuer: "autonomy",
       targetUnitId: enemy.unitId,
       issuedAt: state.time,
     };
@@ -805,6 +809,7 @@ function updateEnemyCommander(state: GameState): void {
       id: nextId(state, "enemy-order"),
       kind: "attack",
       target: { ...bases.player },
+      issuer: "enemy",
       issuedAt: state.time,
     };
     state.messengers.push({
@@ -1068,6 +1073,7 @@ export function getPlayerView(state: GameState): PlayerView {
           ? {
             kind: unit.order.kind,
             target: structuredClone(unit.order.target),
+            issuer: unit.order.issuer,
             issuedAt: unit.order.issuedAt,
             encounterPolicy: unit.order.encounterPolicy,
           }
