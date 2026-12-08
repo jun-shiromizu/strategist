@@ -280,6 +280,31 @@ describe("battlefield interface", () => {
     }
   });
 
+  it("resets the banner cooldown when starting a new battle", async () => {
+    const user = userEvent.setup();
+    bannerScenario.cooldownSequence = true;
+    render(<App />);
+    await dismissBattleBriefing(user);
+    fireEvent.click(screen.getByRole("button", { name: "4x" }));
+    vi.useFakeTimers();
+    try {
+      fireEvent.click(screen.getByRole("button", { name: "▶ 再開" }));
+      act(() => { vi.advanceTimersByTime(250); });
+      expect(screen.getByText("敵先鋒、本陣に接近！", { selector: ".battle-banner" })).toBeTruthy();
+
+      fireEvent.click(screen.getByRole("button", { name: "新しい軍議" }));
+      const dialog = screen.getByRole("dialog", { name: "新しい軍議" });
+      fireEvent.click(within(dialog).getByRole("button", { name: /田字路の戦いを開始/ }));
+      fireEvent.click(screen.getByRole("button", { name: "4x" }));
+      fireEvent.click(screen.getByRole("button", { name: "▶ 再開" }));
+      act(() => { vi.advanceTimersByTime(250); });
+      expect(screen.getByText("敵先鋒、本陣に接近！", { selector: ".battle-banner" })).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+      bannerScenario.cooldownSequence = false;
+    }
+  });
+
   it("keeps banners queued while a dialog covers the map", async () => {
     const user = userEvent.setup();
     render(<App />);

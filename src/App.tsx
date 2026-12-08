@@ -301,6 +301,7 @@ function App() {
     setError("");
     setReplayIndex(null);
     setBannerQueue([]);
+    setAcceptedBannerHistory([]);
     setLossFlashes({});
     setSeenBannerIds(new Set());
     setPreviousTroops(new Map());
