@@ -553,6 +553,8 @@ function moveMessengers(state: GameState): void {
         {
           unitId: report.unitId,
           name: report.name,
+          officerName: report.officerName,
+          officerTendency: report.officerTendency,
           x: report.x,
           y: report.y,
           estimatedTroops: report.estimatedTroops,

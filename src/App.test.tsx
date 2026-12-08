@@ -11,6 +11,7 @@ const bannerScenario = vi.hoisted(() => ({
   commanderOverlap: false,
   enemyCommanderOverlap: false,
   staleEnemyReportOverlap: false,
+  visibleEnemyOfficer: false,
   enemyOfficerReport: false,
 }));
 
@@ -46,6 +47,14 @@ vi.mock("./game/engine", async (importOriginal) => {
             confidence: 1,
             estimatedRange: [400, 600],
           }],
+          visibleEnemies: [{ unitId: "e1", x: 15, y: 5 }],
+          visibleEnemyEstimates: [{ unitId: "e1", estimatedTroops: 500 }],
+        };
+      }
+      if (bannerScenario.visibleEnemyOfficer) {
+        return {
+          ...view,
+          visibleEnemyOfficers: [{ unitId: "e1", officerName: "韓烈", tendency: "勇猛らしい" }],
           visibleEnemies: [{ unitId: "e1", x: 15, y: 5 }],
           visibleEnemyEstimates: [{ unitId: "e1", estimatedTroops: 500 }],
         };
@@ -122,6 +131,7 @@ afterEach(() => {
   bannerScenario.commanderOverlap = false;
   bannerScenario.enemyCommanderOverlap = false;
   bannerScenario.staleEnemyReportOverlap = false;
+  bannerScenario.visibleEnemyOfficer = false;
   bannerScenario.enemyOfficerReport = false;
 });
 
@@ -249,6 +259,36 @@ describe("battlefield interface", () => {
     expect(within(vanguard).getByText("78")).toBeTruthy();
     expect(within(vanguard).getByText("61")).toBeTruthy();
     expect(screen.queryByText("韓烈")).toBeNull();
+  });
+
+  it("shows observed enemy officer information in the reports panel without relying on map tooltips", async () => {
+    const user = userEvent.setup();
+    bannerScenario.visibleEnemyOfficer = true;
+    render(<App />);
+
+    await user.click(screen.getByRole("button", { name: /斥候報告/ }));
+    const dialog = screen.getByRole("dialog", { name: "斥候報告" });
+    expect(within(dialog).getByRole("heading", { name: "把握している敵将" })).toBeTruthy();
+    expect(within(dialog).getByText("韓烈（勇猛らしい）")).toBeTruthy();
+    expect(within(dialog).queryByText("武力")).toBeNull();
+  });
+
+  it("includes officer ability details in the modal keyboard focus order", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.click(screen.getByRole("button", { name: "部隊" }));
+    const dialog = screen.getByRole("dialog", { name: "味方部隊" });
+    const closeButton = within(dialog).getByRole("button", { name: "閉じる" });
+    const summaries = within(dialog).getAllByText("能力値の詳細");
+    const lastSummary = summaries[summaries.length - 1].closest("summary");
+    if (!lastSummary) throw new Error("The officer ability summary was not rendered");
+
+    closeButton.focus();
+    await user.tab({ shift: true });
+    expect(document.activeElement).toBe(lastSummary);
+    await user.tab();
+    expect(document.activeElement).toBe(closeButton);
   });
 
   it("shows observed enemy officer names and tendencies without ability values", async () => {

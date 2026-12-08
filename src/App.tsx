@@ -258,9 +258,11 @@ function App() {
       return;
     }
     if (event.key !== "Tab") return;
-    const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>("button:not(:disabled)"));
-    const first = buttons[0];
-    const last = buttons[buttons.length - 1];
+    const focusableElements = Array.from(
+      event.currentTarget.querySelectorAll<HTMLElement>("button:not(:disabled), summary"),
+    );
+    const first = focusableElements[0];
+    const last = focusableElements[focusableElements.length - 1];
     if (event.shiftKey && document.activeElement === first) {
       event.preventDefault();
       last?.focus();
@@ -851,6 +853,27 @@ function App() {
                 <p>兵力推定 {report.estimatedTroops}（幅 {report.estimatedRange[0]}〜{report.estimatedRange[1]}）</p>
                 <small>発見 {formatTime(report.observedAt)} · 到着 {formatTime(report.arrivedAt ?? 0)} · {formatElapsedTime(view.time - report.observedAt)}の情報</small>
               </li>)}</ul>)}
+            {infoPanel === "reports" && (
+              view.visibleEnemyOfficers.length > 0 ||
+              view.knownEnemies.some((enemy) => enemy.officerName)
+            ) && (
+              <section className="briefing-section" aria-labelledby="known-enemy-officers-heading">
+                <h3 id="known-enemy-officers-heading">把握している敵将</h3>
+                <ul className="report-list">
+                  {view.visibleEnemyOfficers.map((officer) => (
+                    <li key={officer.unitId}>{officer.officerName}（{officer.tendency}）</li>
+                  ))}
+                  {view.knownEnemies
+                    .filter((enemy) =>
+                      enemy.officerName &&
+                      !view.visibleEnemyOfficers.some((officer) => officer.unitId === enemy.unitId),
+                    )
+                    .map((enemy) => (
+                      <li key={enemy.unitId}>{enemy.name} · {enemy.officerName}（{enemy.officerTendency}）</li>
+                    ))}
+                </ul>
+              </section>
+            )}
             {infoPanel === "log" && <ul className="event-list">{[...view.events].reverse().map((event) =>
               <li key={event.id}><time>{formatTime(event.time)}</time><span>{event.text}</span></li>)}</ul>}
             {infoPanel === "replay" && replay && frame && <>

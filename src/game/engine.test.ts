@@ -365,6 +365,13 @@ describe("simulation", () => {
     expect(["韓烈", "曹湛", "秦越"]).toContain(result.reports[0].officerName);
     expect(result.reports[0].officerTendency).toContain("らしい");
     expect(getPlayerView(result).knownEnemies.length).toBeGreaterThan(0);
+    expect(getPlayerView(result).knownEnemies).toContainEqual(
+      expect.objectContaining({
+        unitId: result.reports[0].unitId,
+        officerName: result.reports[0].officerName,
+        officerTendency: result.reports[0].officerTendency,
+      }),
+    );
   });
 
   it("announces the scout destination without issuing an order to a unit", () => {
