@@ -81,6 +81,16 @@ function formatTime(seconds: number): string {
   return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}:${String(remainingSeconds).padStart(2, "0")}`;
 }
 
+function formatElapsedTime(seconds: number): string {
+  const elapsedSeconds = Math.max(0, Math.floor(seconds));
+  const hours = Math.floor(elapsedSeconds / 3600);
+  const minutes = Math.floor((elapsedSeconds % 3600) / 60);
+  const remainingSeconds = elapsedSeconds % 60;
+  if (hours > 0) return `${hours}時間${minutes}分${remainingSeconds}秒前`;
+  if (minutes > 0) return `${minutes}分${remainingSeconds}秒前`;
+  return `${remainingSeconds}秒前`;
+}
+
 function App() {
   const [game, setGame] = useState<GameState>(() => createInitialState());
   const [paused, setPaused] = useState(true);
@@ -175,10 +185,10 @@ function App() {
     const attackDirectionY = (endY - startY) / distance;
     return [{
       ...attack,
-      x1: startX + attackDirectionX * 13 + offsetX,
-      y1: startY + attackDirectionY * 13 + offsetY,
-      x2: endX - attackDirectionX * 10 + offsetX,
-      y2: endY - attackDirectionY * 10 + offsetY,
+      x1: startX + attackDirectionX * 16 + offsetX,
+      y1: startY + attackDirectionY * 16 + offsetY,
+      x2: endX - attackDirectionX * 17 + offsetX,
+      y2: endY - attackDirectionY * 17 + offsetY,
       faction: attacker.faction === "player" ? "friendly" : "hostile",
     }];
   });
@@ -434,10 +444,10 @@ function App() {
               aria-label={frame ? `実際の戦場マップ ${formatTime(frame.time)}` : "情報制限付き戦場マップ"}
             >
               <defs>
-                <marker id="friendly-attack-arrowhead" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                <marker id="friendly-attack-arrowhead" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" orient="auto">
                   <path d="M 0 0 L 10 5 L 0 10 z" className="friendly-attack-arrowhead" />
                 </marker>
-                <marker id="hostile-attack-arrowhead" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                <marker id="hostile-attack-arrowhead" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" orient="auto">
                   <path d="M 0 0 L 10 5 L 0 10 z" className="hostile-attack-arrowhead" />
                 </marker>
               </defs>
@@ -532,30 +542,6 @@ function App() {
                 ))}
               </g>
 
-              {combatArrows.map((arrow) => (
-                <line
-                  key={`halo-${arrow.attackerUnitId}-${arrow.targetUnitId}`}
-                  className="combat-arrow-halo"
-                  x1={arrow.x1}
-                  y1={arrow.y1}
-                  x2={arrow.x2}
-                  y2={arrow.y2}
-                  pointerEvents="none"
-                />
-              ))}
-              {combatArrows.map((arrow) => (
-                <line
-                  key={`${arrow.attackerUnitId}-${arrow.targetUnitId}`}
-                  className={`combat-arrow ${arrow.faction}`}
-                  x1={arrow.x1}
-                  y1={arrow.y1}
-                  x2={arrow.x2}
-                  y2={arrow.y2}
-                  markerEnd={`url(#${arrow.faction}-attack-arrowhead)`}
-                  pointerEvents="none"
-                />
-              ))}
-
               {!frame && view.knownEnemies
                 .filter((enemy) => !view.visibleEnemies.some((visible) => visible.unitId === enemy.unitId))
                 .map((enemy) => {
@@ -607,7 +593,7 @@ function App() {
                 </g>
               ))}
 
-              {!frame && view.units.map((unit) => (
+              {!frame && view.units.filter((unit) => unit.troops > 0).map((unit) => (
                 <g
                   key={unit.id}
                   className={`unit-marker friendly-unit ${selectedUnitId === unit.id ? "selected" : ""}`}
@@ -628,12 +614,38 @@ function App() {
                     {unit.troops}
                   </text>
                   {lossFlashes[unit.id] && (
-                    <text key={lossFlashes[unit.id].seq} y="-18" textAnchor="middle" className="troop-loss-popup">
+                    <text key={lossFlashes[unit.id].seq} y="-24" textAnchor="middle" className="troop-loss-popup">
                       −{lossFlashes[unit.id].amount}
                     </text>
                   )}
                 </g>
               ))}
+
+              <g className="combat-arrows">
+                {combatArrows.map((arrow) => (
+                  <line
+                    key={`halo-${arrow.attackerUnitId}-${arrow.targetUnitId}`}
+                    className="combat-arrow-halo"
+                    x1={arrow.x1}
+                    y1={arrow.y1}
+                    x2={arrow.x2}
+                    y2={arrow.y2}
+                    pointerEvents="none"
+                  />
+                ))}
+                {combatArrows.map((arrow) => (
+                  <line
+                    key={`${arrow.attackerUnitId}-${arrow.targetUnitId}`}
+                    className={`combat-arrow ${arrow.faction}`}
+                    x1={arrow.x1}
+                    y1={arrow.y1}
+                    x2={arrow.x2}
+                    y2={arrow.y2}
+                    markerEnd={`url(#${arrow.faction}-attack-arrowhead)`}
+                    pointerEvents="none"
+                  />
+                ))}
+              </g>
 
               {!frame && view.scouts
                 .filter((scout) => !scout.completed)
@@ -757,7 +769,7 @@ function App() {
               <ul className="report-list">{[...view.reports].reverse().map((report) => <li key={report.id}>
                 <div className="report-title"><strong>{report.name}</strong><span>信頼度 {report.confidence}%</span></div>
                 <p>兵力推定 {report.estimatedTroops}（幅 {report.estimatedRange[0]}〜{report.estimatedRange[1]}）</p>
-                <small>発見 {formatTime(report.observedAt)} · 到着 {formatTime(report.arrivedAt ?? 0)} · {Math.max(0, view.time - report.observedAt)}秒前の情報</small>
+                <small>発見 {formatTime(report.observedAt)} · 到着 {formatTime(report.arrivedAt ?? 0)} · {formatElapsedTime(view.time - report.observedAt)}の情報</small>
               </li>)}</ul>)}
             {infoPanel === "log" && <ul className="event-list">{[...view.events].reverse().map((event) =>
               <li key={event.id}><time>{formatTime(event.time)}</time><span>{event.text}</span></li>)}</ul>}
