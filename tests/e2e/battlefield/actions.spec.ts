@@ -251,4 +251,5 @@ test("BATTLE-017: 部隊選択後の命令を発令せずに取り消す", async
   const unit = page.getByRole("dialog", { name: "味方部隊" })
     .getByRole("listitem").filter({ hasText: "中軍" });
   await expect(unit).toContainText("現在の命令：なし");
+  await expect(unit).not.toContainText("命令の目的地：");
 });

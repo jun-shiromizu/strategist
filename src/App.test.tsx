@@ -550,6 +550,7 @@ describe("battlefield interface", () => {
       .getAllByRole("listitem").find((item) => item.textContent?.includes("中軍"));
     if (!unit) throw new Error("The middle unit entry was not rendered");
     expect(unit.textContent).toContain("現在の命令：なし");
+    expect(unit.textContent).not.toContain("命令の目的地：");
   });
 
   it("opens the direct unit order flow with the keyboard and cancels with Escape", async () => {
