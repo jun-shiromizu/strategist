@@ -20,7 +20,11 @@ import {
   type Position,
   type Terrain,
 } from "./game/model";
-import { BANNER_MAX_AGE_SECONDS, enqueueBattleBanners } from "./bannerQueue";
+import {
+  BANNER_COOLDOWN_SECONDS,
+  BANNER_MAX_AGE_SECONDS,
+  enqueueBattleBanners,
+} from "./bannerQueue";
 
 const CELL = 38;
 const BANNER_DURATION_MS = 1000;
@@ -89,6 +93,7 @@ function App() {
   const [error, setError] = useState("");
   const [replayIndex, setReplayIndex] = useState<number | null>(null);
   const [bannerQueue, setBannerQueue] = useState<BattleBanner[]>([]);
+  const [acceptedBannerHistory, setAcceptedBannerHistory] = useState<BattleBanner[]>([]);
   const [lossFlashes, setLossFlashes] = useState<Record<string, { amount: number; seq: number }>>({});
   const [seenBannerIds, setSeenBannerIds] = useState<ReadonlySet<string>>(() => new Set());
   const [previousTroops, setPreviousTroops] = useState<ReadonlyMap<string, number>>(() => new Map());
@@ -105,9 +110,21 @@ function App() {
     if (freshBanners.length > 0) {
       setSeenBannerIds(new Set([...seenBannerIds, ...freshBanners.map((banner) => banner.id)]));
     }
-    const recentlySeenBanners = view.banners.filter((banner) => seenBannerIds.has(banner.id));
-    setBannerQueue((queue) =>
-      enqueueBattleBanners(queue, freshBanners, recentlySeenBanners, view.time, !mapCovered));
+    const activeHistory = acceptedBannerHistory.filter((banner) =>
+      view.time >= banner.time && view.time - banner.time <= BANNER_COOLDOWN_SECONDS);
+    const nextQueue = enqueueBattleBanners(
+      bannerQueue,
+      freshBanners,
+      activeHistory,
+      view.time,
+      !mapCovered,
+    );
+    const queuedIds = new Set(nextQueue.map((banner) => banner.id));
+    setBannerQueue(nextQueue);
+    setAcceptedBannerHistory([
+      ...activeHistory,
+      ...freshBanners.filter((banner) => queuedIds.has(banner.id)),
+    ]);
   }
   const troopsChanged = view.units.some((unit) => previousTroops.get(unit.id) !== unit.troops);
   if (troopsChanged) {

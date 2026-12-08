@@ -1,9 +1,9 @@
 import type { BattleBanner } from "./game/model";
 
 export const BANNER_MAX_AGE_SECONDS = 5;
+export const BANNER_COOLDOWN_SECONDS = 10;
 
 const BANNER_QUEUE_LIMIT = 3;
-const BANNER_COOLDOWN_SECONDS = 10;
 
 function getBannerKind(text: string): string {
   const kind = /(?:本陣に接近|交戦開始|敗走|撃破|討ち取られる|独自判断で後退|独自判断で出撃)！$/u.exec(text);
@@ -18,7 +18,7 @@ function isWithinSeconds(banner: BattleBanner, currentTime: number, seconds: num
 export function enqueueBattleBanners(
   queue: readonly BattleBanner[],
   incoming: readonly BattleBanner[],
-  recentlySeen: readonly BattleBanner[],
+  acceptedHistory: readonly BattleBanner[],
   currentTime: number,
   preserveCurrent: boolean,
 ): BattleBanner[] {
@@ -26,7 +26,7 @@ export function enqueueBattleBanners(
     (preserveCurrent && index === 0) ||
     isWithinSeconds(banner, currentTime, BANNER_MAX_AGE_SECONDS));
   const lastTimeByKind = new Map<string, number>();
-  const recent = [...recentlySeen, ...activeQueue]
+  const recent = [...acceptedHistory, ...activeQueue]
     .filter((banner) => isWithinSeconds(banner, currentTime, BANNER_COOLDOWN_SECONDS))
     .sort((left, right) => left.time - right.time);
   for (const banner of recent) lastTimeByKind.set(getBannerKind(banner.text), banner.time);
