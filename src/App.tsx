@@ -486,7 +486,7 @@ function App() {
           </section>
         ) : (
           <>
-            {preparing && (
+            {preparing && !mapSelection && (
               <p className="preparation-notice" role="status">
                 開戦前：時計は止まっています。初期軍令は開戦時点で部隊に到達済みとなります。斥候は開戦後に派遣できます。
               </p>

@@ -98,6 +98,8 @@ h1 span {
   border: 1px solid var(--border);
   border-radius: 6px;
   background: rgba(27, 40, 33, 0.82);
+  flex-wrap: wrap;
+  min-width: 0;
 }
 
 .clock-label {
@@ -1333,7 +1335,6 @@ select {
   background: rgba(211, 184, 110, 0.14);
   color: var(--gold);
   font-size: 10px;
-  white-space: nowrap;
 }
 
 .preparation-notice {
