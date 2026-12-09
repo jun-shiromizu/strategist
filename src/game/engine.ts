@@ -428,6 +428,7 @@ function dispatchReport(
     status: "traveling",
     purpose: "report",
     report: observation,
+    scoutId: scout.id,
   });
   scout.reportedUnitIds.push(enemy.id);
   addEvent(state, "斥候が報告を作成し、本陣へ伝令を送りました。");
@@ -499,6 +500,20 @@ export function issueOrder(
   return state;
 }
 
+export const HARD_SCOUT_LIMIT = 2;
+
+// 帰還前、または報告の伝令が本陣へ届く（捕獲で決着する）前の斥候が枠を占有する。
+function activeScouts(state: GameState): Scout[] {
+  return state.scouts.filter(
+    (scout) =>
+      !scout.completed ||
+      state.messengers.some(
+        (messenger) =>
+          messenger.scoutId === scout.id && messenger.status === "traveling",
+      ),
+  );
+}
+
 export function dispatchScout(
   original: GameState,
   target: Position,
@@ -511,6 +526,15 @@ export function dispatchScout(
   }
   const state = cloneState(original);
   if (state.status !== "playing") return state;
+  if (state.mode === "hard") {
+    const active = activeScouts(state);
+    if (active.some((scout) => scout.target.x === target.x && scout.target.y === target.y)) {
+      throw new Error("その地点へはすでに斥候が向かっています。別の地点を選んでください。");
+    }
+    if (active.length >= HARD_SCOUT_LIMIT) {
+      throw new Error(`斥候は同時に${HARD_SCOUT_LIMIT}隊までです。報告が届くまで派遣できません。`);
+    }
+  }
   const scout: Scout = {
     id: nextId(state, "scout"),
     x: BATTLES[state.battleId].bases.player.x,
@@ -1218,6 +1242,17 @@ export function getPlayerView(state: GameState): PlayerView {
         completed,
       }),
     ),
+    scoutDispatch: (() => {
+      const active = activeScouts(state);
+      const limited = state.mode === "hard";
+      return {
+        limited,
+        max: limited ? HARD_SCOUT_LIMIT : null,
+        active: active.length,
+        remaining: limited ? Math.max(0, HARD_SCOUT_LIMIT - active.length) : null,
+        occupiedTargets: limited ? active.map((scout) => ({ ...scout.target })) : [],
+      };
+    })(),
     messengers: state.messengers
       .filter(
         (messenger) =>

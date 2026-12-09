@@ -517,6 +517,30 @@ describe("battlefield interface", () => {
     expect(screen.queryByRole("radio")).toBeNull();
   });
 
+  it("shows remaining scout slots and disables dispatch at the hard-mode limit", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    const dialog = screen.getByRole("dialog", { name: "新しい軍議" });
+    await user.click(within(dialog).getByRole("radio", { name: /ハード/ }));
+    await user.click(within(dialog).getByRole("button", { name: /河畔の戦いを開始/ }));
+    beginBattle();
+
+    await user.click(screen.getByRole("button", { name: /新規軍令/ }));
+    expect(screen.getByText("あと2隊派遣できます（上限2隊）。")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: /斥候を派遣/ }));
+    await user.click(screen.getByLabelText("6,7 街道"));
+    await user.click(screen.getByRole("button", { name: /新規軍令/ }));
+    expect(screen.getByText("あと1隊派遣できます（上限2隊）。")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: /斥候を派遣/ }));
+    await user.click(screen.getByLabelText("6,7 街道"));
+    expect(screen.getByRole("alert").textContent).toContain("すでに斥候が向かっています");
+    await user.click(screen.getByLabelText("7,7 街道"));
+    await user.click(screen.getByRole("button", { name: /新規軍令/ }));
+    const scoutButton = screen.getByRole<HTMLButtonElement>("button", { name: /斥候を派遣/ });
+    expect(scoutButton.disabled).toBe(true);
+    expect(scoutButton.textContent).toContain("同時派遣上限（2隊）");
+  });
+
   it("issues initial orders before the battle without scouts and starts the clock on 開戦", async () => {
     const user = userEvent.setup();
     render(<App />);

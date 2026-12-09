@@ -24,6 +24,38 @@ function defeatCommander(state: GameState, faction: "player" | "enemy"): void {
   state.units.find((unit) => unit.id === `${faction === "player" ? "p" : "e"}-commander`)!.troops = 0;
 }
 
+describe("hard mode scout limit", () => {
+  const started = (mode: "easy" | "hard") => startBattle(createInitialState(1, "river-three", mode, "preparation"));
+
+  it("rejects a third simultaneous scout and duplicate targets in hard mode", () => {
+    let state = dispatchScout(started("hard"), { x: 8, y: 4 });
+    expect(() => dispatchScout(state, { x: 8, y: 4 })).toThrow("すでに斥候が向かっています");
+    state = dispatchScout(state, { x: 9, y: 5 });
+    expect(() => dispatchScout(state, { x: 7, y: 3 })).toThrow("同時に2隊まで");
+    expect(getPlayerView(state).scoutDispatch).toMatchObject({ limited: true, max: 2, active: 2, remaining: 0 });
+  });
+
+  it("frees a slot only after the scout returns and its reports are delivered", () => {
+    let state = dispatchScout(dispatchScout(started("hard"), { x: 8, y: 4 }), { x: 9, y: 5 });
+    let sawPendingReport = false;
+    for (let i = 0; i < 600 && getPlayerView(state).scoutDispatch.remaining === 0; i += 1) {
+      state = advance(state, 1);
+      if (state.status !== "playing") break;
+      sawPendingReport ||= state.messengers.some((m) => m.scoutId && m.status === "traveling");
+    }
+    expect(getPlayerView(state).scoutDispatch.remaining).toBeGreaterThan(0);
+    expect(sawPendingReport).toBe(true);
+    expect(() => dispatchScout(state, { x: 7, y: 3 })).not.toThrow();
+  });
+
+  it("keeps easy mode unlimited", () => {
+    let state = started("easy");
+    for (let i = 0; i < 4; i += 1) state = dispatchScout(state, { x: 8, y: 4 });
+    expect(state.scouts).toHaveLength(4);
+    expect(getPlayerView(state).scoutDispatch).toMatchObject({ limited: false, max: null, remaining: null });
+  });
+});
+
 describe("preparation phase and mode", () => {
   it("defaults to easy mode in battle phase and keeps the chosen mode", () => {
     const state = createInitialState();

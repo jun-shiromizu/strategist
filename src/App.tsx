@@ -79,7 +79,7 @@ const modeLabels: Record<GameMode, string> = { easy: "イージー", hard: "ハ�
 
 const modeDescriptions: Record<GameMode, string> = {
   easy: "現行のルールで遊べます。味方部隊の状況は常に画面で確認できます。",
-  hard: "敵が強くなるわけではありません。味方情報が伝令の報告でしか更新されなくなり、停止中の発令と斥候にも制限がかかります。",
+  hard: "敵が強くなるわけではありません。味方情報が伝令の報告でしか更新されなくなり、停止中の発令と斥候にも制限がかかります。斥候は同時に2隊までしか派遣できません。",
 };
 
 const officerStatLabels = [
@@ -202,6 +202,7 @@ function App() {
   const bases = battle.bases;
   const selectedUnit = view.units.find((unit) => unit.id === selectedUnitId);
   const preparing = view.phase === "preparation";
+  const scoutBlocked = view.scoutDispatch.limited && view.scoutDispatch.remaining === 0;
   const timeStopped = paused || preparing || infoPanel === "help";
   const mapSelection = wizard === "unit" || wizard === "scout-target" || wizard === "order-target";
   const combatUnits = frame
@@ -868,8 +869,15 @@ function App() {
             </>}
             <div className="wizard-options">
               {wizard === "type" && <>
-                <button onClick={() => setWizard("scout-target")} disabled={preparing}>
+                <button onClick={() => setWizard("scout-target")} disabled={preparing || scoutBlocked}>
                   斥候を派遣{preparing && <span className="option-description">開戦前は派遣できません。</span>}
+                  {!preparing && view.scoutDispatch.limited && (
+                    <span className="option-description" role="status">
+                      {scoutBlocked
+                        ? `派遣できません：同時派遣上限（${view.scoutDispatch.max}隊）。報告が届くまで枠は空きません。`
+                        : `あと${view.scoutDispatch.remaining}隊派遣できます（上限${view.scoutDispatch.max}隊）。`}
+                    </span>
+                  )}
                 </button>
                 <button onClick={() => setWizard("unit")}>武将に命令</button>
               </>}
@@ -924,7 +932,7 @@ function App() {
                     <input type="radio" name="game-mode" value={mode} checked={selectedMode === mode}
                       onChange={() => setSelectedMode(mode)} />
                     <span><strong>{modeLabels[mode]}</strong>{mode === "hard" && "（準備中）"}<br />{modeDescriptions[mode]}
-                      {mode === "hard" && "制限は順次追加予定で、現時点ではイージーと同じ動作です。"}</span>
+                      {mode === "hard" && "斥候の同時派遣上限（2隊）は有効です。そのほかの制限は順次追加予定で、現時点ではイージーと同じ動作です。"}</span>
                   </label>
                 ))}
                 <p className="instruction">選んだモードは次に開始する対局に適用されます。対局中のモードは変更できません。</p>
