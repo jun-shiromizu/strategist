@@ -145,6 +145,7 @@ function App() {
   const [error, setError] = useState("");
   const [replayIndex, setReplayIndex] = useState<number | null>(null);
   const [bannerQueue, setBannerQueue] = useState<BattleBanner[]>([]);
+  const [displayedBannerId, setDisplayedBannerId] = useState<string | null>(null);
   const [acceptedBannerHistory, setAcceptedBannerHistory] = useState<BattleBanner[]>([]);
   const [lossFlashes, setLossFlashes] = useState<Record<string, { amount: number; seq: number }>>({});
   const [seenBannerIds, setSeenBannerIds] = useState<ReadonlySet<string>>(() => new Set());
@@ -159,11 +160,22 @@ function App() {
   const timeStopped = paused || preparing || infoPanel === "help";
   const mapCovered = infoPanel !== null || wizard === "type" || wizard === "order" ||
     wizard === "policy" || hardInterrupted;
+  const currentBannerId = bannerQueue[0]?.id;
+  const currentBannerWasDisplayed = currentBannerId !== undefined && displayedBannerId === currentBannerId;
+  if (!mapCovered && currentBannerId && !currentBannerWasDisplayed) {
+    setDisplayedBannerId(currentBannerId);
+  }
+  const bannerTimerRef = useRef<{
+    id: string;
+    remainingMs: number;
+    startedAt: number | null;
+  } | null>(null);
 
   // 描画中の状態調整: 新しいバナーを待ち行列へ、兵数の減少を強調表示へ反映する。
   const freshBanners = view.banners.filter((banner) => !seenBannerIds.has(banner.id));
   const staleBanners = bannerQueue.some((banner, index) =>
-    (mapCovered || index > 0) && view.time - banner.time > BANNER_MAX_AGE_SECONDS);
+    (index > 0 || (mapCovered && !currentBannerWasDisplayed)) &&
+    view.time - banner.time > BANNER_MAX_AGE_SECONDS);
   if (freshBanners.length > 0 || staleBanners) {
     if (freshBanners.length > 0) {
       setSeenBannerIds(new Set([...seenBannerIds, ...freshBanners.map((banner) => banner.id)]));
@@ -175,7 +187,7 @@ function App() {
       freshBanners,
       activeHistory,
       view.time,
-      !mapCovered,
+      !mapCovered || currentBannerWasDisplayed,
     );
     const queuedIds = new Set(nextQueue.map((banner) => banner.id));
     setBannerQueue(nextQueue);
@@ -268,12 +280,6 @@ function App() {
     else commandMarkersByDestination.set(key, [marker]);
   }
 
-  const currentBannerId = bannerQueue[0]?.id;
-  const bannerTimerRef = useRef<{
-    id: string;
-    remainingMs: number;
-    startedAt: number | null;
-  } | null>(null);
   useEffect(() => {
     if (!currentBannerId) {
       bannerTimerRef.current = null;
@@ -289,6 +295,7 @@ function App() {
     timerState.startedAt = Date.now();
     const timer = window.setTimeout(() => {
       if (bannerTimerRef.current?.id === currentBannerId) bannerTimerRef.current = null;
+      setDisplayedBannerId(null);
       setBannerQueue((queue) => queue[0]?.id === currentBannerId ? queue.slice(1) : queue);
     }, timerState.remainingMs);
     return () => {
@@ -430,6 +437,7 @@ function App() {
     setError("");
     setReplayIndex(null);
     setBannerQueue([]);
+    setDisplayedBannerId(null);
     setAcceptedBannerHistory([]);
     setLossFlashes({});
     setSeenBannerIds(new Set());

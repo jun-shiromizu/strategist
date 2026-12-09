@@ -6,6 +6,7 @@ import App from "./App";
 
 const bannerScenario = vi.hoisted(() => ({
   cooldownSequence: false,
+  agedPauseBanner: false,
   zeroTroops: false,
   combatArrows: false,
   commanderOverlap: false,
@@ -143,6 +144,23 @@ vi.mock("./game/engine", async (importOriginal) => {
     },
     tick: (state: Parameters<typeof actual.tick>[0]) => {
       const next = actual.tick(state);
+      if (bannerScenario.agedPauseBanner) {
+        const bannerTextByTime: Record<number, string> = {
+          1: "先鋒隊、交戦開始！",
+          2: "敵先鋒、本陣に接近！",
+        };
+        const bannerText = bannerTextByTime[next.time];
+        if (bannerText) {
+          next.events.push({
+            id: `aged-pause-banner-${next.time}`,
+            time: next.time,
+            text: bannerText,
+            audience: "player",
+            banner: bannerText,
+          });
+        }
+        return next;
+      }
       if (bannerScenario.cooldownSequence) {
         const bannerTextByTime: Record<number, string> = {
           1: "敵先鋒、本陣に接近！",
@@ -182,6 +200,7 @@ vi.mock("./game/engine", async (importOriginal) => {
 afterEach(() => {
   cleanup();
   bannerScenario.cooldownSequence = false;
+  bannerScenario.agedPauseBanner = false;
   bannerScenario.zeroTroops = false;
   bannerScenario.combatArrows = false;
   bannerScenario.commanderOverlap = false;
@@ -532,17 +551,21 @@ describe("battlefield interface", () => {
   });
 
   it("keeps combat banners queued during a hard-mode interruption", () => {
-    bannerScenario.cooldownSequence = true;
+    bannerScenario.agedPauseBanner = true;
     vi.useFakeTimers();
     try {
       render(<App />);
       const briefing = screen.getByRole("dialog", { name: "新しい軍議" });
       fireEvent.click(within(briefing).getByRole("radio", { name: /ハード/ }));
       fireEvent.click(within(briefing).getByRole("button", { name: /田字路の戦いを開始/ }));
+      fireEvent.click(screen.getByRole("button", { name: "4x" }));
       beginBattle();
-      act(() => { vi.advanceTimersByTime(1000); });
+      act(() => { vi.advanceTimersByTime(250); });
+      expect(screen.getByText("先鋒隊、交戦開始！", { selector: ".battle-banner" })).toBeTruthy();
+      act(() => { vi.advanceTimersByTime(250); });
+      act(() => { vi.advanceTimersByTime(750); });
       expect(screen.getByText("敵先鋒、本陣に接近！", { selector: ".battle-banner" })).toBeTruthy();
-      act(() => { vi.advanceTimersByTime(400); });
+      act(() => { vi.advanceTimersByTime(750); });
 
       fireEvent.click(screen.getByRole("button", { name: "Ⅱ 停止" }));
       act(() => { vi.advanceTimersByTime(3000); });
@@ -550,13 +573,13 @@ describe("battlefield interface", () => {
 
       fireEvent.click(screen.getByRole("button", { name: "▶ 再開" }));
       expect(screen.getByText("敵先鋒、本陣に接近！", { selector: ".battle-banner" })).toBeTruthy();
-      act(() => { vi.advanceTimersByTime(599); });
+      act(() => { vi.advanceTimersByTime(249); });
       expect(screen.getByText("敵先鋒、本陣に接近！", { selector: ".battle-banner" })).toBeTruthy();
       act(() => { vi.advanceTimersByTime(1); });
       expect(screen.queryByText("敵先鋒、本陣に接近！", { selector: ".battle-banner" })).toBeNull();
     } finally {
       vi.useRealTimers();
-      bannerScenario.cooldownSequence = false;
+      bannerScenario.agedPauseBanner = false;
     }
   });
 
