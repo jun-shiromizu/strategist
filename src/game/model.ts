@@ -7,6 +7,8 @@ export type Terrain = "plain" | "forest" | "hill" | "water" | "road" | "impassab
 export type OrderKind = "move" | "attack" | "defend" | "wait" | "retreat";
 export type EncounterPolicy = "stop" | "attack" | "avoid" | "retreat";
 export type GameStatus = "playing" | "player-won" | "player-lost";
+export type GameMode = "easy" | "hard";
+export type GamePhase = "preparation" | "battle";
 
 export interface Position {
   x: number;
@@ -149,6 +151,8 @@ export interface BattleReplay {
 
 export interface GameState {
   battleId: BattleId;
+  mode: GameMode;
+  phase: GamePhase;
   time: number;
   rng: number;
   nextId: number;
@@ -166,6 +170,8 @@ export interface GameState {
 }
 
 export interface PlayerView {
+  mode: GameMode;
+  phase: GamePhase;
   time: number;
   status: GameStatus;
   units: Array<Omit<Unit, "order" | "localKnownEnemies" | "engagement" | "panicDirections"> & {

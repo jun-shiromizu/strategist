@@ -64,7 +64,7 @@ test("BATTLE-005: 新しい戦場を選ぶと時間と速度を初期化する",
     .getByRole("button", { name: /田字路の戦いを開始/ }).click();
   await expect(page.getByRole("heading", { name: /田字路の戦い/ })).toBeVisible();
   await expect(page.locator("header").getByText("06:00:00")).toBeVisible();
-  await expect(page.getByText("停止中")).toBeVisible();
+  await expect(page.getByText("開戦前", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "1x" })).toHaveAttribute("aria-pressed", "true");
 });
 

@@ -7,6 +7,7 @@ import {
   getPlayerView,
   issueOrder,
   isValidDestination,
+  startBattle,
   tick,
 } from "./game/engine";
 import {
@@ -15,6 +16,7 @@ import {
   type BattleBanner,
   type BattleId,
   type EncounterPolicy,
+  type GameMode,
   type GameState,
   type Officer,
   type OrderKind,
@@ -73,6 +75,13 @@ const encounterLabels: Record<EncounterPolicy, string> = {
   retreat: "敵を見たら自陣に撤退せよ",
 };
 
+const modeLabels: Record<GameMode, string> = { easy: "イージー", hard: "ハード" };
+
+const modeDescriptions: Record<GameMode, string> = {
+  easy: "現行のルールで遊べます。味方部隊の状況は常に画面で確認できます。",
+  hard: "敵が強くなるわけではありません。味方情報が伝令の報告でしか更新されなくなり、停止中の発令と斥候にも制限がかかります。",
+};
+
 const officerStatLabels = [
   ["武力", "martial"],
   ["知力", "intelligence"],
@@ -124,7 +133,8 @@ function estimateArrivalSeconds(from: Position, to: Position): number {
 }
 
 function App() {
-  const [game, setGame] = useState<GameState>(() => createInitialState());
+  const [game, setGame] = useState<GameState>(() => createInitialState(undefined, "river-three", "easy", "preparation"));
+  const [selectedMode, setSelectedMode] = useState<GameMode>("easy");
   const [paused, setPaused] = useState(true);
   const [speed, setSpeed] = useState(1);
   const [selectedUnitId, setSelectedUnitId] = useState<string | null>(null);
@@ -191,7 +201,8 @@ function App() {
   const battle = BATTLES[game.battleId];
   const bases = battle.bases;
   const selectedUnit = view.units.find((unit) => unit.id === selectedUnitId);
-  const timeStopped = paused || infoPanel === "help";
+  const preparing = view.phase === "preparation";
+  const timeStopped = paused || preparing || infoPanel === "help";
   const mapSelection = wizard === "unit" || wizard === "scout-target" || wizard === "order-target";
   const combatUnits = frame
     ? frame.units.map(({ id, x, y, faction }) => ({ unitId: id, x, y, faction }))
@@ -362,8 +373,13 @@ function App() {
     setWizard("order");
   }
 
+  function beginBattle() {
+    setGame((current) => startBattle(current));
+    setPaused(false);
+  }
+
   function resetGame(battleId: BattleId) {
-    setGame(createInitialState(undefined, battleId));
+    setGame(createInitialState(undefined, battleId, selectedMode, "preparation"));
     setPaused(true);
     setSpeed(1);
     setSelectedUnitId(null);
@@ -390,9 +406,12 @@ function App() {
         <div className="clock-block">
           <span className="clock-label">戦場時刻</span>
           <strong>{formatTime(view.time)}</strong>
+          <span className="mode-pill">モード：{modeLabels[view.mode]}{view.mode === "hard" && "（準備中）"}</span>
           <span className={`status-pill status-${view.status}`}>
             {view.status === "playing"
-              ? timeStopped
+              ? preparing
+                ? "開戦前"
+                : timeStopped
                 ? "停止中"
                 : "進行中"
               : view.status === "player-won"
@@ -403,13 +422,17 @@ function App() {
       </header>
 
       <section className="controls" aria-label="時間操作">
-        <button
-          className="primary-button"
-          onClick={() => setPaused((value) => !value)}
-          disabled={view.status !== "playing"}
-        >
-          {paused ? "▶ 再開" : "Ⅱ 停止"}
-        </button>
+        {preparing ? (
+          <button className="primary-button" onClick={beginBattle}>⚔ 開戦</button>
+        ) : (
+          <button
+            className="primary-button"
+            onClick={() => setPaused((value) => !value)}
+            disabled={view.status !== "playing"}
+          >
+            {paused ? "▶ 再開" : "Ⅱ 停止"}
+          </button>
+        )}
         <span className="control-label">進行速度</span>
         {[1, 2, 4].map((value) => (
           <button
@@ -463,6 +486,11 @@ function App() {
           </section>
         ) : (
           <>
+            {preparing && !mapSelection && (
+              <p className="preparation-notice" role="status">
+                開戦前：時計は止まっています。初期軍令は開戦時点で部隊に到達済みとなります。斥候は開戦後に派遣できます。
+              </p>
+            )}
             <div className="latest-event" aria-live="polite">
               {view.events.at(-1) && <><time>{formatTime(view.events.at(-1)!.time)}</time> {view.events.at(-1)!.text}</>}
             </div>
@@ -840,7 +868,9 @@ function App() {
             </>}
             <div className="wizard-options">
               {wizard === "type" && <>
-                <button onClick={() => setWizard("scout-target")}>斥候を派遣</button>
+                <button onClick={() => setWizard("scout-target")} disabled={preparing}>
+                  斥候を派遣{preparing && <span className="option-description">開戦前は派遣できません。</span>}
+                </button>
                 <button onClick={() => setWizard("unit")}>武将に命令</button>
               </>}
               {wizard === "order" && (Object.entries(orderLabels) as [OrderKind, string][]).map(([kind, label]) => (
@@ -887,6 +917,18 @@ function App() {
               </section>
               {infoPanel === "help" && <p>ヘルプを表示している間は対局の時間が止まります。閉じると再開します。</p>}
               {infoPanel === "battle" && <>
+              <fieldset className="mode-choice">
+                <legend>難易度モード</legend>
+                {(Object.keys(modeLabels) as GameMode[]).map((mode) => (
+                  <label key={mode}>
+                    <input type="radio" name="game-mode" value={mode} checked={selectedMode === mode}
+                      onChange={() => setSelectedMode(mode)} />
+                    <span><strong>{modeLabels[mode]}</strong>{mode === "hard" && "（準備中）"}<br />{modeDescriptions[mode]}
+                      {mode === "hard" && "制限は順次追加予定で、現時点ではイージーと同じ動作です。"}</span>
+                  </label>
+                ))}
+                <p className="instruction">選んだモードは次に開始する対局に適用されます。対局中のモードは変更できません。</p>
+              </fieldset>
               <h3 className="battle-choice-heading">戦場を選択</h3>
               <p>戦場を選ぶと、その戦場で新しい対局を始めます。対局中に選び直すと現在の戦いは終了します。</p>
               <div className="wizard-options">
