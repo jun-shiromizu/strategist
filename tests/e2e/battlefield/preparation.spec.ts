@@ -36,3 +36,25 @@ test("MODE-002: 開戦前は時計が止まり、初期軍令を出して開戦�
   await page.clock.runFor(2000);
   await expect(page.locator("header").getByText("06:00:02")).toBeVisible();
 });
+
+test("MODE-003: ハードモードでは斥候を同時に2隊までしか派遣できない", async ({ page }) => {
+  await page.goto("/");
+  const briefing = page.getByRole("dialog", { name: "新しい軍議" });
+  await briefing.getByRole("radio", { name: /^ハード/ }).check();
+  await briefing.getByRole("button", { name: /河畔の戦いを開始/ }).click();
+  await page.getByRole("button", { name: "⚔ 開戦" }).click();
+
+  await page.getByRole("button", { name: /新規軍令/ }).click();
+  await expect(page.getByText("あと2隊派遣できます（上限2隊）。")).toBeVisible();
+  await page.getByRole("button", { name: /斥候を派遣/ }).click();
+  await page.getByLabel("6,7 街道").first().click();
+
+  await page.getByRole("button", { name: /新規軍令/ }).click();
+  await expect(page.getByText("あと1隊派遣できます（上限2隊）。")).toBeVisible();
+  await page.getByRole("button", { name: /斥候を派遣/ }).click();
+  await page.getByLabel("7,7 街道").first().click();
+
+  await page.getByRole("button", { name: /新規軍令/ }).click();
+  await expect(page.getByRole("button", { name: /斥候を派遣/ })).toBeDisabled();
+  await expect(page.getByText(/同時派遣上限（2隊）/)).toBeVisible();
+});

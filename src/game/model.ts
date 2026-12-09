@@ -109,6 +109,7 @@ export interface Messenger {
   targetUnitId?: string;
   order?: Order;
   report?: EnemyObservation;
+  scoutId?: string;
 }
 
 export interface GameEvent {
@@ -169,6 +170,14 @@ export interface GameState {
   replay: BattleReplay;
 }
 
+export interface ScoutDispatchView {
+  limited: boolean;
+  max: number | null;
+  active: number;
+  remaining: number | null;
+  occupiedTargets: Position[];
+}
+
 export interface PlayerView {
   mode: GameMode;
   phase: GamePhase;
@@ -192,6 +201,7 @@ export interface PlayerView {
   }>;
   commanders: CommanderView[];
   scouts: Array<Pick<Scout, "id" | "x" | "y" | "target" | "returning" | "completed">>;
+  scoutDispatch: ScoutDispatchView;
   messengers: Array<Pick<Messenger, "id" | "x" | "y" | "purpose">>;
   reports: IntelligenceReport[];
   knownEnemies: EnemyObservation[];
