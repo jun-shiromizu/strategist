@@ -265,6 +265,7 @@ test("BATTLE-018: ハードモードの中断中は戦況を隠しヘルプ後�
   const briefing = page.getByRole("dialog", { name: "新しい軍議" });
   await briefing.getByRole("radio", { name: /ハード/ }).click();
   await briefing.getByRole("button", { name: /河畔の戦いを開始/ }).click();
+  await expect(page.getByText("モード：ハード")).toBeVisible();
   await expect(page.getByText("開戦前", { exact: true })).toBeVisible();
   await issueWaitOrder(page, "中軍");
   await expect(page.getByText(/初期軍令を申し合わせました/)).toBeVisible();
