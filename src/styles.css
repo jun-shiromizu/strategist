@@ -47,6 +47,50 @@ button:disabled {
   padding: 22px 26px 34px;
 }
 
+.game-shell[aria-hidden="true"] {
+  visibility: hidden;
+}
+
+.hard-pause-overlay {
+  position: fixed;
+  z-index: 20;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: #101914;
+}
+
+.hard-pause-content {
+  width: min(360px, 100%);
+  text-align: center;
+}
+
+.hard-pause-content h2 {
+  margin-bottom: 8px;
+  color: #f0ead8;
+  font-size: 24px;
+}
+
+.hard-pause-content p {
+  color: var(--muted);
+}
+
+.hard-pause-actions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+
+.hard-pause-actions .reset-button {
+  margin: 0;
+  padding: 0 16px;
+}
+
+.modal-backdrop.hard-pause-help-backdrop {
+  z-index: 30;
+}
+
 .topbar {
   display: flex;
   align-items: center;

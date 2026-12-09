@@ -5,11 +5,11 @@ test("MODE-001: 開始画面でモードを選び、対局中に現在モード�
   const briefing = page.getByRole("dialog", { name: "新しい軍議" });
   await expect(briefing.getByRole("radio", { name: /^イージー/ })).toBeChecked();
   await expect(briefing).toContainText("敵が強くなるわけではありません");
-  await expect(briefing).toContainText("現時点ではイージーと同じ動作");
+  await expect(briefing).toContainText("停止中は戦況を隠し");
 
   await briefing.getByRole("radio", { name: /^ハード/ }).check();
   await briefing.getByRole("button", { name: /河畔の戦いを開始/ }).click();
-  await expect(page.getByText("モード：ハード（準備中）")).toBeVisible();
+  await expect(page.getByText("モード：ハード")).toBeVisible();
   await expect(page.getByRole("radio")).toHaveCount(0);
 });
 

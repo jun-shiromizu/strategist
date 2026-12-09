@@ -21,6 +21,9 @@ test("BATTLE-002: 時間を再開・停止し速度を変更する", async ({ ga
   await page.clock.runFor(1000);
   await expect(page.locator("header").getByText("06:00:04")).toBeVisible();
   await expect(page.getByText("停止中")).toBeVisible();
+  await page.getByRole("button", { name: /新規軍令/ }).click();
+  await expect(page.getByRole("dialog", { name: "新規軍令" })).toBeVisible();
+  await page.getByRole("button", { name: "軍令を閉じる" }).click();
 });
 
 test("BATTLE-003: 通行不能な地点を拒否して斥候を派遣する", async ({ gamePage: page }) => {
@@ -252,4 +255,53 @@ test("BATTLE-017: 部隊選択後の命令を発令せずに取り消す", async
     .getByRole("listitem").filter({ hasText: "中軍" });
   await expect(unit).toContainText("現在の命令：なし");
   await expect(unit).not.toContainText("命令の目的地：");
+});
+
+test("BATTLE-018: ハードモードの中断中は戦況を隠しヘルプ後も状態を保つ", async ({ page }) => {
+  await page.clock.install({ time: new Date("2026-01-01T00:00:00Z") });
+  await page.goto("/");
+  await page.clock.pauseAt(new Date("2026-01-02T00:00:00Z"));
+
+  const briefing = page.getByRole("dialog", { name: "新しい軍議" });
+  await briefing.getByRole("radio", { name: /ハード/ }).click();
+  await briefing.getByRole("button", { name: /河畔の戦いを開始/ }).click();
+  await expect(page.getByText("モード：ハード")).toBeVisible();
+  await expect(page.getByText("開戦前", { exact: true })).toBeVisible();
+  await issueWaitOrder(page, "中軍");
+  await expect(page.getByText(/初期軍令を申し合わせました/)).toBeVisible();
+  await expect(page.locator("header").getByText("06:00:00")).toBeVisible();
+
+  await page.getByRole("button", { name: "⚔ 開戦" }).click();
+  const pauseDialog = page.getByRole("dialog", { name: "中断中" });
+  await page.getByRole("button", { name: "ヘルプ" }).click();
+  const activeHelp = page.getByRole("dialog", { name: "ヘルプ" });
+  await expect(activeHelp).toBeVisible();
+  await expect(pauseDialog).toBeVisible();
+  await expect(page.getByRole("img", { name: "情報制限付き戦場マップ" })).toHaveCount(0);
+  await page.clock.runFor(5000);
+  await expect(page.locator("header").getByText("06:00:00")).toHaveText("06:00:00");
+  await activeHelp.getByRole("button", { name: "閉じる" }).click();
+  await expect(pauseDialog).toHaveCount(0);
+
+  await page.clock.runFor(3000);
+  await page.getByRole("button", { name: "Ⅱ 停止" }).click();
+  await expect(pauseDialog).toBeVisible();
+  await expect(pauseDialog.getByRole("button")).toHaveCount(2);
+  await expect(page.getByRole("img", { name: "情報制限付き戦場マップ" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "部隊", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /新規軍令/ })).toHaveCount(0);
+  await expect(page.locator("header").getByText("06:00:03")).toBeHidden();
+
+  await pauseDialog.getByRole("button", { name: "ヘルプ" }).click();
+  const help = page.getByRole("dialog", { name: "ヘルプ" });
+  await expect(help).toBeVisible();
+  await page.clock.runFor(5000);
+  await expect(page.locator("header").getByText("06:00:03")).toHaveText("06:00:03");
+  await expect(page.getByRole("img", { name: "情報制限付き戦場マップ" })).toHaveCount(0);
+  await help.getByRole("button", { name: "閉じる" }).click();
+  await expect(pauseDialog).toBeVisible();
+
+  await pauseDialog.getByRole("button", { name: "▶ 再開" }).click();
+  await page.clock.runFor(2000);
+  await expect(page.locator("header").getByText("06:00:05")).toBeVisible();
 });

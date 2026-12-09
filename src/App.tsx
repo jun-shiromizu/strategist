@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { BATTLES, terrainFor } from "./game/battles";
 import {
   createInitialState,
@@ -79,7 +79,7 @@ const modeLabels: Record<GameMode, string> = { easy: "イージー", hard: "ハ�
 
 const modeDescriptions: Record<GameMode, string> = {
   easy: "現行のルールで遊べます。味方部隊の状況は常に画面で確認できます。",
-  hard: "敵が強くなるわけではありません。味方情報が伝令の報告でしか更新されなくなり、停止中の発令と斥候にも制限がかかります。斥候は同時に2隊までしか派遣できません。",
+  hard: "敵が強くなるわけではありません。停止中は戦況を隠し、発令や斥候派遣ができません。斥候は同時に2隊までしか派遣できません。",
 };
 
 const officerStatLabels = [
@@ -145,19 +145,37 @@ function App() {
   const [error, setError] = useState("");
   const [replayIndex, setReplayIndex] = useState<number | null>(null);
   const [bannerQueue, setBannerQueue] = useState<BattleBanner[]>([]);
+  const [displayedBannerId, setDisplayedBannerId] = useState<string | null>(null);
   const [acceptedBannerHistory, setAcceptedBannerHistory] = useState<BattleBanner[]>([]);
   const [lossFlashes, setLossFlashes] = useState<Record<string, { amount: number; seq: number }>>({});
   const [seenBannerIds, setSeenBannerIds] = useState<ReadonlySet<string>>(() => new Set());
   const [previousTroops, setPreviousTroops] = useState<ReadonlyMap<string, number>>(() => new Map());
   const [lossSeq, setLossSeq] = useState(0);
+  const wasHardInterruptedRef = useRef(false);
 
   const view = useMemo(() => getPlayerView(game), [game]);
-  const mapCovered = infoPanel !== null || wizard === "type" || wizard === "order" || wizard === "policy";
+  const preparing = view.phase === "preparation";
+  const hardInterrupted = view.mode === "hard" && !preparing && view.status === "playing" &&
+    (paused || infoPanel === "help");
+  const timeStopped = paused || preparing || infoPanel === "help";
+  const mapCovered = infoPanel !== null || wizard === "type" || wizard === "order" ||
+    wizard === "policy" || hardInterrupted;
+  const currentBannerId = bannerQueue[0]?.id;
+  const currentBannerWasDisplayed = currentBannerId !== undefined && displayedBannerId === currentBannerId;
+  if (!mapCovered && currentBannerId && !currentBannerWasDisplayed) {
+    setDisplayedBannerId(currentBannerId);
+  }
+  const bannerTimerRef = useRef<{
+    id: string;
+    remainingMs: number;
+    startedAt: number | null;
+  } | null>(null);
 
   // 描画中の状態調整: 新しいバナーを待ち行列へ、兵数の減少を強調表示へ反映する。
   const freshBanners = view.banners.filter((banner) => !seenBannerIds.has(banner.id));
   const staleBanners = bannerQueue.some((banner, index) =>
-    (mapCovered || index > 0) && view.time - banner.time > BANNER_MAX_AGE_SECONDS);
+    (index > 0 || (mapCovered && !currentBannerWasDisplayed)) &&
+    view.time - banner.time > BANNER_MAX_AGE_SECONDS);
   if (freshBanners.length > 0 || staleBanners) {
     if (freshBanners.length > 0) {
       setSeenBannerIds(new Set([...seenBannerIds, ...freshBanners.map((banner) => banner.id)]));
@@ -169,7 +187,7 @@ function App() {
       freshBanners,
       activeHistory,
       view.time,
-      !mapCovered,
+      !mapCovered || currentBannerWasDisplayed,
     );
     const queuedIds = new Set(nextQueue.map((banner) => banner.id));
     setBannerQueue(nextQueue);
@@ -201,9 +219,7 @@ function App() {
   const battle = BATTLES[game.battleId];
   const bases = battle.bases;
   const selectedUnit = view.units.find((unit) => unit.id === selectedUnitId);
-  const preparing = view.phase === "preparation";
   const scoutBlocked = view.scoutDispatch.limited && view.scoutDispatch.remaining === 0;
-  const timeStopped = paused || preparing || infoPanel === "help";
   const mapSelection = wizard === "unit" || wizard === "scout-target" || wizard === "order-target";
   const combatUnits = frame
     ? frame.units.map(({ id, x, y, faction }) => ({ unitId: id, x, y, faction }))
@@ -264,11 +280,34 @@ function App() {
     else commandMarkersByDestination.set(key, [marker]);
   }
 
-  const currentBannerId = bannerQueue[0]?.id;
   useEffect(() => {
-    if (!currentBannerId || mapCovered) return undefined;
-    const timer = window.setTimeout(() => setBannerQueue((queue) => queue.slice(1)), BANNER_DURATION_MS);
-    return () => window.clearTimeout(timer);
+    if (!currentBannerId) {
+      bannerTimerRef.current = null;
+      return undefined;
+    }
+    let timerState = bannerTimerRef.current;
+    if (timerState?.id !== currentBannerId) {
+      timerState = { id: currentBannerId, remainingMs: BANNER_DURATION_MS, startedAt: null };
+      bannerTimerRef.current = timerState;
+    }
+    if (mapCovered) return undefined;
+
+    timerState.startedAt = Date.now();
+    const timer = window.setTimeout(() => {
+      if (bannerTimerRef.current?.id === currentBannerId) bannerTimerRef.current = null;
+      setDisplayedBannerId(null);
+      setBannerQueue((queue) => queue[0]?.id === currentBannerId ? queue.slice(1) : queue);
+    }, timerState.remainingMs);
+    return () => {
+      window.clearTimeout(timer);
+      if (bannerTimerRef.current?.id === currentBannerId && bannerTimerRef.current.startedAt !== null) {
+        bannerTimerRef.current.remainingMs = Math.max(
+          0,
+          bannerTimerRef.current.remainingMs - (Date.now() - bannerTimerRef.current.startedAt),
+        );
+        bannerTimerRef.current.startedAt = null;
+      }
+    };
   }, [currentBannerId, mapCovered]);
 
   useEffect(() => {
@@ -286,14 +325,21 @@ function App() {
   }, [timeStopped, speed, game.status]);
 
   useEffect(() => {
-    if (wizard === "type" || wizard === "order" || wizard === "policy" || infoPanel) {
+    if (hardInterrupted) {
+      document.querySelector<HTMLElement>(
+        infoPanel === "help" ? ".info-modal button" : ".hard-pause-overlay button",
+      )?.focus();
+    } else if (wasHardInterruptedRef.current && view.status === "playing" && !preparing) {
+      document.querySelector<HTMLButtonElement>(".controls .primary-button")?.focus();
+    } else if (wizard === "type" || wizard === "order" || wizard === "policy" || infoPanel) {
       document.querySelector<HTMLButtonElement>(".modal button")?.focus();
     } else if (wizard === "unit") {
       document.querySelector<SVGElement>('.friendly-unit[role="button"]')?.focus();
     } else if (wizard === "scout-target" || wizard === "order-target") {
       document.querySelector<SVGElement>('.map-tile[role="button"]')?.focus();
     }
-  }, [wizard, infoPanel]);
+    wasHardInterruptedRef.current = hardInterrupted;
+  }, [wizard, infoPanel, hardInterrupted, preparing, view.status]);
 
   function handleModalKeyDown(event: KeyboardEvent<HTMLElement>, close: () => void) {
     if (event.key === "Escape") {
@@ -391,6 +437,7 @@ function App() {
     setError("");
     setReplayIndex(null);
     setBannerQueue([]);
+    setDisplayedBannerId(null);
     setAcceptedBannerHistory([]);
     setLossFlashes({});
     setSeenBannerIds(new Set());
@@ -398,7 +445,8 @@ function App() {
   }
 
   return (
-    <main className="game-shell">
+    <>
+    <main className="game-shell" aria-hidden={hardInterrupted}>
       <header className="topbar">
         <div>
           <p className="eyebrow">見えざる戦場の軍師</p>
@@ -407,7 +455,7 @@ function App() {
         <div className="clock-block">
           <span className="clock-label">戦場時刻</span>
           <strong>{formatTime(view.time)}</strong>
-          <span className="mode-pill">モード：{modeLabels[view.mode]}{view.mode === "hard" && "（準備中）"}</span>
+          <span className="mode-pill">モード：{modeLabels[view.mode]}</span>
           <span className={`status-pill status-${view.status}`}>
             {view.status === "playing"
               ? preparing
@@ -898,8 +946,9 @@ function App() {
           </section>
         </div>
       )}
-      {infoPanel && (
-        <div className="modal-backdrop">
+    </main>
+    {infoPanel && (
+        <div className={`modal-backdrop ${hardInterrupted && infoPanel === "help" ? "hard-pause-help-backdrop" : ""}`}>
           {/* eslint-disable-next-line jsx-a11y-x/no-noninteractive-element-interactions -- The dialog handles bubbled keyboard events for focus management. */}
           <section className={`modal info-modal ${infoPanel === "battle" ? "battle-modal" : ""}`}
             role="dialog" aria-modal="true" aria-labelledby="info-title"
@@ -923,7 +972,7 @@ function App() {
                   <li>命令が届くまでは、武将が状況に応じて独自に行動します。</li>
                 </ul>
               </section>
-              {infoPanel === "help" && <p>ヘルプを表示している間は対局の時間が止まります。閉じると再開します。</p>}
+              {infoPanel === "help" && <p>ヘルプを表示している間は対局の時間が止まります。閉じても、手動で停止していた場合は停止状態を維持します。</p>}
               {infoPanel === "battle" && <>
               <fieldset className="mode-choice">
                 <legend>難易度モード</legend>
@@ -931,8 +980,7 @@ function App() {
                   <label key={mode}>
                     <input type="radio" name="game-mode" value={mode} checked={selectedMode === mode}
                       onChange={() => setSelectedMode(mode)} />
-                    <span><strong>{modeLabels[mode]}</strong>{mode === "hard" && "（準備中）"}<br />{modeDescriptions[mode]}
-                      {mode === "hard" && "斥候の同時派遣上限（2隊）は有効です。そのほかの制限は順次追加予定で、現時点ではイージーと同じ動作です。"}</span>
+                    <span><strong>{modeLabels[mode]}</strong><br />{modeDescriptions[mode]}</span>
                   </label>
                 ))}
                 <p className="instruction">選んだモードは次に開始する対局に適用されます。対局中のモードは変更できません。</p>
@@ -1025,7 +1073,26 @@ function App() {
           </section>
         </div>
       )}
-    </main>
+    {hardInterrupted && (
+      /* eslint-disable-next-line jsx-a11y-x/no-noninteractive-element-interactions -- The dialog handles bubbled keyboard events for focus management. */
+      <section
+        className="hard-pause-overlay"
+        role="dialog"
+        aria-modal={infoPanel !== "help"}
+        aria-labelledby="hard-pause-title"
+        onKeyDown={(event) => handleModalKeyDown(event, () => {})}
+      >
+        <div className="hard-pause-content">
+          <h2 id="hard-pause-title">中断中</h2>
+          <p>再開すると戦場の時間が進みます。</p>
+          <div className="hard-pause-actions">
+            <button className="primary-button" onClick={() => setPaused(false)}>▶ 再開</button>
+            <button className="reset-button" onClick={() => setInfoPanel("help")}>ヘルプ</button>
+          </div>
+        </div>
+      </section>
+    )}
+    </>
   );
 }
 
