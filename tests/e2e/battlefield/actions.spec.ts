@@ -257,7 +257,7 @@ test("BATTLE-017: 部隊選択後の命令を発令せずに取り消す", async
   await expect(unit).not.toContainText("命令の目的地：");
 });
 
-test("BATTLE-018: ハードモードの停止中は戦況を隠しヘルプ後も停止を保つ", async ({ page }) => {
+test("BATTLE-018: ハードモードの中断中は戦況を隠しヘルプ後も状態を保つ", async ({ page }) => {
   await page.clock.install({ time: new Date("2026-01-01T00:00:00Z") });
   await page.goto("/");
   await page.clock.pauseAt(new Date("2026-01-02T00:00:00Z"));
@@ -271,9 +271,19 @@ test("BATTLE-018: ハードモードの停止中は戦況を隠しヘルプ後�
   await expect(page.locator("header").getByText("06:00:00")).toBeVisible();
 
   await page.getByRole("button", { name: "⚔ 開戦" }).click();
+  const pauseDialog = page.getByRole("dialog", { name: "中断中" });
+  await page.getByRole("button", { name: "ヘルプ" }).click();
+  const activeHelp = page.getByRole("dialog", { name: "ヘルプ" });
+  await expect(activeHelp).toBeVisible();
+  await expect(pauseDialog).toBeVisible();
+  await expect(page.getByRole("img", { name: "情報制限付き戦場マップ" })).toHaveCount(0);
+  await page.clock.runFor(5000);
+  await expect(page.locator("header").getByText("06:00:00")).toHaveText("06:00:00");
+  await activeHelp.getByRole("button", { name: "閉じる" }).click();
+  await expect(pauseDialog).toHaveCount(0);
+
   await page.clock.runFor(3000);
   await page.getByRole("button", { name: "Ⅱ 停止" }).click();
-  const pauseDialog = page.getByRole("dialog", { name: "中断中" });
   await expect(pauseDialog).toBeVisible();
   await expect(pauseDialog.getByRole("button")).toHaveCount(2);
   await expect(page.getByRole("img", { name: "情報制限付き戦場マップ" })).toHaveCount(0);
@@ -285,7 +295,8 @@ test("BATTLE-018: ハードモードの停止中は戦況を隠しヘルプ後�
   const help = page.getByRole("dialog", { name: "ヘルプ" });
   await expect(help).toBeVisible();
   await page.clock.runFor(5000);
-  await expect(page.locator("header").getByText("06:00:03")).toBeVisible();
+  await expect(page.locator("header").getByText("06:00:03")).toHaveText("06:00:03");
+  await expect(page.getByRole("img", { name: "情報制限付き戦場マップ" })).toHaveCount(0);
   await help.getByRole("button", { name: "閉じる" }).click();
   await expect(pauseDialog).toBeVisible();
 

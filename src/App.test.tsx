@@ -478,12 +478,68 @@ describe("battlefield interface", () => {
       fireEvent.click(screen.getByRole("button", { name: "閉じる" }));
 
       expect(screen.getByRole("dialog", { name: "中断中" })).toBeTruthy();
+      expect(screen.queryByRole("img", { name: "情報制限付き戦場マップ" })).toBeNull();
       expect(screen.getByText("06:00:02")).toBeTruthy();
       fireEvent.click(screen.getByRole("button", { name: "▶ 再開" }));
       act(() => { vi.advanceTimersByTime(2000); });
       expect(screen.getByText("06:00:04")).toBeTruthy();
     } finally {
       vi.useRealTimers();
+    }
+  });
+
+  it("hides the hard-mode battlefield while help pauses active play", () => {
+    vi.useFakeTimers();
+    try {
+      render(<App />);
+      const briefing = screen.getByRole("dialog", { name: "新しい軍議" });
+      fireEvent.click(within(briefing).getByRole("radio", { name: /ハード/ }));
+      fireEvent.click(within(briefing).getByRole("button", { name: /田字路の戦いを開始/ }));
+      beginBattle();
+      act(() => { vi.advanceTimersByTime(2000); });
+      fireEvent.click(screen.getByRole("button", { name: "ヘルプ" }));
+
+      expect(screen.getByRole("dialog", { name: "ヘルプ" })).toBeTruthy();
+      expect(screen.getByRole("dialog", { name: "中断中" })).toBeTruthy();
+      expect(screen.queryByRole("img", { name: "情報制限付き戦場マップ" })).toBeNull();
+      expect(screen.queryByRole("button", { name: /新規軍令/ })).toBeNull();
+      act(() => { vi.advanceTimersByTime(5000); });
+      expect(screen.getByText("06:00:02")).toBeTruthy();
+
+      fireEvent.click(screen.getByRole("button", { name: "閉じる" }));
+      expect(screen.queryByRole("dialog", { name: "中断中" })).toBeNull();
+      act(() => { vi.advanceTimersByTime(2000); });
+      expect(screen.getByText("06:00:04")).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("keeps combat banners queued during a hard-mode interruption", () => {
+    bannerScenario.cooldownSequence = true;
+    vi.useFakeTimers();
+    try {
+      render(<App />);
+      const briefing = screen.getByRole("dialog", { name: "新しい軍議" });
+      fireEvent.click(within(briefing).getByRole("radio", { name: /ハード/ }));
+      fireEvent.click(within(briefing).getByRole("button", { name: /田字路の戦いを開始/ }));
+      beginBattle();
+      act(() => { vi.advanceTimersByTime(1000); });
+      expect(screen.getByText("敵先鋒、本陣に接近！", { selector: ".battle-banner" })).toBeTruthy();
+
+      fireEvent.click(screen.getByRole("button", { name: "Ⅱ 停止" }));
+      act(() => { vi.advanceTimersByTime(3000); });
+      expect(screen.queryByText("敵先鋒、本陣に接近！", { selector: ".battle-banner" })).toBeNull();
+
+      fireEvent.click(screen.getByRole("button", { name: "▶ 再開" }));
+      expect(screen.getByText("敵先鋒、本陣に接近！", { selector: ".battle-banner" })).toBeTruthy();
+      act(() => { vi.advanceTimersByTime(999); });
+      expect(screen.getByText("敵先鋒、本陣に接近！", { selector: ".battle-banner" })).toBeTruthy();
+      act(() => { vi.advanceTimersByTime(1); });
+      expect(screen.queryByText("敵先鋒、本陣に接近！", { selector: ".battle-banner" })).toBeNull();
+    } finally {
+      vi.useRealTimers();
+      bannerScenario.cooldownSequence = false;
     }
   });
 

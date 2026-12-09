@@ -152,7 +152,12 @@ function App() {
   const [lossSeq, setLossSeq] = useState(0);
 
   const view = useMemo(() => getPlayerView(game), [game]);
-  const mapCovered = infoPanel !== null || wizard === "type" || wizard === "order" || wizard === "policy";
+  const preparing = view.phase === "preparation";
+  const hardInterrupted = view.mode === "hard" && !preparing && view.status === "playing" &&
+    (paused || infoPanel === "help");
+  const timeStopped = paused || preparing || infoPanel === "help";
+  const mapCovered = infoPanel !== null || wizard === "type" || wizard === "order" ||
+    wizard === "policy" || hardInterrupted;
 
   // 描画中の状態調整: 新しいバナーを待ち行列へ、兵数の減少を強調表示へ反映する。
   const freshBanners = view.banners.filter((banner) => !seenBannerIds.has(banner.id));
@@ -201,10 +206,7 @@ function App() {
   const battle = BATTLES[game.battleId];
   const bases = battle.bases;
   const selectedUnit = view.units.find((unit) => unit.id === selectedUnitId);
-  const preparing = view.phase === "preparation";
   const scoutBlocked = view.scoutDispatch.limited && view.scoutDispatch.remaining === 0;
-  const timeStopped = paused || preparing || infoPanel === "help";
-  const hardPaused = view.mode === "hard" && paused && !preparing && view.status === "playing";
   const mapSelection = wizard === "unit" || wizard === "scout-target" || wizard === "order-target";
   const combatUnits = frame
     ? frame.units.map(({ id, x, y, faction }) => ({ unitId: id, x, y, faction }))
@@ -287,7 +289,7 @@ function App() {
   }, [timeStopped, speed, game.status]);
 
   useEffect(() => {
-    if (hardPaused) {
+    if (hardInterrupted) {
       document.querySelector<HTMLElement>(
         infoPanel === "help" ? ".info-modal button" : ".hard-pause-overlay button",
       )?.focus();
@@ -298,7 +300,7 @@ function App() {
     } else if (wizard === "scout-target" || wizard === "order-target") {
       document.querySelector<SVGElement>('.map-tile[role="button"]')?.focus();
     }
-  }, [wizard, infoPanel, hardPaused]);
+  }, [wizard, infoPanel, hardInterrupted]);
 
   function handleModalKeyDown(event: KeyboardEvent<HTMLElement>, close: () => void) {
     if (event.key === "Escape") {
@@ -404,7 +406,7 @@ function App() {
 
   return (
     <>
-    <main className="game-shell" aria-hidden={hardPaused && infoPanel !== "help"}>
+    <main className="game-shell" aria-hidden={hardInterrupted}>
       <header className="topbar">
         <div>
           <p className="eyebrow">見えざる戦場の軍師</p>
@@ -904,8 +906,9 @@ function App() {
           </section>
         </div>
       )}
-      {infoPanel && (
-        <div className={`modal-backdrop ${hardPaused && infoPanel === "help" ? "hard-pause-help-backdrop" : ""}`}>
+    </main>
+    {infoPanel && (
+        <div className={`modal-backdrop ${hardInterrupted && infoPanel === "help" ? "hard-pause-help-backdrop" : ""}`}>
           {/* eslint-disable-next-line jsx-a11y-x/no-noninteractive-element-interactions -- The dialog handles bubbled keyboard events for focus management. */}
           <section className={`modal info-modal ${infoPanel === "battle" ? "battle-modal" : ""}`}
             role="dialog" aria-modal="true" aria-labelledby="info-title"
@@ -1030,8 +1033,7 @@ function App() {
           </section>
         </div>
       )}
-    </main>
-    {hardPaused && (
+    {hardInterrupted && (
       /* eslint-disable-next-line jsx-a11y-x/no-noninteractive-element-interactions -- The dialog handles bubbled keyboard events for focus management. */
       <section
         className="hard-pause-overlay"
