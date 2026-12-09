@@ -7,6 +7,7 @@ import {
   getPlayerView,
   issueOrder,
   isValidDestination,
+  startBattle,
   tick,
 } from "./engine";
 import type { BattleId, GameState } from "./model";
@@ -22,6 +23,41 @@ function advance(state: GameState, seconds: number): GameState {
 function defeatCommander(state: GameState, faction: "player" | "enemy"): void {
   state.units.find((unit) => unit.id === `${faction === "player" ? "p" : "e"}-commander`)!.troops = 0;
 }
+
+describe("preparation phase and mode", () => {
+  it("defaults to easy mode in battle phase and keeps the chosen mode", () => {
+    const state = createInitialState();
+    expect([state.mode, state.phase]).toEqual(["easy", "battle"]);
+    expect(createInitialState(1, "river-three", "hard", "preparation")).toMatchObject({
+      mode: "hard",
+      phase: "preparation",
+    });
+  });
+
+  it("keeps the clock stopped and rejects scouts until the battle starts", () => {
+    const state = createInitialState(1, "river-three", "easy", "preparation");
+    expect(advance(state, 5).time).toBe(0);
+    expect(() => dispatchScout(state, { x: 8, y: 4 })).toThrow("開戦前は斥候を派遣できません");
+    const started = startBattle(state);
+    expect(getPlayerView(started).phase).toBe("battle");
+    expect(advance(started, 3).time).toBe(3);
+    expect(dispatchScout(started, { x: 8, y: 4 }).scouts).toHaveLength(1);
+  });
+
+  it("applies initial orders immediately without a messenger", () => {
+    let state = createInitialState(1, "river-three", "easy", "preparation");
+    state = issueOrder(state, "p1", "move", { x: 8, y: 4 });
+    state = issueOrder(state, "p2", "defend", { x: 8, y: 6 });
+    expect(state.units.find((unit) => unit.id === "p1")?.order).toMatchObject({ kind: "move", target: { x: 8, y: 4 } });
+    expect(state.units.find((unit) => unit.id === "p2")?.order?.target).toEqual({ x: 3, y: 6 });
+    const view = getPlayerView(state);
+    expect(view.pendingOrders).toHaveLength(0);
+    expect(view.messengers).toHaveLength(0);
+    expect(view.units[0].latestArrivedPlayerOrderId).toBe(view.units[0].order?.id);
+    const moved = advance(startBattle(state), 10).units.find((unit) => unit.id === "p1");
+    expect(moved?.x).toBeGreaterThan(3);
+  });
+});
 
 describe("simulation", () => {
   it.each([

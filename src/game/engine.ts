@@ -12,6 +12,8 @@ import {
   type FactionId,
   type GameEvent,
   type GameState,
+  type GameMode,
+  type GamePhase,
   type IntelligenceReport,
   type Officer,
   type Order,
@@ -74,10 +76,17 @@ function makeOfficer(
   return { id, name, ...stats };
 }
 
-export function createInitialState(seed = 20261130, battleId: BattleId = "river-three"): GameState {
+export function createInitialState(
+  seed = 20261130,
+  battleId: BattleId = "river-three",
+  mode: GameMode = "easy",
+  phase: GamePhase = "battle",
+): GameState {
   const battle = BATTLES[battleId];
   const state: GameState = {
     battleId,
+    mode,
+    phase,
     time: 0,
     rng: seed >>> 0 || 1,
     nextId: 1,
@@ -451,6 +460,29 @@ export function issueOrder(
     encounterPolicy,
     issuedAt: state.time,
   };
+  if (state.phase === "preparation") {
+    // 開戦前の初期軍令は申し合わせ済みとして、伝令を介さず到達済みにする。
+    const arrivedOrder: Order = kind === "wait" || kind === "defend"
+      ? { ...order, target: { x: unit.x, y: unit.y } }
+      : order;
+    unit.order = arrivedOrder;
+    unit.engagement = null;
+    unit.moveProgress = 0;
+    state.messengers.push({
+      id: nextId(state, "messenger"),
+      faction: "player",
+      x: unit.x,
+      y: unit.y,
+      destination: { x: unit.x, y: unit.y },
+      moveProgress: 0,
+      status: "arrived",
+      purpose: "command",
+      targetUnitId: unit.id,
+      order: arrivedOrder,
+    });
+    addEvent(state, `${unit.name}へ初期軍令を申し合わせました。`);
+    return state;
+  }
   state.messengers.push({
     id: nextId(state, "messenger"),
     faction: "player",
@@ -473,6 +505,9 @@ export function dispatchScout(
 ): GameState {
   if (!isValidDestination(target, original.battleId)) {
     throw new Error("斥候はその地点へ向かえません。");
+  }
+  if (original.phase === "preparation") {
+    throw new Error("開戦前は斥候を派遣できません。開戦後に敵情を探ってください。");
   }
   const state = cloneState(original);
   if (state.status !== "playing") return state;
@@ -1016,7 +1051,16 @@ function updateBaseApproach(state: GameState): void {
   }
 }
 
+export function startBattle(original: GameState): GameState {
+  if (original.phase !== "preparation") return original;
+  const state = cloneState(original);
+  state.phase = "battle";
+  addEvent(state, "開戦しました。");
+  return state;
+}
+
 export function tick(original: GameState): GameState {
+  if (original.phase === "preparation") return original;
   const state = cloneState(original);
   if (state.status !== "playing") return state;
   state.time += 1;
@@ -1086,6 +1130,8 @@ export function getPlayerView(state: GameState): PlayerView {
     }
   }
   return {
+    mode: state.mode,
+    phase: state.phase,
     time: state.time,
     status: state.status,
     units: state.units

@@ -4,6 +4,10 @@ preconditions:
     status: implemented
     implementation: "tests/e2e/onboarding/briefing.spec.ts"
   - id: fresh-battle
-    description: 初期戦場を停止した状態で表示し、テスト用の時計を使用する。
+    description: 初期戦場を開戦後に停止した状態で表示し、テスト用の時計を使用する。
     status: implemented
     implementation: "tests/e2e/fixtures/game.ts:gamePage"
+  - id: battle-preparation
+    description: 河畔の戦いを選んだ直後の開戦前フェーズで、時計は止まっておりテスト用の時計を使用する。
+    status: implemented
+    implementation: "tests/e2e/fixtures/game.ts:preparationPage"

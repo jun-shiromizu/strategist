@@ -1326,3 +1326,37 @@ select {
     }
   }
 
+
+.mode-pill {
+  border-radius: 99px;
+  padding: 4px 8px;
+  background: rgba(211, 184, 110, 0.14);
+  color: var(--gold);
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.preparation-notice {
+  margin: 0 0 6px;
+  padding: 6px 10px;
+  border-left: 3px solid var(--gold);
+  background: rgba(211, 184, 110, 0.1);
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.mode-choice {
+  margin: 10px 0;
+  padding: 8px 10px;
+  border: 1px solid rgba(211, 184, 110, 0.3);
+  border-radius: 6px;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.mode-choice label {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 6px 0;
+}
