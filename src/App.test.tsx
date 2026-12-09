@@ -542,6 +542,7 @@ describe("battlefield interface", () => {
       beginBattle();
       act(() => { vi.advanceTimersByTime(1000); });
       expect(screen.getByText("敵先鋒、本陣に接近！", { selector: ".battle-banner" })).toBeTruthy();
+      act(() => { vi.advanceTimersByTime(400); });
 
       fireEvent.click(screen.getByRole("button", { name: "Ⅱ 停止" }));
       act(() => { vi.advanceTimersByTime(3000); });
@@ -549,7 +550,7 @@ describe("battlefield interface", () => {
 
       fireEvent.click(screen.getByRole("button", { name: "▶ 再開" }));
       expect(screen.getByText("敵先鋒、本陣に接近！", { selector: ".battle-banner" })).toBeTruthy();
-      act(() => { vi.advanceTimersByTime(999); });
+      act(() => { vi.advanceTimersByTime(599); });
       expect(screen.getByText("敵先鋒、本陣に接近！", { selector: ".battle-banner" })).toBeTruthy();
       act(() => { vi.advanceTimersByTime(1); });
       expect(screen.queryByText("敵先鋒、本陣に接近！", { selector: ".battle-banner" })).toBeNull();

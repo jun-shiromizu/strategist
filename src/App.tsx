@@ -269,10 +269,38 @@ function App() {
   }
 
   const currentBannerId = bannerQueue[0]?.id;
+  const bannerTimerRef = useRef<{
+    id: string;
+    remainingMs: number;
+    startedAt: number | null;
+  } | null>(null);
   useEffect(() => {
-    if (!currentBannerId || mapCovered) return undefined;
-    const timer = window.setTimeout(() => setBannerQueue((queue) => queue.slice(1)), BANNER_DURATION_MS);
-    return () => window.clearTimeout(timer);
+    if (!currentBannerId) {
+      bannerTimerRef.current = null;
+      return undefined;
+    }
+    let timerState = bannerTimerRef.current;
+    if (timerState?.id !== currentBannerId) {
+      timerState = { id: currentBannerId, remainingMs: BANNER_DURATION_MS, startedAt: null };
+      bannerTimerRef.current = timerState;
+    }
+    if (mapCovered) return undefined;
+
+    timerState.startedAt = Date.now();
+    const timer = window.setTimeout(() => {
+      if (bannerTimerRef.current?.id === currentBannerId) bannerTimerRef.current = null;
+      setBannerQueue((queue) => queue[0]?.id === currentBannerId ? queue.slice(1) : queue);
+    }, timerState.remainingMs);
+    return () => {
+      window.clearTimeout(timer);
+      if (bannerTimerRef.current?.id === currentBannerId && bannerTimerRef.current.startedAt !== null) {
+        bannerTimerRef.current.remainingMs = Math.max(
+          0,
+          bannerTimerRef.current.remainingMs - (Date.now() - bannerTimerRef.current.startedAt),
+        );
+        bannerTimerRef.current.startedAt = null;
+      }
+    };
   }, [currentBannerId, mapCovered]);
 
   useEffect(() => {
