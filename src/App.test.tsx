@@ -488,6 +488,22 @@ describe("battlefield interface", () => {
     }
   });
 
+  it("restores keyboard focus to time controls after resuming a hard-mode interruption", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    const briefing = screen.getByRole("dialog", { name: "新しい軍議" });
+    await user.click(within(briefing).getByRole("radio", { name: /ハード/ }));
+    await user.click(within(briefing).getByRole("button", { name: /田字路の戦いを開始/ }));
+    beginBattle();
+    fireEvent.click(screen.getByRole("button", { name: "Ⅱ 停止" }));
+
+    const resumeButton = screen.getByRole("button", { name: "▶ 再開" });
+    expect(document.activeElement).toBe(resumeButton);
+    await user.keyboard("{Enter}");
+
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Ⅱ 停止" }));
+  });
+
   it("hides the hard-mode battlefield while help pauses active play", () => {
     vi.useFakeTimers();
     try {

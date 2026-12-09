@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { BATTLES, terrainFor } from "./game/battles";
 import {
   createInitialState,
@@ -150,6 +150,7 @@ function App() {
   const [seenBannerIds, setSeenBannerIds] = useState<ReadonlySet<string>>(() => new Set());
   const [previousTroops, setPreviousTroops] = useState<ReadonlyMap<string, number>>(() => new Map());
   const [lossSeq, setLossSeq] = useState(0);
+  const wasHardInterruptedRef = useRef(false);
 
   const view = useMemo(() => getPlayerView(game), [game]);
   const preparing = view.phase === "preparation";
@@ -293,6 +294,8 @@ function App() {
       document.querySelector<HTMLElement>(
         infoPanel === "help" ? ".info-modal button" : ".hard-pause-overlay button",
       )?.focus();
+    } else if (wasHardInterruptedRef.current && view.status === "playing" && !preparing) {
+      document.querySelector<HTMLButtonElement>(".controls .primary-button")?.focus();
     } else if (wizard === "type" || wizard === "order" || wizard === "policy" || infoPanel) {
       document.querySelector<HTMLButtonElement>(".modal button")?.focus();
     } else if (wizard === "unit") {
@@ -300,7 +303,8 @@ function App() {
     } else if (wizard === "scout-target" || wizard === "order-target") {
       document.querySelector<SVGElement>('.map-tile[role="button"]')?.focus();
     }
-  }, [wizard, infoPanel, hardInterrupted]);
+    wasHardInterruptedRef.current = hardInterrupted;
+  }, [wizard, infoPanel, hardInterrupted, preparing, view.status]);
 
   function handleModalKeyDown(event: KeyboardEvent<HTMLElement>, close: () => void) {
     if (event.key === "Escape") {
