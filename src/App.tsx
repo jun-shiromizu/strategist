@@ -79,7 +79,7 @@ const modeLabels: Record<GameMode, string> = { easy: "イージー", hard: "ハ�
 
 const modeDescriptions: Record<GameMode, string> = {
   easy: "現行のルールで遊べます。味方部隊の状況は常に画面で確認できます。",
-  hard: "敵が強くなるわけではありません。味方情報が伝令の報告でしか更新されなくなり、停止中の発令と斥候にも制限がかかります。斥候は同時に2隊までしか派遣できません。",
+  hard: "敵が強くなるわけではありません。停止中は戦況を隠し、発令や斥候派遣ができません。斥候は同時に2隊までしか派遣できません。",
 };
 
 const officerStatLabels = [
@@ -204,6 +204,7 @@ function App() {
   const preparing = view.phase === "preparation";
   const scoutBlocked = view.scoutDispatch.limited && view.scoutDispatch.remaining === 0;
   const timeStopped = paused || preparing || infoPanel === "help";
+  const hardPaused = view.mode === "hard" && paused && !preparing && view.status === "playing";
   const mapSelection = wizard === "unit" || wizard === "scout-target" || wizard === "order-target";
   const combatUnits = frame
     ? frame.units.map(({ id, x, y, faction }) => ({ unitId: id, x, y, faction }))
@@ -286,14 +287,18 @@ function App() {
   }, [timeStopped, speed, game.status]);
 
   useEffect(() => {
-    if (wizard === "type" || wizard === "order" || wizard === "policy" || infoPanel) {
+    if (hardPaused) {
+      document.querySelector<HTMLElement>(
+        infoPanel === "help" ? ".info-modal button" : ".hard-pause-overlay button",
+      )?.focus();
+    } else if (wizard === "type" || wizard === "order" || wizard === "policy" || infoPanel) {
       document.querySelector<HTMLButtonElement>(".modal button")?.focus();
     } else if (wizard === "unit") {
       document.querySelector<SVGElement>('.friendly-unit[role="button"]')?.focus();
     } else if (wizard === "scout-target" || wizard === "order-target") {
       document.querySelector<SVGElement>('.map-tile[role="button"]')?.focus();
     }
-  }, [wizard, infoPanel]);
+  }, [wizard, infoPanel, hardPaused]);
 
   function handleModalKeyDown(event: KeyboardEvent<HTMLElement>, close: () => void) {
     if (event.key === "Escape") {
@@ -398,7 +403,8 @@ function App() {
   }
 
   return (
-    <main className="game-shell">
+    <>
+    <main className="game-shell" aria-hidden={hardPaused && infoPanel !== "help"}>
       <header className="topbar">
         <div>
           <p className="eyebrow">見えざる戦場の軍師</p>
@@ -407,7 +413,7 @@ function App() {
         <div className="clock-block">
           <span className="clock-label">戦場時刻</span>
           <strong>{formatTime(view.time)}</strong>
-          <span className="mode-pill">モード：{modeLabels[view.mode]}{view.mode === "hard" && "（準備中）"}</span>
+          <span className="mode-pill">モード：{modeLabels[view.mode]}</span>
           <span className={`status-pill status-${view.status}`}>
             {view.status === "playing"
               ? preparing
@@ -899,7 +905,7 @@ function App() {
         </div>
       )}
       {infoPanel && (
-        <div className="modal-backdrop">
+        <div className={`modal-backdrop ${hardPaused && infoPanel === "help" ? "hard-pause-help-backdrop" : ""}`}>
           {/* eslint-disable-next-line jsx-a11y-x/no-noninteractive-element-interactions -- The dialog handles bubbled keyboard events for focus management. */}
           <section className={`modal info-modal ${infoPanel === "battle" ? "battle-modal" : ""}`}
             role="dialog" aria-modal="true" aria-labelledby="info-title"
@@ -923,7 +929,7 @@ function App() {
                   <li>命令が届くまでは、武将が状況に応じて独自に行動します。</li>
                 </ul>
               </section>
-              {infoPanel === "help" && <p>ヘルプを表示している間は対局の時間が止まります。閉じると再開します。</p>}
+              {infoPanel === "help" && <p>ヘルプを表示している間は対局の時間が止まります。閉じても、手動で停止していた場合は停止状態を維持します。</p>}
               {infoPanel === "battle" && <>
               <fieldset className="mode-choice">
                 <legend>難易度モード</legend>
@@ -931,8 +937,7 @@ function App() {
                   <label key={mode}>
                     <input type="radio" name="game-mode" value={mode} checked={selectedMode === mode}
                       onChange={() => setSelectedMode(mode)} />
-                    <span><strong>{modeLabels[mode]}</strong>{mode === "hard" && "（準備中）"}<br />{modeDescriptions[mode]}
-                      {mode === "hard" && "斥候の同時派遣上限（2隊）は有効です。そのほかの制限は順次追加予定で、現時点ではイージーと同じ動作です。"}</span>
+                    <span><strong>{modeLabels[mode]}</strong><br />{modeDescriptions[mode]}</span>
                   </label>
                 ))}
                 <p className="instruction">選んだモードは次に開始する対局に適用されます。対局中のモードは変更できません。</p>
@@ -1026,6 +1031,26 @@ function App() {
         </div>
       )}
     </main>
+    {hardPaused && (
+      /* eslint-disable-next-line jsx-a11y-x/no-noninteractive-element-interactions -- The dialog handles bubbled keyboard events for focus management. */
+      <section
+        className="hard-pause-overlay"
+        role="dialog"
+        aria-modal={infoPanel !== "help"}
+        aria-labelledby="hard-pause-title"
+        onKeyDown={(event) => handleModalKeyDown(event, () => {})}
+      >
+        <div className="hard-pause-content">
+          <h2 id="hard-pause-title">中断中</h2>
+          <p>再開すると戦場の時間が進みます。</p>
+          <div className="hard-pause-actions">
+            <button className="primary-button" onClick={() => setPaused(false)}>▶ 再開</button>
+            <button className="reset-button" onClick={() => setInfoPanel("help")}>ヘルプ</button>
+          </div>
+        </div>
+      </section>
+    )}
+    </>
   );
 }
 
