@@ -35,17 +35,32 @@ describe("hard mode scout limit", () => {
     expect(getPlayerView(state).scoutDispatch).toMatchObject({ limited: true, max: 2, active: 2, remaining: 0 });
   });
 
-  it("frees a slot only after the scout returns and its reports are delivered", () => {
-    let state = dispatchScout(dispatchScout(started("hard"), { x: 8, y: 4 }), { x: 9, y: 5 });
-    let sawPendingReport = false;
-    for (let i = 0; i < 600 && getPlayerView(state).scoutDispatch.remaining === 0; i += 1) {
+  it("returns scouts to base after reaching an area without finding enemies", () => {
+    let state = dispatchScout(started("hard"), { x: 2, y: 6 });
+    for (let i = 0; i < 20 && !state.scouts[0].completed; i += 1) {
       state = advance(state, 1);
-      if (state.status !== "playing") break;
-      sawPendingReport ||= state.messengers.some((m) => m.scoutId && m.status === "traveling");
     }
-    expect(getPlayerView(state).scoutDispatch.remaining).toBeGreaterThan(0);
-    expect(sawPendingReport).toBe(true);
-    expect(() => dispatchScout(state, { x: 7, y: 3 })).not.toThrow();
+    expect(state.scouts[0]).toMatchObject({ returning: true, completed: true });
+    expect(state.messengers.some((messenger) => messenger.scoutId === state.scouts[0].id)).toBe(false);
+    expect(getPlayerView(state).scoutDispatch).toMatchObject({ active: 0, remaining: 2 });
+  });
+
+  it("does not complete a scout at the destination when it discovers an enemy there", () => {
+    let state = started("hard");
+    const enemy = state.units.find((unit) => unit.faction === "enemy" && !unit.isCommander)!;
+    enemy.x = 5;
+    enemy.y = 6;
+    state = dispatchScout(state, { x: 2, y: 6 });
+    for (let i = 0; i < 20 && !state.messengers.some((messenger) => messenger.scoutId); i += 1) {
+      state = advance(state, 1);
+    }
+    expect(state.scouts[0]).toMatchObject({ x: 2, y: 6, returning: true, completed: false });
+    expect(state.messengers.some((messenger) => messenger.scoutId === state.scouts[0].id)).toBe(true);
+    expect(getPlayerView(state).scoutDispatch).toMatchObject({ active: 1, remaining: 1 });
+    state.scouts[0].completed = true;
+    expect(getPlayerView(state).scoutDispatch).toMatchObject({ active: 1, remaining: 1 });
+    state.messengers.find((messenger) => messenger.scoutId === state.scouts[0].id)!.status = "arrived";
+    expect(getPlayerView(state).scoutDispatch).toMatchObject({ active: 0, remaining: 2 });
   });
 
   it("keeps easy mode unlimited", () => {

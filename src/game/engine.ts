@@ -553,7 +553,9 @@ export function dispatchScout(
 function moveScouts(state: GameState): void {
   for (const scout of state.scouts) {
     if (scout.completed) continue;
-    const destination = scout.returning ? BATTLES[state.battleId].bases.player : scout.target;
+    const wasReturning = scout.returning;
+    const home = BATTLES[state.battleId].bases.player;
+    const destination = wasReturning ? home : scout.target;
     const arrived = moveOneTile(state.battleId, scout, destination);
     for (const enemy of state.units) {
       if (
@@ -567,7 +569,10 @@ function moveScouts(state: GameState): void {
         scout.returning = true;
       }
     }
-    if (arrived && scout.returning) {
+    if (arrived && !wasReturning && state.mode === "hard") {
+      scout.returning = true;
+    }
+    if (arrived && scout.returning && (state.mode !== "hard" || wasReturning)) {
       scout.completed = true;
       addEvent(state, "斥候が本陣へ帰還しました。");
     }
