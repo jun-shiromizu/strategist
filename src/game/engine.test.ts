@@ -71,6 +71,73 @@ describe("hard mode scout limit", () => {
   });
 });
 
+describe("scout report context", () => {
+  it.each(["easy", "hard"] as const)("%s: 敵発見時の目的地と観測地点を到着後に報告する", (mode) => {
+    let state = createInitialState(1, "river-three", mode);
+    for (const unit of state.units) {
+      if (!unit.isCommander && unit.id !== "e1") unit.troops = 0;
+    }
+    Object.assign(state.units.find((unit) => unit.id === "e1")!, { x: 5, y: 6 });
+    state = dispatchScout(state, { x: 15, y: 4 });
+    for (let i = 0; i < 20 && !state.messengers.some((messenger) => messenger.scoutId); i += 1) {
+      state = tick(state);
+    }
+    const messenger = state.messengers.find((item) => item.scoutId)!;
+    const observation = messenger.report!;
+    const context = messenger.scoutContext!;
+    expect(context.destination).toEqual({ x: 15, y: 4 });
+    expect(context.position).toEqual({ x: state.scouts[0].x, y: state.scouts[0].y });
+    expect(context.position).not.toEqual(context.destination);
+    expect(context.returnReason).toBe("enemy-found");
+    expect(state.scouts[0].returning).toBe(true);
+    expect(getPlayerView(state).reports).toHaveLength(0);
+    expect(getPlayerView(state).events.some((event) => event.text.includes("帰還理由"))).toBe(false);
+
+    state = advance(state, 20);
+    const report = getPlayerView(state).reports[0];
+    expect(report).toMatchObject({ ...observation, scoutContext: context });
+    expect(report.arrivedAt).toBeGreaterThan(report.observedAt);
+    const text = getPlayerView(state).events.find((event) => event.text.includes("帰還理由"))!.text;
+    expect(text).toContain("目的地：地点 (16, 5)");
+    expect(text).toContain(`発見場所（斥候）：地点 (${context.position.x + 1}, ${context.position.y + 1})`);
+    expect(text).toContain(`敵の位置：地点 (${observation.x + 1}, ${observation.y + 1})`);
+    expect(text).toContain("帰還理由：敵発見のため帰還");
+    expect(text).toMatch(/観測 06:00:\d{2} · 到着 06:00:\d{2}/);
+  });
+
+  it.each(["easy", "hard"] as const)("%s: 敵がいなければ目的地到達後、本陣へ異常なしの報告を届ける", (mode) => {
+    let state = createInitialState(1, "river-three", mode);
+    for (const unit of state.units) if (unit.faction === "enemy" && !unit.isCommander) unit.troops = 0;
+    state = dispatchScout(state, { x: 3, y: 6 });
+    state = advance(state, 4);
+    expect(state.scouts[0]).toMatchObject({ x: 3, y: 6, returning: true, completed: false });
+    expect(getPlayerView(state).reports).toHaveLength(0);
+    expect(getPlayerView(state).events.some((event) => event.text.includes("異常なし"))).toBe(false);
+    state = advance(state, 5);
+    expect(state.scouts[0]).toMatchObject({ ...BATTLES[state.battleId].bases.player, completed: true });
+    expect(getPlayerView(state).reports).toHaveLength(1);
+    expect(getPlayerView(state).reports[0]).toMatchObject({
+      kind: "clear", observedAt: 4, arrivedAt: 9,
+      scoutContext: { destination: { x: 3, y: 6 }, position: { x: 3, y: 6 }, returnReason: "destination-reached" },
+    });
+    expect(state.knownEnemies.player).toHaveLength(0);
+    expect(getPlayerView(state).events.at(-1)?.text).toBe("斥候報告が本陣に到着しました。目的地：地点 (4, 7)。到達地点：地点 (4, 7)。帰還理由：目的地到達（異常なし）で帰還。観測 06:00:04 · 到着 06:00:09。");
+    expect(advance(state, 10).reports).toHaveLength(1);
+    expect(getPlayerView(state).scoutDispatch.active).toBe(0);
+  });
+
+  it("帰還途中の敵発見では異常なしの報告を取り消す", () => {
+    let state = dispatchScout(createInitialState(1, "river-three", "hard"), { x: 3, y: 6 });
+    state = advance(state, 4);
+    expect(state.scouts[0].arrivalReport?.kind).toBe("clear");
+    Object.assign(state.units.find((unit) => unit.id === "e1")!, { x: 5, y: 6 });
+    state = advance(state, 20);
+    expect(state.reports.length).toBeGreaterThan(0);
+    expect(state.reports.every((report) => report.kind !== "clear")).toBe(true);
+    expect(state.scouts[0].completed).toBe(true);
+  });
+});
+
 describe("preparation phase and mode", () => {
   it("defaults to easy mode in battle phase and keeps the chosen mode", () => {
     const state = createInitialState();
@@ -273,7 +340,7 @@ describe("simulation", () => {
     } });
     state = dispatchScout(state, { x: 9, y: 1 });
     const result = advance(state, 80);
-    expect(result.reports.some((report) => report.unitId === "e1")).toBe(true);
+    expect(result.reports.some((report) => report.kind !== "clear" && report.unitId === "e1")).toBe(true);
     expect(result.scouts[0]).toMatchObject({ x: 1, y: 10, completed: true });
   });
 
@@ -522,19 +589,19 @@ describe("simulation", () => {
     state = dispatchScout(state, { x: 15, y: 4 });
     const result = advance(state, 180);
     expect(result.reports.length).toBeGreaterThan(0);
-    expect(result.reports[0].arrivedAt).not.toBeNull();
-    expect(result.reports[0].estimatedRange[0])
-      .toBeLessThanOrEqual(result.reports[0].estimatedTroops);
-    expect(result.reports[0].estimatedRange[1])
-      .toBeGreaterThanOrEqual(result.reports[0].estimatedTroops);
-    expect(["韓烈", "曹湛", "秦越"]).toContain(result.reports[0].officerName);
-    expect(result.reports[0].officerTendency).toContain("らしい");
+    const report = result.reports[0];
+    if (report.kind === "clear") throw new Error("Expected an enemy report");
+    expect(report.arrivedAt).not.toBeNull();
+    expect(report.estimatedRange[0]).toBeLessThanOrEqual(report.estimatedTroops);
+    expect(report.estimatedRange[1]).toBeGreaterThanOrEqual(report.estimatedTroops);
+    expect(["韓烈", "曹湛", "秦越"]).toContain(report.officerName);
+    expect(report.officerTendency).toContain("らしい");
     expect(getPlayerView(result).knownEnemies.length).toBeGreaterThan(0);
     expect(getPlayerView(result).knownEnemies).toContainEqual(
       expect.objectContaining({
-        unitId: result.reports[0].unitId,
-        officerName: result.reports[0].officerName,
-        officerTendency: result.reports[0].officerTendency,
+        unitId: report.unitId,
+        officerName: report.officerName,
+        officerTendency: report.officerTendency,
       }),
     );
   });
@@ -648,7 +715,8 @@ describe("simulation", () => {
       for (const unit of state.units) if (unit.faction === "enemy" && !unit.isCommander) unit.troops = 0;
       state = dispatchScout(state, { x: 17, y: 6 });
       const result = advance(state, 120);
-      expect(result.reports).toHaveLength(0);
+      expect(result.reports).toHaveLength(1);
+      expect(result.reports[0]).toMatchObject({ kind: "clear" });
     });
   });
 
@@ -825,7 +893,7 @@ describe("simulation", () => {
     result = tick(result);
     expect(getPlayerView(result).visibleEnemies).toHaveLength(0);
     expect(getPlayerView(result).knownEnemies).toEqual([report]);
-    expect(getPlayerView(result).reports[0].x).toBe(8);
+    expect(getPlayerView(result).reports[0]).toMatchObject({ x: 8 });
   });
 
   it("blocks occupied tiles, deterministically resolving simultaneous moves", () => {

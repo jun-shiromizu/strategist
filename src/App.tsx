@@ -24,6 +24,7 @@ import {
   type Terrain,
 } from "./game/model";
 import { getOfficerTraits } from "./game/officerTraits";
+import { formatScoutReport, formatTime } from "./game/reportText";
 import {
   BANNER_COOLDOWN_SECONDS,
   BANNER_MAX_AGE_SECONDS,
@@ -109,13 +110,6 @@ function OfficerSummary({ officer }: { officer: Officer }) {
       </details>
     </>
   );
-}
-
-function formatTime(seconds: number): string {
-  const hours = 6 + Math.floor(seconds / 3600);
-  const minutes = Math.floor((seconds % 3600) / 60);
-  const remainingSeconds = seconds % 60;
-  return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}:${String(remainingSeconds).padStart(2, "0")}`;
 }
 
 function formatElapsedTime(seconds: number): string {
@@ -1045,10 +1039,13 @@ function App() {
             </ul>}
             {infoPanel === "reports" && (view.reports.length === 0 ? <p>報告はまだありません。斥候を派遣してください。</p> :
               <ul className="report-list">{[...view.reports].reverse().map((report) => <li key={report.id}>
-                <div className="report-title"><strong>{report.name}</strong><span>信頼度 {report.confidence}%</span></div>
-                {report.officerName && <p>敵将：{report.officerName}（{report.officerTendency}）</p>}
-                <p>兵力推定 {report.estimatedTroops}（幅 {report.estimatedRange[0]}〜{report.estimatedRange[1]}）</p>
-                <small>発見 {formatTime(report.observedAt)} · 到着 {formatTime(report.arrivedAt ?? 0)} · {formatElapsedTime(view.time - report.observedAt)}の情報</small>
+                {report.kind === "clear" ? <div className="report-title"><strong>異常なし</strong></div> : <>
+                  <div className="report-title"><strong>{report.name}</strong><span>信頼度 {report.confidence}%</span></div>
+                  {report.officerName && <p>敵将：{report.officerName}（{report.officerTendency}）</p>}
+                  <p>兵力推定 {report.estimatedTroops}（幅 {report.estimatedRange[0]}〜{report.estimatedRange[1]}）</p>
+                </>}
+                <p>{formatScoutReport(report)}</p>
+                <small>{formatElapsedTime(view.time - report.observedAt)}の情報</small>
               </li>)}</ul>)}
             {infoPanel === "reports" && (
               view.visibleEnemyOfficers.length > 0 ||

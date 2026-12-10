@@ -1,5 +1,6 @@
 import { BATTLES, terrainFor } from "./battles";
 import { getOfficerTendency } from "./officerTraits";
+import { formatScoutReport } from "./reportText";
 import {
   MAP_HEIGHT,
   MAP_WIDTH,
@@ -14,7 +15,7 @@ import {
   type GameState,
   type GameMode,
   type GamePhase,
-  type IntelligenceReport,
+  type EnemyIntelligenceReport,
   type Messenger,
   type Officer,
   type Order,
@@ -567,8 +568,14 @@ function dispatchReport(
     purpose: "report",
     report: observation,
     scoutId: scout.id,
+    scoutContext: {
+      destination: { ...scout.target },
+      position: { x: scout.x, y: scout.y },
+      returnReason: "enemy-found",
+    },
   });
   scout.reportedUnitIds.push(enemy.id);
+  scout.arrivalReport = undefined;
   addEvent(state, "斥候が報告を作成し、本陣へ伝令を送りました。");
 }
 
@@ -707,12 +714,30 @@ function moveScouts(state: GameState): void {
         scout.returning = true;
       }
     }
-    if (arrived && !wasReturning && state.mode === "hard") {
+    if (arrived && !wasReturning && !scout.returning) {
+      scout.arrivalReport = {
+        kind: "clear",
+        id: nextId(state, "report"),
+        observedAt: state.time,
+        arrivedAt: null,
+        scoutContext: {
+          destination: { ...scout.target },
+          position: { x: scout.x, y: scout.y },
+          returnReason: "destination-reached",
+        },
+      };
+    }
+    if (arrived && !wasReturning && (state.mode === "hard" || scout.arrivalReport)) {
       scout.returning = true;
     }
-    if (arrived && scout.returning && (state.mode !== "hard" || wasReturning)) {
+    if (arrived && scout.returning && ((state.mode !== "hard" && !scout.arrivalReport) || wasReturning)) {
       scout.completed = true;
       addEvent(state, "斥候が本陣へ帰還しました。");
+      if (scout.arrivalReport) {
+        const report = { ...scout.arrivalReport, arrivedAt: state.time };
+        state.reports.push(report);
+        addEvent(state, formatScoutReport(report));
+      }
     }
   }
 }
@@ -750,8 +775,9 @@ function moveMessengers(state: GameState): void {
     }
 
     if (messenger.purpose === "report" && messenger.report) {
-      const report: IntelligenceReport = {
+      const report: EnemyIntelligenceReport = {
         ...messenger.report,
+        scoutContext: messenger.scoutContext,
         arrivedAt: state.time,
         id: nextId(state, "report"),
       };
@@ -775,7 +801,7 @@ function moveMessengers(state: GameState): void {
         ];
       }
       messenger.status = "arrived";
-      addEvent(state, `${report.name}の斥候報告が本陣に到着しました。`);
+      addEvent(state, formatScoutReport(report));
       continue;
     }
 
