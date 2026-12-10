@@ -699,6 +699,21 @@ h1 span {
   paint-order: stroke;
 }
 
+.combat-arrow.reported {
+  animation: none;
+  opacity: 0.65;
+  stroke-dasharray: 2 5;
+}
+
+.combat-report-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-top: 6px;
+  color: #f1d27e;
+  font-size: 12px;
+}
+
 .friendly-attack-arrowhead {
   fill: #8bd1f2;
 }

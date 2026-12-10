@@ -356,3 +356,28 @@ for (const [id, mode] of [["BATTLE-019", "イージー"], ["BATTLE-020", "ハー
     await expect(log).toContainText("帰還理由：敵発見のため帰還。観測 06:00:26 · 到着 06:00:52");
   });
 }
+
+test("BATTLE-021: ハードで斥候の経路観測を帰還後に地図へ反映する", async ({ page }) => {
+  await page.clock.install({ time: new Date("2026-01-01T00:00:00Z") });
+  await page.goto("/");
+  await page.clock.pauseAt(new Date("2026-01-02T00:00:00Z"));
+  const briefing = page.getByRole("dialog", { name: "新しい軍議" });
+  await briefing.getByRole("radio", { name: /^ハード/ }).check();
+  await briefing.getByRole("button", { name: /河畔の戦いを開始/ }).click();
+  await page.getByRole("button", { name: "⚔ 開戦" }).click();
+  await page.getByRole("button", { name: /新規軍令/ }).click();
+  await page.getByRole("button", { name: /^斥候を派遣/ }).click();
+  await page.getByRole("button", { name: "4,7 街道", exact: true }).press("Enter");
+
+  await page.clock.runFor(4000);
+  const middle = page.locator('g[aria-label^="中軍・"]');
+  await expect(middle).toHaveAttribute("aria-label", /4秒前の報告/);
+  await page.clock.runFor(5000);
+  await expect(page.getByRole("button", { name: "斥候報告 (1)" })).toBeVisible();
+  await expect(middle).not.toHaveAttribute("aria-label", /9秒前の報告/);
+  await expect(middle).toHaveAttribute("aria-label", /[0-8]秒前の報告/);
+
+  await page.getByRole("button", { name: "戦況記録" }).click();
+  await expect(page.getByRole("dialog", { name: "戦況記録" }))
+    .toContainText(/経路報告：\d+地点を観測、うち\d+地点は異常なし（敵影なし）。観測 06:00:\d{2}〜06:00:\d{2}/);
+});

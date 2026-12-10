@@ -80,7 +80,7 @@ const modeLabels: Record<GameMode, string> = { easy: "イージー", hard: "ハ�
 
 const modeDescriptions: Record<GameMode, string> = {
   easy: "現行のルールで遊べます。味方部隊の状況は常に画面で確認できます。",
-  hard: "敵が強くなるわけではありません。味方部隊の位置・兵力・士気や、味方が見つけた敵は、伝令が本陣へ報告を届けて初めて分かり、鮮度付きで表示されます（伝令は捕捉されません）。停止中は戦況を隠し、発令や斥候派遣ができません。斥候は同時に2隊までしか派遣できません。",
+  hard: "敵が強くなるわけではありません。味方部隊の位置・兵力・士気や、味方が見つけた敵は、伝令が本陣へ報告を届けて初めて分かり、鮮度付きで表示されます（伝令は捕捉されません）。斥候・伝令が通った地点と周囲の観測も報告時に反映され、戦闘の報告は観測から60秒間表示されます。停止中は戦況を隠し、発令や斥候派遣ができません。斥候は同時に2隊までしか派遣できません。",
 };
 
 const officerStatLabels = [
@@ -220,10 +220,23 @@ function App() {
     ];
   const combatUnitsById = new Map(combatUnits.map((unit) => [unit.unitId, unit]));
   const combatAttacks = frame?.attacks ?? view.visibleAttacks;
-  const combatArrows = combatAttacks.flatMap((attack) => {
-    const attacker = combatUnitsById.get(attack.attackerUnitId);
-    const target = combatUnitsById.get(attack.targetUnitId);
-    if (!attacker || !target) return [];
+  const attackPositions = [
+    ...combatAttacks.flatMap((attack) => {
+      const attacker = combatUnitsById.get(attack.attackerUnitId);
+      const target = combatUnitsById.get(attack.targetUnitId);
+      if (!attacker || !target) return [];
+      return [{ ...attack, attacker, target, description: null, observedAt: null }];
+    }),
+    ...(!frame ? view.reportedAttacks.map((attack) => ({
+      attackerUnitId: attack.attackerUnitId,
+      targetUnitId: attack.targetUnitId,
+      attacker: { unitId: attack.attackerUnitId, ...attack.attackerPosition, faction: attack.attackerFaction },
+      target: { unitId: attack.targetUnitId, ...attack.targetPosition, faction: attack.attackerFaction === "player" ? "enemy" as const : "player" as const },
+      description: `${attack.attackerName}から${attack.targetName}への攻撃 · ${formatElapsedTime(view.time - attack.observedAt)}の報告`,
+      observedAt: attack.observedAt,
+    })) : []),
+  ];
+  const combatArrows = attackPositions.map(({ attacker, target, ...attack }) => {
     const startX = attacker.x * CELL + CELL / 2;
     const startY = attacker.y * CELL + CELL / 2;
     const endX = target.x * CELL + CELL / 2;
@@ -233,14 +246,14 @@ function App() {
     const offsetY = (endX - startX) / distance * 12;
     const attackDirectionX = (endX - startX) / distance;
     const attackDirectionY = (endY - startY) / distance;
-    return [{
+    return {
       ...attack,
       x1: startX + attackDirectionX * 13 + offsetX,
       y1: startY + attackDirectionY * 13 + offsetY,
       x2: endX - attackDirectionX * 14 + offsetX,
       y2: endY - attackDirectionY * 14 + offsetY,
       faction: attacker.faction === "player" ? "friendly" : "hostile",
-    }];
+    };
   });
   const commandMarkers = view.units.flatMap((unit, index) => {
     const pending = view.pendingOrders.filter((order) => order.unitId === unit.id).at(-1);
@@ -560,6 +573,7 @@ function App() {
               {combatArrows.length > 0 && <>
                 <span><i className="combat-legend-arrow friendly" />味方の攻撃方向</span>
                 <span><i className="combat-legend-arrow hostile" />敵の攻撃方向</span>
+                {combatArrows.some((arrow) => arrow.observedAt !== null) && <span>点線は過去の戦闘報告</span>}
               </>}
               {!frame && <span><i className="legend-dot reported" />報告された敵（過去）</span>}
               {!frame && <span><i className="legend-dot scout" />斥候</span>}
@@ -845,14 +859,17 @@ function App() {
                 {combatArrows.map((arrow) => (
                   <line
                     key={`${arrow.attackerUnitId}-${arrow.targetUnitId}`}
-                    className={`combat-arrow ${arrow.faction}`}
+                    className={`combat-arrow ${arrow.faction}${arrow.description ? " reported" : ""}`}
                     x1={arrow.x1}
                     y1={arrow.y1}
                     x2={arrow.x2}
                     y2={arrow.y2}
                     markerEnd={`url(#${arrow.faction}-attack-arrowhead)`}
                     pointerEvents="none"
-                  />
+                    aria-label={arrow.description ?? undefined}
+                  >
+                    {arrow.description && <title>{arrow.description}</title>}
+                  </line>
                 ))}
               </g>
 
@@ -893,8 +910,17 @@ function App() {
               {bannerQueue[0].text}
             </div>
           )}
+          {!frame && view.reportedAttacks.length > 0 && (
+            <div className="combat-report-list" aria-label="過去の戦闘報告">
+              {view.reportedAttacks.map((attack) => (
+                <span key={`${attack.attackerUnitId}-${attack.targetUnitId}`}>
+                  {attack.attackerName} ({attack.attackerPosition.x + 1}, {attack.attackerPosition.y + 1}) → {attack.targetName} ({attack.targetPosition.x + 1}, {attack.targetPosition.y + 1}) · {formatElapsedTime(view.time - attack.observedAt)}
+                </span>
+              ))}
+            </div>
+          )}
           <div className="map-footer">
-            <span>{battle.id === "crossroads-seven" ? "暗い地形は通行できません。　" : ""}{frame ? "両軍の実際の位置と兵力を表示しています。" : "実線は味方部隊が視認中の敵（兵力は推定）、破線は過去の斥候報告です。"}</span>
+            <span>{battle.id === "crossroads-seven" ? "暗い地形は通行できません。　" : ""}{frame ? "両軍の実際の位置と兵力を表示しています。" : view.mode === "hard" ? "実線は本陣が視認中の敵（兵力は推定）、破線は過去の斥候・伝令報告です。" : "実線は味方部隊が視認中の敵（兵力は推定）、破線は過去の斥候報告です。"}</span>
             <span>本＝味方本陣　敵＝敵本陣</span>
           </div>
         </section>

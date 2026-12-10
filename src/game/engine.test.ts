@@ -10,7 +10,7 @@ import {
   startBattle,
   tick,
 } from "./engine";
-import type { BattleId, GameState } from "./model";
+import type { BattleId, GameState, ObservedAttack, RouteCellObservation } from "./model";
 
 function advance(state: GameState, seconds: number): GameState {
   let current = state;
@@ -1265,6 +1265,201 @@ describe("battle banners and combat log", () => {
   });
 });
 
+describe("hard mode route observations", () => {
+  function quietBattle(mode: "easy" | "hard" = "hard"): GameState {
+    const state = createInitialState(7, "river-three", mode);
+    for (const unit of state.units) if (unit.faction === "enemy" && !unit.isCommander) unit.troops = 0;
+    return state;
+  }
+
+  function deliver(state: GameState, cells: RouteCellObservation[]): GameState {
+    const home = BATTLES[state.battleId].bases.player;
+    state.messengers.push({
+      id: `test-route-${state.time}`, faction: "player", ...home, destination: home,
+      moveProgress: 0, status: "traveling", purpose: "status",
+      routeObservations: Object.fromEntries(cells.map((cell) => [`${cell.x},${cell.y}`, cell])),
+    });
+    return tick(state);
+  }
+
+  function cell(x: number, y: number, observedAt: number): RouteCellObservation {
+    return { x, y, observedAt, enemies: [], allies: [], attacks: [] };
+  }
+
+  it("帰還した斥候の経路と斜め隣を到着時に反映し、古い敵影を消す", () => {
+    let state = quietBattle();
+    Object.assign(state.units.find((unit) => unit.id === "p1")!, { x: 4, y: 7 });
+    state.knownEnemies.player = [{
+      unitId: "e1", name: "敵先鋒", x: 4, y: 7, estimatedTroops: 500,
+      observedAt: 0, confidence: 85, estimatedRange: [425, 575],
+    }];
+    state = dispatchScout(state, { x: 3, y: 6 });
+    state = advance(state, 4);
+    expect(getPlayerView(state).knownEnemies).toHaveLength(1);
+    expect(getPlayerView(state).units.find((unit) => unit.id === "p1")).toMatchObject({ x: 3, y: 4, reportedAt: 0 });
+    state = advance(state, 5);
+    const view = getPlayerView(state);
+    expect(view.knownEnemies).toHaveLength(0);
+    expect(view.units.find((unit) => unit.id === "p1")).toMatchObject({ x: 4, y: 7 });
+    expect(view.units.find((unit) => unit.id === "p1")!.reportedAt).toBeGreaterThan(0);
+    expect(view.events.some((event) => event.text.includes("経路報告") && event.text.includes("敵影なし"))).toBe(true);
+  });
+
+  it("現況伝令が見た敵と戦闘を本陣到着まで隠し、観測位置と時刻で表示する", () => {
+    let state = quietBattle();
+    Object.assign(state.units.find((unit) => unit.id === "p1")!, { x: 6, y: 4 });
+    Object.assign(state.units.find((unit) => unit.id === "e1")!, { x: 6, y: 5, troops: 500 });
+    const home = BATTLES[state.battleId].bases.player;
+    state.messengers.push({
+      id: "route-courier", faction: "player", x: 5, y: 5, destination: home,
+      moveProgress: 0, status: "traveling", purpose: "status",
+    });
+    state = tick(state);
+    expect(getPlayerView(state).knownEnemies).toHaveLength(0);
+    expect(getPlayerView(state).reportedAttacks).toHaveLength(0);
+    for (let i = 0; i < 30 && state.messengers.find((item) => item.id === "route-courier")!.status === "traveling"; i += 1) {
+      state = tick(state);
+    }
+    expect(state.messengers.find((item) => item.id === "route-courier")!.status).toBe("arrived");
+    const view = getPlayerView(state);
+    expect(view.knownEnemies.find((enemy) => enemy.unitId === "e1")).toMatchObject({ x: 6, y: 5 });
+    expect(view.reportedAttacks).toContainEqual(expect.objectContaining({
+      attackerUnitId: "p1", targetUnitId: "e1",
+      attackerPosition: { x: 6, y: 4 }, targetPosition: { x: 6, y: 5 },
+      attackerName: "先鋒隊", targetName: "敵先鋒",
+    }));
+    expect(view.reportedAttacks[0].observedAt).toBeLessThan(view.time);
+    state.time += 60;
+    expect(getPlayerView(state).reportedAttacks).toHaveLength(0);
+  });
+
+  it("命令伝令の往路の観測は、帰還報告が本陣へ届くまで共有しない", () => {
+    let state = quietBattle();
+    Object.assign(state.units.find((unit) => unit.id === "p1")!, { x: 7, y: 6 });
+    state = issueOrder(state, "p1", "wait", { x: 7, y: 6 });
+    for (let i = 0; i < 50 && !state.messengers.some((messenger) =>
+      messenger.purpose === "command" && messenger.status === "arrived"); i += 1) {
+      state = tick(state);
+    }
+    const command = state.messengers.find((messenger) => messenger.purpose === "command")!;
+    const returning = state.messengers.find((messenger) =>
+      messenger.purpose === "status" && messenger.unitReport?.ackedOrderId === command.order?.id)!;
+    expect(returning.routeObservations?.["7,6"]?.allies.some((ally) => ally.unitId === "p1")).toBe(true);
+    expect(getPlayerView(state).units.find((unit) => unit.id === "p1")!.x).toBe(3);
+    for (let i = 0; i < 50 && state.messengers.find((messenger) => messenger.id === returning.id)!.status === "traveling"; i += 1) {
+      state = tick(state);
+    }
+    expect(state.messengers.find((messenger) => messenger.id === returning.id)!.status).toBe("arrived");
+    expect(getPlayerView(state).units.find((unit) => unit.id === "p1")).toMatchObject({ x: 7, order: { kind: "wait" } });
+    expect(getPlayerView(state).pendingOrders).toHaveLength(0);
+  });
+
+  it("斥候報告伝令も帰路で見た敵を本陣到着時に報告する", () => {
+    let state = quietBattle();
+    Object.assign(state.units.find((unit) => unit.id === "e1")!, { x: 6, y: 5, troops: 500 });
+    const home = BATTLES[state.battleId].bases.player;
+    state.messengers.push({
+      id: "scout-courier", faction: "player", x: 5, y: 5, destination: home,
+      moveProgress: 0, status: "traveling", purpose: "report",
+      report: {
+        unitId: "e2", name: "敵中軍", x: 12, y: 2, estimatedTroops: 400,
+        observedAt: 0, confidence: 80, estimatedRange: [320, 480],
+      },
+    });
+    state = tick(state);
+    expect(getPlayerView(state).knownEnemies).toHaveLength(0);
+    for (let i = 0; i < 30 && state.messengers.find((item) => item.id === "scout-courier")!.status === "traveling"; i += 1) {
+      state = tick(state);
+    }
+    expect(state.messengers.find((item) => item.id === "scout-courier")!.status).toBe("arrived");
+    const view = getPlayerView(state);
+    expect(view.knownEnemies.find((enemy) => enemy.unitId === "e1")).toMatchObject({ x: 6, y: 5 });
+    expect(view.knownEnemies.find((enemy) => enemy.unitId === "e2")).toMatchObject({ x: 12, y: 2 });
+  });
+
+  it("古い経路・敵発見報告を後から受け取っても新しい消去や味方情報を巻き戻さない", () => {
+    let state = quietBattle();
+    state.time = 20;
+    const enemy = {
+      unitId: "e1", name: "敵先鋒", x: 8, y: 4, estimatedTroops: 500,
+      observedAt: 9, confidence: 85, estimatedRange: [425, 575] as [number, number],
+    };
+    state.knownEnemies.player = [enemy];
+    const newer = cell(8, 4, 12);
+    newer.allies.push({
+      unitId: "p1", reportedAt: 12, x: 8, y: 4, troops: 400, morale: 70,
+      fatigue: 2, moveProgress: 0, lastCombatAt: 0,
+    });
+    state = deliver(state, [newer]);
+    expect(getPlayerView(state).knownEnemies).toHaveLength(0);
+    expect(getPlayerView(state).units.find((unit) => unit.id === "p1")).toMatchObject({ x: 8, troops: 400, reportedAt: 12 });
+    const older = cell(8, 4, 9);
+    older.enemies.push(enemy);
+    older.allies.push({ ...newer.allies[0], reportedAt: 9, x: 7, troops: 500 });
+    state = deliver(state, [older]);
+    expect(getPlayerView(state).knownEnemies).toHaveLength(0);
+    expect(getPlayerView(state).units.find((unit) => unit.id === "p1")).toMatchObject({ x: 8, troops: 400, reportedAt: 12 });
+    const home = BATTLES[state.battleId].bases.player;
+    state.messengers.push({
+      id: "older-unit-status", faction: "player", ...home, destination: home,
+      moveProgress: 0, status: "traveling", purpose: "status", targetUnitId: "p1",
+      unitReport: { ...state.allyReports.p1, reportedAt: 10, x: 7, troops: 500, ackedOrderId: "order-1" },
+    });
+    state = tick(state);
+    expect(getPlayerView(state).units.find((unit) => unit.id === "p1")).toMatchObject({
+      x: 8, troops: 400, reportedAt: 12, latestArrivedPlayerOrderId: "order-1",
+    });
+    state.messengers.push({
+      id: "late-scout-report", faction: "player", ...home, destination: home,
+      moveProgress: 0, status: "traveling", purpose: "report", report: enemy,
+    });
+    state = tick(state);
+    expect(getPlayerView(state).knownEnemies).toHaveLength(0);
+  });
+
+  it("新しい異常なし観測が戦闘を消し、古い観測では再表示しない", () => {
+    let state = quietBattle();
+    state.time = 20;
+    const attack: ObservedAttack = {
+      attackerUnitId: "p1", targetUnitId: "e1",
+      attackerPosition: { x: 8, y: 4 }, targetPosition: { x: 9, y: 4 },
+      attackerFaction: "player", attackerName: "先鋒隊", targetName: "敵先鋒", observedAt: 10,
+    };
+    const first = cell(8, 4, 10);
+    const second = cell(9, 4, 10);
+    first.attacks.push(attack);
+    second.attacks.push(attack);
+    state = deliver(state, [first, second]);
+    expect(getPlayerView(state).reportedAttacks).toHaveLength(1);
+    state = deliver(state, [cell(8, 4, 12), cell(9, 4, 12)]);
+    expect(getPlayerView(state).reportedAttacks).toHaveLength(0);
+    state = deliver(state, [first, second]);
+    expect(getPlayerView(state).reportedAttacks).toHaveLength(0);
+  });
+
+  it("古い異常なし報告は新しく確認した敵を消さない", () => {
+    let state = quietBattle();
+    state.time = 20;
+    const seen = cell(8, 4, 15);
+    seen.enemies.push({
+      unitId: "e1", name: "敵先鋒", x: 8, y: 4, estimatedTroops: 400,
+      observedAt: 15, confidence: 85, estimatedRange: [340, 460],
+    });
+    state = deliver(state, [seen]);
+    state = deliver(state, [cell(8, 4, 12)]);
+    expect(getPlayerView(state).knownEnemies).toMatchObject([{ unitId: "e1", observedAt: 15, x: 8, y: 4 }]);
+  });
+
+  it("イージーでは経路観測を追加せず従来の表示を維持する", () => {
+    let state = quietBattle("easy");
+    state = dispatchScout(state, { x: 3, y: 6 });
+    state = advance(state, 9);
+    expect(state.observedCells).toEqual({});
+    expect(getPlayerView(state).reportedAttacks).toEqual([]);
+    expect(getPlayerView(state).events.some((event) => event.text.includes("経路報告"))).toBe(false);
+  });
+});
+
 describe("hard mode messenger reports", () => {
   function hardDuel(mode: "easy" | "hard", seed = 7) {
     const state = startBattle(createInitialState(seed, "river-three", mode, "preparation"));
@@ -1325,7 +1520,7 @@ describe("hard mode messenger reports", () => {
 
     const later = getPlayerView(advance(hard, 30));
     expect(later.banners.some((banner) => banner.text === "先鋒隊、交戦開始！")).toBe(true);
-    expect(later.knownEnemies.find((enemy) => enemy.unitId === "e1")).toMatchObject({ observedAt: 1 });
+    expect(later.knownEnemies.find((enemy) => enemy.unitId === "e1")!.observedAt).toBeGreaterThan(1);
     expect(later.units.find((unit) => unit.id === "p1")!.reportedAt).toBeGreaterThan(0);
   });
 
