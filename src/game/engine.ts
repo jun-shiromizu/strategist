@@ -15,6 +15,7 @@ import {
   type GameMode,
   type GamePhase,
   type IntelligenceReport,
+  type Messenger,
   type Officer,
   type Order,
   type OrderKind,
@@ -24,6 +25,7 @@ import {
   type Scout,
   type Terrain,
   type Unit,
+  type UnitReport,
 } from "./model";
 
 const TERRAIN_COST: Record<Terrain, number> = {
@@ -159,6 +161,9 @@ export function createInitialState(
     messengers: [],
     reports: [],
     knownEnemies: { player: [], enemy: [] },
+    allyReports: {},
+    unitOutbox: {},
+    sightingReportedAt: {},
     events: [
       {
         id: "welcome",
@@ -209,6 +214,7 @@ export function createInitialState(
     state.units.push(makeUnit(`${prefix}-commander`, faction, `${prefix}-officer-commander`, name, base.x, base.y, COMMANDER_TROOPS, true));
     state.officers.push(makeOfficer(`${prefix}-officer-commander`, officer, stats));
   }
+  refreshAllyReports(state);
   state.replay.frames.push(replayFrame(state));
   state.replay.events.push(...state.events);
   return state;
@@ -277,6 +283,7 @@ function addEvent(
   text: string,
   audience: GameEvent["audience"] = "player",
   banner?: string,
+  source?: Unit,
 ): void {
   const event: GameEvent = {
     id: nextId(state, "event"),
@@ -286,9 +293,140 @@ function addEvent(
     ...(banner ? { banner } : {}),
   };
   state.replay.events.push(event);
-  if (audience !== "internal") {
-    state.events.push(event);
-    if (state.events.length > 100) state.events.shift();
+  if (audience === "player" && source && isReportedUnit(state, source)) {
+    outboxFor(state, source.id).events.push({ text, ...(banner ? { banner } : {}) });
+    return;
+  }
+  if (audience !== "internal") publishEvent(state, event);
+}
+
+function publishEvent(state: GameState, event: GameEvent): void {
+  state.events.push(event);
+  if (state.events.length > 100) state.events.shift();
+}
+
+// ハードモードの開戦後は、味方部隊の出来事を伝令が本陣へ届けるまで知らせない。
+function isReportedUnit(state: GameState, unit: Unit): boolean {
+  return state.mode === "hard" && state.phase === "battle" &&
+    unit.faction === "player" && !unit.isCommander;
+}
+
+function outboxFor(state: GameState, unitId: string): GameState["unitOutbox"][string] {
+  state.unitOutbox[unitId] ??= { events: [], observations: [] };
+  return state.unitOutbox[unitId];
+}
+
+function snapshotUnit(state: GameState, unit: Unit): UnitReport {
+  const acked = state.messengers.filter((messenger) =>
+    messenger.faction === "player" && messenger.purpose === "command" &&
+    messenger.targetUnitId === unit.id && messenger.order && messenger.status === "arrived" &&
+    !messenger.deliveryFailed,
+  ).at(-1);
+  const failed = state.messengers.filter((messenger) =>
+    messenger.faction === "player" && messenger.purpose === "command" &&
+    messenger.targetUnitId === unit.id && messenger.order && messenger.deliveryFailed,
+  ).at(-1);
+  return {
+    unitId: unit.id,
+    reportedAt: state.time,
+    x: unit.x,
+    y: unit.y,
+    troops: unit.troops,
+    morale: unit.morale,
+    fatigue: unit.fatigue,
+    moveProgress: unit.moveProgress,
+    lastCombatAt: unit.lastCombatAt,
+    order: unit.order
+      ? {
+        id: unit.order.id,
+        kind: unit.order.kind,
+        target: { ...unit.order.target },
+        issuer: unit.order.issuer,
+        issuedAt: unit.order.issuedAt,
+        encounterPolicy: unit.order.encounterPolicy,
+      }
+      : null,
+    ackedOrderId: acked?.order?.id ?? null,
+    failedOrderId: failed?.order?.id ?? null,
+  };
+}
+
+function refreshAllyReports(state: GameState): void {
+  for (const unit of state.units) {
+    if (unit.faction === "player" && !unit.isCommander) {
+      state.allyReports[unit.id] = snapshotUnit(state, unit);
+    }
+  }
+}
+
+const SIGHTING_REPORT_INTERVAL = 30;
+
+function queueSightingReports(state: GameState): void {
+  if (state.mode !== "hard") return;
+  for (const unit of state.units) {
+    if (unit.troops <= 0 || !isReportedUnit(state, unit)) continue;
+    for (const observation of unit.localKnownEnemies) {
+      if (observation.observedAt !== state.time) continue;
+      if (state.units.find((candidate) => candidate.id === observation.unitId)?.isCommander) continue;
+      const key = `${unit.id}:${observation.unitId}`;
+      const last = state.sightingReportedAt[key];
+      if (last !== undefined && state.time - last < SIGHTING_REPORT_INTERVAL) continue;
+      state.sightingReportedAt[key] = state.time;
+      const estimate = estimateTroops(observation.unitId, observation.estimatedTroops, state.time);
+      outboxFor(state, unit.id).observations.push({
+        ...observation,
+        estimatedTroops: estimate,
+        confidence: 85,
+        estimatedRange: [Math.round(estimate * 0.85), Math.round(estimate * 1.15)],
+      });
+    }
+  }
+}
+
+function flushUnitOutbox(state: GameState): void {
+  const home = BATTLES[state.battleId].bases.player;
+  for (const [unitId, box] of Object.entries(state.unitOutbox)) {
+    const unit = state.units.find((candidate) => candidate.id === unitId);
+    if (!unit) continue;
+    state.messengers.push({
+      id: nextId(state, "messenger"),
+      faction: "player",
+      x: unit.x,
+      y: unit.y,
+      destination: { ...home },
+      moveProgress: 0,
+      status: "traveling",
+      purpose: "status",
+      targetUnitId: unitId,
+      unitReport: snapshotUnit(state, unit),
+      observations: box.observations,
+      events: box.events,
+    });
+  }
+  state.unitOutbox = {};
+}
+
+function receiveStatusReport(state: GameState, messenger: Messenger): void {
+  const current = messenger.targetUnitId ? state.allyReports[messenger.targetUnitId] : undefined;
+  if (messenger.unitReport && (!current || current.reportedAt <= messenger.unitReport.reportedAt)) {
+    state.allyReports[messenger.unitReport.unitId] = structuredClone(messenger.unitReport);
+  }
+  for (const observation of messenger.observations ?? []) {
+    const known = state.knownEnemies.player.find((item) => item.unitId === observation.unitId);
+    if (known && known.observedAt > observation.observedAt) continue;
+    state.knownEnemies.player = [
+      ...state.knownEnemies.player.filter((item) => item.unitId !== observation.unitId),
+      structuredClone(observation),
+    ];
+  }
+  for (const pending of messenger.events ?? []) {
+    publishEvent(state, {
+      id: nextId(state, "event"),
+      time: state.time,
+      text: pending.text,
+      audience: "player",
+      ...(pending.banner ? { banner: pending.banner } : {}),
+    });
   }
 }
 
@@ -588,7 +726,8 @@ function moveMessengers(state: GameState): void {
         unit.troops > 0 &&
         Math.abs(unit.x - messenger.x) + Math.abs(unit.y - messenger.y) <= 1,
     );
-    if (intercepted && random(state) < 0.03) {
+    const guaranteed = state.mode === "hard" && messenger.faction === "player";
+    if (intercepted && !guaranteed && random(state) < 0.03) {
       messenger.status = "captured";
       addEvent(
         state,
@@ -604,6 +743,12 @@ function moveMessengers(state: GameState): void {
     const arrived = moveOneTile(state.battleId, messenger, messenger.destination);
     if (!arrived) continue;
 
+    if (messenger.purpose === "status") {
+      messenger.status = "arrived";
+      receiveStatusReport(state, messenger);
+      continue;
+    }
+
     if (messenger.purpose === "report" && messenger.report) {
       const report: IntelligenceReport = {
         ...messenger.report,
@@ -611,23 +756,24 @@ function moveMessengers(state: GameState): void {
         id: nextId(state, "report"),
       };
       state.reports.push(report);
-      state.knownEnemies.player = [
-        ...state.knownEnemies.player.filter(
-          (item) => item.unitId !== report.unitId,
-        ),
-        {
-          unitId: report.unitId,
-          name: report.name,
-          officerName: report.officerName,
-          officerTendency: report.officerTendency,
-          x: report.x,
-          y: report.y,
-          estimatedTroops: report.estimatedTroops,
-          observedAt: report.observedAt,
-          confidence: report.confidence,
-          estimatedRange: report.estimatedRange,
-        },
-      ];
+      const known = state.knownEnemies.player.find((item) => item.unitId === report.unitId);
+      if (state.mode !== "hard" || !known || known.observedAt <= report.observedAt) {
+        state.knownEnemies.player = [
+          ...state.knownEnemies.player.filter((item) => item.unitId !== report.unitId),
+          {
+            unitId: report.unitId,
+            name: report.name,
+            officerName: report.officerName,
+            officerTendency: report.officerTendency,
+            x: report.x,
+            y: report.y,
+            estimatedTroops: report.estimatedTroops,
+            observedAt: report.observedAt,
+            confidence: report.confidence,
+            estimatedRange: report.estimatedRange,
+          },
+        ];
+      }
       messenger.status = "arrived";
       addEvent(state, `${report.name}の斥候報告が本陣に到着しました。`);
       continue;
@@ -651,7 +797,11 @@ function moveMessengers(state: GameState): void {
         : messenger.order;
       unit.engagement = null;
       unit.moveProgress = 0;
-      addEvent(state, `${unit.name}に命令が到着しました。`, unit.faction);
+      addEvent(state, `${unit.name}に命令が到着しました。`, unit.faction, undefined, unit);
+    } else if (unit && unit.troops <= 0 && messenger.order && isReportedUnit(state, unit)) {
+      messenger.status = "arrived";
+      messenger.deliveryFailed = true;
+      addEvent(state, `${unit.name}は敗走しており、命令を届けられませんでした。`, "player", undefined, unit);
     } else {
       messenger.status = "captured";
       addEvent(state, "伝令が目的地に到着できませんでした。", messenger.faction);
@@ -689,7 +839,7 @@ function moveUnits(state: GameState): void {
     updateEncounters(state);
     if (arrived) {
       if (!unit.engagement && (unit.order.kind === "move" || unit.order.kind === "retreat")) {
-        addEvent(state, `${unit.name}が指定地点に到着しました。`, unit.faction);
+        addEvent(state, `${unit.name}が指定地点に到着しました。`, unit.faction, undefined, unit);
         unit.order = null;
       }
     }
@@ -822,7 +972,7 @@ function updateOfficerAutonomy(state: GameState): void {
       };
       const reason = "士気の低下を受けて";
       addEvent(state, `${officer.name}（${unit.name}）は${reason}独自判断で後退を始めました。`, unit.faction,
-        `${officer.name}、${reason}独自判断で後退！`);
+        `${officer.name}、${reason}独自判断で後退！`, unit);
       continue;
     }
     const enemy = unit.localKnownEnemies
@@ -851,7 +1001,7 @@ function updateOfficerAutonomy(state: GameState): void {
       };
       const reason = "敵の優勢を見て";
       addEvent(state, `${officer.name}（${unit.name}）は${reason}独自判断で後退を始めました。`, unit.faction,
-        `${officer.name}、${reason}独自判断で後退！`);
+        `${officer.name}、${reason}独自判断で後退！`, unit);
       continue;
     }
     if (relativeStrength < attackThreshold && officer.aggression < 70) continue;
@@ -868,6 +1018,7 @@ function updateOfficerAutonomy(state: GameState): void {
       `${officer.name}（${unit.name}）は好機と見て独自に出撃しました。`,
       unit.faction,
       `${officer.name}、好機と見て独自判断で出撃！`,
+      unit,
     );
   }
 }
@@ -964,17 +1115,19 @@ function resolveCombat(state: GameState): void {
     if (unit.faction === "player") {
       const wasEngaged = state.engagedUnitIds.includes(unit.id);
       if (engaged.has(unit.id) && !wasEngaged) {
-        addEvent(state, `${unit.name}が交戦を開始しました。`, "player", `${unit.name}、交戦開始！`);
+        addEvent(state, `${unit.name}が交戦を開始しました。`, "player", `${unit.name}、交戦開始！`, unit);
       } else if (!engaged.has(unit.id) && wasEngaged) {
-        addEvent(state, `${unit.name}の交戦が終了しました。`);
+        addEvent(state, `${unit.name}の交戦が終了しました。`, "player", undefined, unit);
       }
     } else if (unit.isCommander && engaged.has(unit.id) && !state.engagedUnitIds.includes(unit.id)) {
       addEvent(state, `${unit.name}との交戦が始まりました。`, "player", `${unit.name}と交戦開始！`);
     }
-    const seenByPlayer = unit.faction === "player"
-      ? null
-      : unit.isCommander || attackers.some((ally) => ally.faction === "player" &&
-        ally.localKnownEnemies.some((o) => o.unitId === unit.id && o.observedAt === state.time));
+    const observers = unit.faction === "player" ? [] : attackers.filter((ally) => ally.faction === "player" &&
+      ally.localKnownEnemies.some((o) => o.unitId === unit.id && o.observedAt === state.time));
+    const seenByPlayer = unit.faction === "player" ? null : unit.isCommander || observers.length > 0;
+    const reporter = unit.isCommander || observers.some((ally) => ally.isCommander)
+      ? undefined
+      : observers[0];
     if (damage > 0) {
       unit.troops = Math.max(0, unit.troops - damage);
       unit.morale = Math.max(0, unit.morale - Math.ceil(damage / 12));
@@ -991,12 +1144,12 @@ function resolveCombat(state: GameState): void {
         ? `${unit.name}が討ち取られました。`
         : lostMorale ? `${unit.name}は士気を失い、潰走しました。` : `${unit.name}は潰走しました。`;
       if (unit.faction === "player") {
-        addEvent(state, text, unit.faction, unit.isCommander ? `${unit.name}、討ち取られる！` : `${unit.name}、敗走！`);
+        addEvent(state, text, unit.faction, unit.isCommander ? `${unit.name}、討ち取られる！` : `${unit.name}、敗走！`, unit);
       } else {
         addEvent(state, text, unit.faction);
         if (seenByPlayer) {
           addEvent(state, unit.isCommander ? text : lostMorale ? `${unit.name}が敗走しました。` : `${unit.name}を撃破しました。`, "player",
-            unit.isCommander ? `${unit.name}を撃破！` : lostMorale ? `${unit.name}、敗走！` : `${unit.name}を撃破！`);
+            unit.isCommander ? `${unit.name}を撃破！` : lostMorale ? `${unit.name}、敗走！` : `${unit.name}を撃破！`, reporter);
         }
       }
       unit.order = null;
@@ -1073,6 +1226,7 @@ function updateBaseApproach(state: GameState): void {
     }
     if (announced || distance > BASE_APPROACH_RADIUS) continue;
     const seen = state.units.some((unit) => unit.faction === "player" && unit.troops > 0 &&
+      (state.mode !== "hard" || unit.isCommander) &&
       unit.localKnownEnemies.some((o) => o.unitId === enemy.id && o.observedAt === state.time));
     if (!seen) continue;
     state.approachingBaseIds.push(enemy.id);
@@ -1084,6 +1238,7 @@ export function startBattle(original: GameState): GameState {
   if (original.phase !== "preparation") return original;
   const state = cloneState(original);
   state.phase = "battle";
+  refreshAllyReports(state);
   addEvent(state, "開戦しました。");
   return state;
 }
@@ -1104,6 +1259,8 @@ export function tick(original: GameState): GameState {
   resolveCombat(state);
   updateLocalObservations(state);
   updateBaseApproach(state);
+  queueSightingReports(state);
+  flushUnitOutbox(state);
   updateVictory(state);
   state.replay.frames.push(replayFrame(state));
   return state;
@@ -1121,8 +1278,10 @@ function estimateTroops(unitId: string, troops: number, time: number): number {
 export function getPlayerView(state: GameState): PlayerView {
   const visibleEnemies = new Map<string, Pick<EnemyObservation, "unitId" | "x" | "y">>();
   const visibleEnemyEstimates = new Map<string, Pick<EnemyObservation, "unitId" | "estimatedTroops">>();
+  const hardBattle = state.mode === "hard" && state.phase === "battle";
   for (const unit of state.units) {
     if (unit.faction !== "player" || unit.troops <= 0) continue;
+    if (hardBattle && !unit.isCommander) continue;
     for (const observation of unit.localKnownEnemies) {
       if (observation.observedAt !== state.time) continue;
       const { unitId, x, y } = observation;
@@ -1140,6 +1299,9 @@ export function getPlayerView(state: GameState): PlayerView {
   const visibleAttacks = findAttackPairs(state.units).filter(({ attackerUnitId, targetUnitId }) => {
     const attacker = unitsById.get(attackerUnitId)!;
     const target = unitsById.get(targetUnitId)!;
+    if (hardBattle && [attacker, target].some((unit) => unit.faction === "player" && !unit.isCommander)) {
+      return false;
+    }
     return (attacker.faction !== "enemy" || visibleEnemyIds.has(attackerUnitId)) &&
       (target.faction !== "enemy" || visibleEnemyIds.has(targetUnitId));
   });
@@ -1165,23 +1327,53 @@ export function getPlayerView(state: GameState): PlayerView {
     status: state.status,
     units: state.units
       .filter((unit) => unit.faction === "player" && !unit.isCommander)
-      .map(({ localKnownEnemies: _localKnownEnemies, engagement: _engagement, panicDirections: _panicDirections, ...unit }) => ({
-        ...structuredClone(unit),
-        latestArrivedPlayerOrderId: latestArrivedPlayerCommandByUnit.get(unit.id) ?? null,
-        order: unit.order
+      .map(({ localKnownEnemies: _localKnownEnemies, engagement: _engagement, panicDirections: _panicDirections, ...live }) => {
+        const report = hardBattle ? state.allyReports[live.id] : undefined;
+        const { order, ...unit } = report
           ? {
-            id: unit.order.id,
-            kind: unit.order.kind,
-            target: structuredClone(unit.order.target),
-            issuer: unit.order.issuer,
-            issuedAt: unit.order.issuedAt,
-            encounterPolicy: unit.order.encounterPolicy,
+            ...live,
+            x: report.x,
+            y: report.y,
+            troops: report.troops,
+            morale: report.morale,
+            fatigue: report.fatigue,
+            moveProgress: report.moveProgress,
+            lastCombatAt: report.lastCombatAt,
+            order: report.order,
           }
-          : null,
-      })),
-    pendingOrders: state.messengers.flatMap((messenger) =>
-      messenger.faction === "player" &&
-      messenger.status === "traveling" &&
+          : live;
+        return {
+          ...structuredClone(unit),
+          latestArrivedPlayerOrderId: report
+            ? report.ackedOrderId
+            : latestArrivedPlayerCommandByUnit.get(unit.id) ?? null,
+          reportedAt: report?.reportedAt ?? null,
+          order: order
+            ? {
+              id: order.id,
+              kind: order.kind,
+              target: structuredClone(order.target),
+              issuer: order.issuer,
+              issuedAt: order.issuedAt,
+              encounterPolicy: order.encounterPolicy,
+            }
+            : null,
+        };
+      }),
+    pendingOrders: state.messengers.flatMap((messenger) => {
+      const awaitingReport = hardBattle && messenger.status === "arrived" &&
+        messenger.targetUnitId !== undefined && messenger.order !== undefined &&
+        state.allyReports[messenger.targetUnitId]?.ackedOrderId !== messenger.order.id &&
+        state.allyReports[messenger.targetUnitId]?.failedOrderId !== messenger.order.id;
+      const courier = awaitingReport
+        ? state.messengers.find((candidate) =>
+          candidate.purpose === "status" && candidate.status === "traveling" &&
+          candidate.targetUnitId === messenger.targetUnitId &&
+          (candidate.unitReport?.ackedOrderId === messenger.order?.id ||
+           candidate.unitReport?.failedOrderId === messenger.order?.id))
+        : messenger;
+      return messenger.faction === "player" &&
+      (messenger.status === "traveling" || awaitingReport) &&
       messenger.purpose === "command" &&
       messenger.targetUnitId &&
       messenger.order &&
@@ -1195,14 +1387,14 @@ export function getPlayerView(state: GameState): PlayerView {
               : structuredClone(messenger.order.target),
             issuedAt: messenger.order.issuedAt,
           },
-          courier: {
-            x: messenger.x,
-            y: messenger.y,
-            destination: structuredClone(messenger.destination),
-          },
+          arrivalEstimateSeconds: courier
+            ? Math.max(1, (Math.abs(courier.x - courier.destination.x) +
+              Math.abs(courier.y - courier.destination.y)) * 2)
+            : null,
+          awaitingReport,
         }]
-        : [],
-    ),
+        : [];
+    }),
     officers: state.officers
       .filter((officer) =>
         state.units.some(
@@ -1261,7 +1453,8 @@ export function getPlayerView(state: GameState): PlayerView {
     messengers: state.messengers
       .filter(
         (messenger) =>
-          messenger.faction === "player" && messenger.status === "traveling",
+          messenger.faction === "player" && messenger.status === "traveling" &&
+          !(hardBattle && (messenger.purpose === "status" || messenger.purpose === "command")),
       )
       .map(({ id, x, y, purpose }) => ({ id, x, y, purpose })),
     reports: state.reports.map((report) => structuredClone(report)),

@@ -153,7 +153,7 @@ describe("simulation", () => {
     expect(pendingView.pendingOrders).toMatchObject([{
       unitId: "p2",
       order: { kind: "move", target: { x: 8, y: 6 } },
-      courier: { destination: { x: 3, y: 6 } },
+      arrivalEstimateSeconds: 4,
     }]);
     expect(pendingView.units.find((unit) => unit.id === "p2")?.order).toBeNull();
 
@@ -1183,5 +1183,189 @@ describe("battle banners and combat log", () => {
     expect(estimate).toBeLessThanOrEqual(580);
     expect(estimate % 10).toBe(0);
     expect(getPlayerView(createInitialState(7)).visibleEnemyEstimates).toEqual([]);
+  });
+});
+
+describe("hard mode messenger reports", () => {
+  function hardDuel(mode: "easy" | "hard", seed = 7) {
+    const state = startBattle(createInitialState(seed, "river-three", mode, "preparation"));
+    for (const unit of state.units) if (unit.id !== "p1" && unit.id !== "e1" && !unit.isCommander) unit.troops = 0;
+    Object.assign(state.units.find((unit) => unit.id === "p1")!, { x: 5, y: 4 });
+    Object.assign(state.units.find((unit) => unit.id === "e1")!, {
+      x: 6, y: 4, troops: 500, order: { id: "hold", kind: "wait", target: { x: 6, y: 4 }, issuedAt: 0 },
+    });
+    return state;
+  }
+
+  it("shows ally units as of their last report in hard mode but live in easy mode", () => {
+    const moved = (mode: "easy" | "hard") => {
+      const state = hardDuel(mode);
+      state.units.find((unit) => unit.id === "p1")!.x = 9;
+      return getPlayerView(advance(state, 2)).units.find((unit) => unit.id === "p1")!;
+    };
+    expect(moved("hard")).toMatchObject({ x: 3, reportedAt: 0 });
+    expect(moved("easy")).toMatchObject({ x: 9, reportedAt: null });
+  });
+
+  it("hides hard-mode command couriers without exposing their coordinates while retaining the arrival estimate", () => {
+    const hard = issueOrder(hardDuel("hard"), "p1", "move", { x: 7, y: 4 });
+    const easy = issueOrder(hardDuel("easy"), "p1", "move", { x: 7, y: 4 });
+    const command = hard.messengers.find((messenger) => messenger.purpose === "command")!;
+    hard.messengers.push({
+      id: "scout-report", faction: "player", x: 7, y: 4,
+      destination: BATTLES[hard.battleId].bases.player, moveProgress: 0,
+      status: "traveling", purpose: "report",
+      report: {
+        unitId: "e1", name: "敵先鋒", x: 8, y: 4, estimatedTroops: 500,
+        observedAt: 0, confidence: 85, estimatedRange: [425, 575],
+      },
+    });
+    const view = getPlayerView(hard);
+
+    expect(view.units.find((unit) => unit.id === "p1")?.x).toBe(3);
+    expect(command.destination.x).toBe(5);
+    expect(view.messengers.some((messenger) => messenger.id === command.id)).toBe(false);
+    expect(view.messengers.some((messenger) => messenger.id === "scout-report")).toBe(true);
+    expect(view.pendingOrders[0]).toMatchObject({
+      unitId: "p1", order: { kind: "move", target: { x: 7, y: 4 } }, arrivalEstimateSeconds: 12,
+    });
+    expect(view.pendingOrders[0]).not.toHaveProperty("courier");
+    expect(getPlayerView(easy).messengers.some((messenger) => messenger.purpose === "command")).toBe(true);
+    expect(getPlayerView(easy).pendingOrders[0].arrivalEstimateSeconds).toBe(12);
+  });
+
+  it("hides sighted enemies and combat banners until a report messenger reaches the base", () => {
+    const hard = advance(hardDuel("hard"), 5);
+    const early = getPlayerView(hard);
+    expect(early.visibleEnemies).toEqual([]);
+    expect(early.knownEnemies).toEqual([]);
+    expect(early.banners).toEqual([]);
+    expect(hard.messengers.some((messenger) => messenger.purpose === "status" && messenger.status === "traveling")).toBe(true);
+    expect(early.messengers.some((messenger) => messenger.purpose === "status")).toBe(false);
+    expect(getPlayerView(advance(hardDuel("easy"), 5)).banners.some((banner) => banner.text.includes("交戦開始"))).toBe(true);
+
+    const later = getPlayerView(advance(hard, 30));
+    expect(later.banners.some((banner) => banner.text === "先鋒隊、交戦開始！")).toBe(true);
+    expect(later.knownEnemies.find((enemy) => enemy.unitId === "e1")).toMatchObject({ observedAt: 1 });
+    expect(later.units.find((unit) => unit.id === "p1")!.reportedAt).toBeGreaterThan(0);
+  });
+
+  it("returns the command messenger with the unit status after delivering an order", () => {
+    let state = hardDuel("hard");
+    state.units.find((unit) => unit.id === "e1")!.troops = 0;
+    state = issueOrder(state, "p1", "wait", { x: 5, y: 4 });
+    let delivered = false;
+    for (let i = 0; i < 60 && !delivered; i += 1) {
+      state = tick(state);
+      delivered = state.units.find((unit) => unit.id === "p1")!.order !== null;
+    }
+    expect(delivered).toBe(true);
+    let view = getPlayerView(state);
+    expect(view.events.some((event) => event.text.includes("命令が到着"))).toBe(false);
+    expect(view.pendingOrders[0]).toMatchObject({ unitId: "p1", awaitingReport: true });
+    expect(view.units[0].latestArrivedPlayerOrderId).toBeNull();
+
+    state = advance(state, 30);
+    view = getPlayerView(state);
+    expect(view.events.some((event) => event.text.includes("命令が到着"))).toBe(true);
+    expect(view.pendingOrders).toEqual([]);
+    expect(view.units[0]).toMatchObject({ order: { kind: "wait" } });
+    expect(view.units[0].latestArrivedPlayerOrderId).toBe(view.units[0].order?.id);
+  });
+
+  it("uses the report carrying the issued order for the return estimate, not an earlier sighting report", () => {
+    let state = issueOrder(hardDuel("hard"), "p1", "wait", { x: 5, y: 4 });
+    for (let i = 0; i < 60 && !state.messengers.some((messenger) =>
+      messenger.purpose === "command" && messenger.status === "arrived"); i += 1) {
+      state = tick(state);
+    }
+    const command = state.messengers.find((messenger) => messenger.purpose === "command" && messenger.status === "arrived")!;
+    const matching = state.messengers.find((messenger) =>
+      messenger.purpose === "status" && messenger.unitReport?.ackedOrderId === command.order?.id)!;
+    expect(matching).toBeDefined();
+    const earlier = {
+      ...structuredClone(matching),
+      id: "earlier-sighting",
+      x: 2,
+      y: 6,
+      unitReport: { ...matching.unitReport!, ackedOrderId: null },
+    };
+    state.messengers.splice(state.messengers.indexOf(matching), 0, earlier);
+
+    expect(getPlayerView(state).pendingOrders[0].arrivalEstimateSeconds).toBe(
+      Math.max(1, (Math.abs(matching.x - matching.destination.x) +
+        Math.abs(matching.y - matching.destination.y)) * 2),
+    );
+    expect(getPlayerView(state).messengers.map((messenger) => messenger.id)).not.toContain(earlier.id);
+  });
+
+  it("keeps the newest enemy observation on the map when an older scout report arrives", () => {
+    let state = hardDuel("hard");
+    const newer = {
+      unitId: "e1", name: "敵先鋒", x: 8, y: 4, estimatedTroops: 300,
+      observedAt: 10, confidence: 85, estimatedRange: [250, 350] as [number, number],
+    };
+    const older = { ...newer, x: 6, estimatedTroops: 500, observedAt: 2 };
+    state.time = 10;
+    state.knownEnemies.player = [newer];
+    state.messengers.push({
+      id: "old-scout-report", faction: "player", ...BATTLES[state.battleId].bases.player,
+      destination: BATTLES[state.battleId].bases.player, moveProgress: 0,
+      status: "traveling", purpose: "report", report: older,
+    });
+
+    state = tick(state);
+    expect(getPlayerView(state).knownEnemies.find((enemy) => enemy.unitId === "e1")).toEqual(newer);
+    expect(getPlayerView(state).reports).toMatchObject([{ ...older, arrivedAt: 11 }]);
+  });
+
+  it("returns a failed command report after its target has routed", () => {
+    let state = hardDuel("hard");
+    state.units.find((unit) => unit.id === "e1")!.troops = 0;
+    state = issueOrder(state, "p1", "wait", { x: 5, y: 4 });
+    state.units.find((unit) => unit.id === "p1")!.troops = 0;
+    for (let i = 0; i < 60 && !state.messengers.some((messenger) =>
+      messenger.purpose === "command" && messenger.deliveryFailed); i += 1) {
+      state = tick(state);
+    }
+
+    const command = state.messengers.find((messenger) => messenger.deliveryFailed)!;
+    expect(command.status).toBe("arrived");
+    const before = getPlayerView(state);
+    expect(before.units[0].troops).toBeGreaterThan(0);
+    expect(before.units[0].latestArrivedPlayerOrderId).toBeNull();
+    expect(before.events.some((event) => event.text.includes("命令を届けられません"))).toBe(false);
+    expect(before.pendingOrders[0]).toMatchObject({ awaitingReport: true });
+
+    state = advance(state, 30);
+    const after = getPlayerView(state);
+    expect(after.units[0].troops).toBe(0);
+    expect(after.units[0].latestArrivedPlayerOrderId).toBeNull();
+    expect(after.events.some((event) => event.text.includes("命令を届けられません"))).toBe(true);
+    expect(after.pendingOrders).toEqual([]);
+    expect(state.messengers.some((messenger) => messenger.faction === "player" && messenger.status === "captured")).toBe(false);
+  });
+
+  it("never captures player messengers in hard mode", () => {
+    for (let seed = 1; seed <= 30; seed += 1) {
+      let state = hardDuel("hard", seed);
+      state = issueOrder(state, "p1", "wait", { x: 5, y: 4 });
+      state = advance(state, 40);
+      expect(state.messengers.some((messenger) => messenger.faction === "player" && messenger.status === "captured")).toBe(false);
+    }
+  });
+
+  it("shows enemies near the base and commander combat immediately in hard mode", () => {
+    const state = hardDuel("hard");
+    Object.assign(state.units.find((unit) => unit.id === "e1")!, { x: 2, y: 6 });
+    const view = getPlayerView(advance(state, 1));
+    expect(view.visibleEnemies).toMatchObject([{ unitId: "e1" }]);
+    expect(view.banners.some((banner) => banner.text === "敵先鋒、本陣に接近！")).toBe(true);
+
+    Object.assign(state.units.find((unit) => unit.id === "e1")!, {
+      x: 1, y: 7, order: { id: "hold", kind: "wait", target: { x: 1, y: 7 }, issuedAt: 0 },
+    });
+    const fight = getPlayerView(advance(state, 5));
+    expect(fight.banners.some((banner) => banner.text === "総大将、交戦開始！")).toBe(true);
   });
 });

@@ -12,6 +12,7 @@ const bannerScenario = vi.hoisted(() => ({
   commanderOverlap: false,
   enemyCommanderOverlap: false,
   staleEnemyReportOverlap: false,
+  reportedEnemy: false,
   visibleEnemyOfficer: false,
   enemyOfficerReport: false,
   autonomyOrderDuringDispatch: false,
@@ -31,7 +32,7 @@ vi.mock("./game/engine", async (importOriginal) => {
           pendingOrders: [{
             unitId: "p2",
             order: { kind: "wait", target: null, issuedAt: view.time },
-            courier: { x: 1, y: 6, destination: { x: 3, y: 6 } },
+            arrivalEstimateSeconds: 4,
           }],
         };
       }
@@ -74,7 +75,7 @@ vi.mock("./game/engine", async (importOriginal) => {
               target: { x: 8, y: 6 },
               issuedAt: view.time,
             },
-            courier: { x: 1, y: 6, destination: { x: 3, y: 6 } },
+            arrivalEstimateSeconds: 4,
           }],
         };
       }
@@ -106,6 +107,22 @@ vi.mock("./game/engine", async (importOriginal) => {
           }],
           visibleEnemies: [{ unitId: "e1", x: 15, y: 5 }],
           visibleEnemyEstimates: [{ unitId: "e1", estimatedTroops: 500 }],
+        };
+      }
+      if (bannerScenario.reportedEnemy) {
+        return {
+          ...view,
+          knownEnemies: [{
+            unitId: "e1",
+            name: "敵先鋒",
+            x: 15,
+            y: 5,
+            estimatedTroops: 500,
+            observedAt: 0,
+            confidence: 85,
+            estimatedRange: [425, 575],
+          }],
+          visibleEnemies: [],
         };
       }
       if (bannerScenario.visibleEnemyOfficer) {
@@ -206,6 +223,7 @@ afterEach(() => {
   bannerScenario.commanderOverlap = false;
   bannerScenario.enemyCommanderOverlap = false;
   bannerScenario.staleEnemyReportOverlap = false;
+  bannerScenario.reportedEnemy = false;
   bannerScenario.visibleEnemyOfficer = false;
   bannerScenario.enemyOfficerReport = false;
   bannerScenario.autonomyOrderDuringDispatch = false;
@@ -521,6 +539,42 @@ describe("battlefield interface", () => {
     await user.keyboard("{Enter}");
 
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Ⅱ 停止" }));
+  });
+
+  it("labels hard-mode ally markers with the age of their last report", () => {
+    vi.useFakeTimers();
+    try {
+      render(<App />);
+      const briefing = screen.getByRole("dialog", { name: "新しい軍議" });
+      fireEvent.click(within(briefing).getByRole("radio", { name: /ハード/ }));
+      fireEvent.click(within(briefing).getByRole("button", { name: /田字路の戦いを開始/ }));
+      beginBattle();
+      act(() => { vi.advanceTimersByTime(3000); });
+
+      expect(screen.getAllByRole("button", { name: /を選択（3秒前の報告）/ }).length).toBeGreaterThan(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("shows reported enemy freshness on the map in hard mode", () => {
+    vi.useFakeTimers();
+    try {
+      bannerScenario.reportedEnemy = true;
+      render(<App />);
+      const briefing = screen.getByRole("dialog", { name: "新しい軍議" });
+      fireEvent.click(within(briefing).getByRole("radio", { name: /ハード/ }));
+      fireEvent.click(within(briefing).getByRole("button", { name: /田字路の戦いを開始/ }));
+      beginBattle();
+      act(() => { vi.advanceTimersByTime(3000); });
+
+      const marker = document.querySelector(".known-enemy:not(.visible-enemy)");
+      expect(marker).not.toBeNull();
+      expect(marker?.querySelector(".report-age")?.textContent).toBe("3秒前");
+      expect(marker?.textContent).toContain("約500");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("hides the hard-mode battlefield while help pauses active play", () => {

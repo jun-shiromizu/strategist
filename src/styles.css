@@ -604,6 +604,17 @@ h1 span {
   pointer-events: none;
 }
 
+.friendly-unit.reported circle {
+  stroke-dasharray: 4 3;
+  opacity: 0.7;
+}
+
+.friendly-unit text.report-age,
+.known-enemy text.report-age {
+  fill: #f1d27e;
+  font-size: 9px;
+}
+
 .friendly-unit.selected circle {
   stroke: #f1d27e;
   stroke-width: 3px;
