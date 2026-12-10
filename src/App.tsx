@@ -79,7 +79,7 @@ const modeLabels: Record<GameMode, string> = { easy: "イージー", hard: "ハ�
 
 const modeDescriptions: Record<GameMode, string> = {
   easy: "現行のルールで遊べます。味方部隊の状況は常に画面で確認できます。",
-  hard: "敵が強くなるわけではありません。停止中は戦況を隠し、発令や斥候派遣ができません。斥候は同時に2隊までしか派遣できません。",
+  hard: "敵が強くなるわけではありません。味方部隊の位置・兵力・士気や、味方が見つけた敵は、伝令が本陣へ報告を届けて初めて分かり、鮮度付きで表示されます（伝令は捕捉されません）。停止中は戦況を隠し、発令や斥候派遣ができません。斥候は同時に2隊までしか派遣できません。",
 };
 
 const officerStatLabels = [
@@ -718,7 +718,7 @@ function App() {
                     pointerEvents="none"
                   >
                     <circle r={sharesTileWithCommander ? 10 : 13} />
-                    <title>{enemy.name}{enemy.officerName && ` · ${enemy.officerName}（${enemy.officerTendency}）`}</title>
+                    <title>{enemy.name}{enemy.officerName && ` · ${enemy.officerName}（${enemy.officerTendency}）`} · {formatElapsedTime(age)}の情報</title>
                     <text y="4" textAnchor="middle">敵</text>
                     <text y={sharesTileWithCommander ? 16 : 25} textAnchor="middle" className="unit-count">
                       約{enemy.estimatedTroops}
@@ -773,7 +773,7 @@ function App() {
                 return (
                   <g
                     key={unit.id}
-                    className={`unit-marker friendly-unit ${selectedUnitId === unit.id ? "selected" : ""}`}
+                    className={`unit-marker friendly-unit ${unit.reportedAt !== null ? "reported" : ""} ${selectedUnitId === unit.id ? "selected" : ""}`}
                     transform={`translate(${unit.x * CELL + CELL / 2 + offset}, ${unit.y * CELL + CELL / 2 + offset})`}
                     onClick={(event) => {
                       event.stopPropagation();
@@ -788,13 +788,21 @@ function App() {
                       if (wizard === "unit" || (wizard === null && infoPanel === null)) selectUnit(unit.id);
                       else handleTileClick({ x: unit.x, y: unit.y });
                     }}
-                    aria-label={`${unit.name}・${view.officers.find((officer) => officer.id === unit.officerId)?.name ?? ""}を選択`}
+                    aria-label={`${unit.name}・${view.officers.find((officer) => officer.id === unit.officerId)?.name ?? ""}を選択${unit.reportedAt !== null ? `（${formatElapsedTime(view.time - unit.reportedAt)}の報告）` : ""}`}
                   >
+                    {unit.reportedAt !== null && (
+                      <title>{unit.name} · {formatElapsedTime(view.time - unit.reportedAt)}の報告時点の位置</title>
+                    )}
                     <circle r={sharesTileWithCommander ? 10 : 13} />
                     <text y="4" textAnchor="middle">{unit.name.slice(0, 1)}</text>
                     <text y={sharesTileWithCommander ? 16 : 25} textAnchor="middle" className={`unit-count ${lossFlashes[unit.id] ? "troop-loss" : ""}`}>
                       {unit.troops}
                     </text>
+                    {unit.reportedAt !== null && (
+                      <text y={sharesTileWithCommander ? 27 : 36} textAnchor="middle" className="report-age">
+                        {formatElapsedTime(view.time - unit.reportedAt)}
+                      </text>
+                    )}
                     {lossFlashes[unit.id] && (
                       <text key={lossFlashes[unit.id].seq} y="-24" textAnchor="middle" className="troop-loss-popup">
                         −{lossFlashes[unit.id].amount}
@@ -910,6 +918,9 @@ function App() {
               <p>{selectedUnit.name} · {view.officers.find((officer) => officer.id === selectedUnit.officerId)?.name}</p>
               <section className="selected-unit-status" role="group" aria-label={`${selectedUnit.name}の状態`}>
                 <p>兵力 {selectedUnit.troops} · 士気 {selectedUnit.morale} · 疲労 {selectedUnit.fatigue}</p>
+                {selectedUnit.reportedAt !== null && (
+                  <p>{formatElapsedTime(view.time - selectedUnit.reportedAt)}の報告（現在の状況ではありません）</p>
+                )}
                 <p>現在の命令：{selectedUnit.order
                   ? `${orderLabels[selectedUnit.order.kind]}${selectedUnit.order.encounterPolicy ? `（${encounterLabels[selectedUnit.order.encounterPolicy]}）` : ""}`
                   : "なし"}</p>
@@ -1011,13 +1022,18 @@ function App() {
                 return <li key={unit.id}>
                   <div className="report-title"><strong>{unit.name} · {officer?.name}</strong></div>
                   <p>{unit.troops}兵 · 士気 {unit.morale} · 疲労 {unit.fatigue}</p>
+                  {unit.reportedAt !== null && (
+                    <p>{formatElapsedTime(view.time - unit.reportedAt)}の報告 · 位置 ({unit.x + 1}, {unit.y + 1})</p>
+                  )}
                   <p>現在の命令：{unit.order ? `${orderLabels[unit.order.kind]}${unit.order.encounterPolicy ? `（${encounterLabels[unit.order.encounterPolicy]}）` : ""}` : "なし"}</p>
                   {commandMarker && <>
                     <p>命令の目的地：{commandMarker.target
                       ? `(${commandMarker.target.x + 1}, ${commandMarker.target.y + 1})`
                       : "命令到着時の現在地"}</p>
                     <p>{commandMarker.pending
-                      ? `伝令の到着見込み：あと約${estimateArrivalSeconds(commandMarker.pending.courier, commandMarker.pending.courier.destination)}秒`
+                      ? commandMarker.pending.awaitingReport
+                        ? `命令は到着済み：帰還報告まであと約${estimateArrivalSeconds(commandMarker.pending.courier, commandMarker.pending.courier.destination)}秒`
+                        : `伝令の到着見込み：あと約${estimateArrivalSeconds(commandMarker.pending.courier, commandMarker.pending.courier.destination)}秒`
                       : "命令の到着見込み：到着済み"}</p>
                   </>}
                   {officer && <OfficerSummary officer={officer} />}

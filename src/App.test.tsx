@@ -523,6 +523,22 @@ describe("battlefield interface", () => {
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Ⅱ 停止" }));
   });
 
+  it("labels hard-mode ally markers with the age of their last report", () => {
+    vi.useFakeTimers();
+    try {
+      render(<App />);
+      const briefing = screen.getByRole("dialog", { name: "新しい軍議" });
+      fireEvent.click(within(briefing).getByRole("radio", { name: /ハード/ }));
+      fireEvent.click(within(briefing).getByRole("button", { name: /田字路の戦いを開始/ }));
+      beginBattle();
+      act(() => { vi.advanceTimersByTime(3000); });
+
+      expect(screen.getAllByRole("button", { name: /を選択（3秒前の報告）/ }).length).toBeGreaterThan(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("hides the hard-mode battlefield while help pauses active play", () => {
     vi.useFakeTimers();
     try {

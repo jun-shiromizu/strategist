@@ -105,11 +105,33 @@ export interface Messenger {
   destination: Position;
   moveProgress: number;
   status: "traveling" | "arrived" | "captured";
-  purpose: "command" | "report";
+  purpose: "command" | "report" | "status";
   targetUnitId?: string;
   order?: Order;
   report?: EnemyObservation;
   scoutId?: string;
+  unitReport?: UnitReport;
+  observations?: EnemyObservation[];
+  events?: PendingUnitEvent[];
+}
+
+export interface UnitReport {
+  unitId: string;
+  reportedAt: number;
+  x: number;
+  y: number;
+  troops: number;
+  morale: number;
+  fatigue: number;
+  moveProgress: number;
+  lastCombatAt: number;
+  order: Pick<Order, "id" | "kind" | "target" | "issuer" | "issuedAt" | "encounterPolicy"> | null;
+  ackedOrderId: string | null;
+}
+
+export interface PendingUnitEvent {
+  text: string;
+  banner?: string;
 }
 
 export interface GameEvent {
@@ -164,6 +186,9 @@ export interface GameState {
   messengers: Messenger[];
   reports: IntelligenceReport[];
   knownEnemies: Record<FactionId, EnemyObservation[]>;
+  allyReports: Record<string, UnitReport>;
+  unitOutbox: Record<string, { events: PendingUnitEvent[]; observations: EnemyObservation[] }>;
+  sightingReportedAt: Record<string, number>;
   events: GameEvent[];
   approachingBaseIds: string[];
   engagedUnitIds: string[];
@@ -186,11 +211,13 @@ export interface PlayerView {
   units: Array<Omit<Unit, "order" | "localKnownEnemies" | "engagement" | "panicDirections"> & {
     order: Pick<Order, "id" | "kind" | "target" | "issuer" | "issuedAt" | "encounterPolicy"> | null;
     latestArrivedPlayerOrderId: string | null;
+    reportedAt: number | null;
   }>;
   pendingOrders: Array<{
     unitId: string;
     order: Pick<Order, "kind" | "issuedAt"> & { target: Position | null };
     courier: Pick<Messenger, "x" | "y" | "destination">;
+    awaitingReport: boolean;
   }>;
   officers: Officer[];
   playerCommanderOfficer: Officer;
