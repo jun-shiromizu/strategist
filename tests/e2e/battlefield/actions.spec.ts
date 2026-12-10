@@ -381,3 +381,24 @@ test("BATTLE-021: ハードで斥候の経路観測を帰還後に地図へ反�
   await expect(page.getByRole("dialog", { name: "戦況記録" }))
     .toContainText(/経路報告：\d+地点を観測、うち\d+地点は異常なし（敵影なし）。観測 06:00:\d{2}〜06:00:\d{2}/);
 });
+
+test("BATTLE-022: ハードで定期報告が到着後に部隊の行動と鮮度を更新する", async ({ page }) => {
+  await page.clock.install({ time: new Date("2026-01-01T00:00:00Z") });
+  await page.goto("/");
+  await page.clock.pauseAt(new Date("2026-01-02T00:00:00Z"));
+  const briefing = page.getByRole("dialog", { name: "新しい軍議" });
+  await briefing.getByRole("radio", { name: /^ハード/ }).check();
+  await briefing.getByRole("button", { name: /田字路の戦いを開始/ }).click();
+  await page.getByRole("button", { name: "⚔ 開戦" }).click();
+  await page.clock.runFor(60_000);
+  await page.getByRole("button", { name: "部隊", exact: true }).click();
+  const units = page.getByRole("dialog", { name: "味方部隊" });
+  const vanguard = units.getByRole("listitem").filter({ hasText: "先鋒隊" });
+  const middle = units.getByRole("listitem").filter({ hasText: "中軍" });
+  await expect(vanguard).toContainText("行動：待機中（1分0秒前の報告）");
+  await page.clock.runFor(10_000);
+  await expect(vanguard).toContainText("行動：待機中（10秒前の報告）");
+  await expect(vanguard).toContainText("10秒前の報告 · 位置");
+  await expect(middle).toContainText("行動：待機中（1分10秒前の報告）");
+  await expect(page.locator('g[aria-label^="先鋒隊・"]')).toHaveAttribute("aria-label", /10秒前の報告/);
+});

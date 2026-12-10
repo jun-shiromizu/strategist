@@ -166,6 +166,7 @@ export function createInitialState(
     knownEnemies: { player: [], enemy: [] },
     allyReports: {},
     allyStatusReportedAt: {},
+    nextPeriodicReportAt: {},
     observedCells: {},
     enemyObservedAt: {},
     reportedAttacks: {},
@@ -222,6 +223,10 @@ export function createInitialState(
     state.units.push(makeUnit(`${prefix}-commander`, faction, `${prefix}-officer-commander`, name, base.x, base.y, COMMANDER_TROOPS, true));
     state.officers.push(makeOfficer(`${prefix}-officer-commander`, officer, stats));
   }
+  const reportingUnits = state.units.filter((unit) => unit.faction === "player" && !unit.isCommander);
+  reportingUnits.forEach((unit, index) => {
+    state.nextPeriodicReportAt[unit.id] = 60 + Math.floor(index * 60 / reportingUnits.length);
+  });
   refreshAllyReports(state);
   state.replay.frames.push(replayFrame(state));
   state.replay.events.push(...state.events);
@@ -344,6 +349,12 @@ function snapshotUnit(state: GameState, unit: Unit): UnitReport {
     fatigue: unit.fatigue,
     moveProgress: unit.moveProgress,
     lastCombatAt: unit.lastCombatAt,
+    activity: unit.troops <= 0 ? "routed"
+      : state.units.some((other) => other.faction !== unit.faction && other.troops > 0 &&
+        Math.abs(other.x - unit.x) + Math.abs(other.y - unit.y) <= 1) ? "fighting"
+      : unit.order && (unit.engagement || !samePosition(unit, unit.order.target))
+        ? unit.order.kind === "retreat" ? "retreating" : "moving"
+        : "waiting",
     order: unit.order
       ? {
         id: unit.order.id,
@@ -369,6 +380,7 @@ function refreshAllyReports(state: GameState): void {
 }
 
 const SIGHTING_REPORT_INTERVAL = 30;
+const PERIODIC_REPORT_INTERVAL = 60;
 
 function queueSightingReports(state: GameState): void {
   if (state.mode !== "hard") return;
@@ -411,9 +423,19 @@ function flushUnitOutbox(state: GameState): void {
       observations: box.observations,
       events: box.events,
       routeObservations: box.routeObservations,
+      periodic: box.periodic,
     });
+    state.nextPeriodicReportAt[unitId] = state.time + PERIODIC_REPORT_INTERVAL;
   }
   state.unitOutbox = {};
+}
+
+function queuePeriodicReports(state: GameState): void {
+  for (const unit of state.units) {
+    if (!isReportedUnit(state, unit) || unit.troops <= 0 || state.unitOutbox[unit.id] ||
+        state.time < state.nextPeriodicReportAt[unit.id]) continue;
+    outboxFor(state, unit.id).periodic = true;
+  }
 }
 
 function receiveStatusReport(state: GameState, messenger: Messenger): void {
@@ -919,7 +941,7 @@ function moveMessengers(state: GameState): void {
     }
 
     const arrived = moveOneTile(state.battleId, messenger, messenger.destination);
-    if (messenger.faction === "player") observeRoute(state, messenger);
+    if (messenger.faction === "player" && !messenger.periodic) observeRoute(state, messenger);
     if (!arrived) continue;
 
     if (messenger.purpose === "status") {
@@ -1436,6 +1458,7 @@ export function tick(original: GameState): GameState {
   updateLocalObservations(state);
   updateBaseApproach(state);
   queueSightingReports(state);
+  queuePeriodicReports(state);
   flushUnitOutbox(state);
   updateVictory(state);
   state.replay.frames.push(replayFrame(state));
@@ -1524,6 +1547,8 @@ export function getPlayerView(state: GameState): PlayerView {
             ? report.ackedOrderId
             : latestArrivedPlayerCommandByUnit.get(unit.id) ?? null,
           reportedAt: report?.reportedAt ?? null,
+          activity: report?.activity ?? null,
+          activityReportedAt: report ? state.allyStatusReportedAt[live.id] : null,
           order: order
             ? {
               id: order.id,

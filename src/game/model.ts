@@ -9,6 +9,7 @@ export type EncounterPolicy = "stop" | "attack" | "avoid" | "retreat";
 export type GameStatus = "playing" | "player-won" | "player-lost";
 export type GameMode = "easy" | "hard";
 export type GamePhase = "preparation" | "battle";
+export type UnitActivity = "moving" | "fighting" | "waiting" | "retreating" | "routed";
 
 export interface Position {
   x: number;
@@ -134,6 +135,7 @@ export interface Messenger {
   scoutId?: string;
   scoutContext?: ScoutReportContext;
   unitReport?: UnitReport;
+  periodic?: boolean;
   observations?: EnemyObservation[];
   events?: PendingUnitEvent[];
   routeObservations?: Record<string, RouteCellObservation>;
@@ -149,6 +151,7 @@ export interface UnitReport {
   fatigue: number;
   moveProgress: number;
   lastCombatAt: number;
+  activity: UnitActivity;
   order: Pick<Order, "id" | "kind" | "target" | "issuer" | "issuedAt" | "encounterPolicy"> | null;
   ackedOrderId: string | null;
   failedOrderId: string | null;
@@ -230,6 +233,7 @@ export interface GameState {
   knownEnemies: Record<FactionId, EnemyObservation[]>;
   allyReports: Record<string, UnitReport>;
   allyStatusReportedAt: Record<string, number>;
+  nextPeriodicReportAt: Record<string, number>;
   observedCells: Record<string, number>;
   enemyObservedAt: Record<string, number>;
   reportedAttacks: Record<string, ObservedAttack>;
@@ -238,6 +242,7 @@ export interface GameState {
     events: PendingUnitEvent[];
     observations: EnemyObservation[];
     routeObservations?: Record<string, RouteCellObservation>;
+    periodic?: boolean;
   }>;
   sightingReportedAt: Record<string, number>;
   events: GameEvent[];
@@ -263,6 +268,8 @@ export interface PlayerView {
     order: Pick<Order, "id" | "kind" | "target" | "issuer" | "issuedAt" | "encounterPolicy"> | null;
     latestArrivedPlayerOrderId: string | null;
     reportedAt: number | null;
+    activity: UnitActivity | null;
+    activityReportedAt: number | null;
   }>;
   pendingOrders: Array<{
     unitId: string;
