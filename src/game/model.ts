@@ -108,6 +108,7 @@ export interface Messenger {
   purpose: "command" | "report" | "status";
   targetUnitId?: string;
   order?: Order;
+  deliveryFailed?: boolean;
   report?: EnemyObservation;
   scoutId?: string;
   unitReport?: UnitReport;
@@ -127,6 +128,7 @@ export interface UnitReport {
   lastCombatAt: number;
   order: Pick<Order, "id" | "kind" | "target" | "issuer" | "issuedAt" | "encounterPolicy"> | null;
   ackedOrderId: string | null;
+  failedOrderId: string | null;
 }
 
 export interface PendingUnitEvent {

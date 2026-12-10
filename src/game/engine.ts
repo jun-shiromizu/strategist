@@ -319,7 +319,12 @@ function outboxFor(state: GameState, unitId: string): GameState["unitOutbox"][st
 function snapshotUnit(state: GameState, unit: Unit): UnitReport {
   const acked = state.messengers.filter((messenger) =>
     messenger.faction === "player" && messenger.purpose === "command" &&
-    messenger.targetUnitId === unit.id && messenger.order && messenger.status === "arrived",
+    messenger.targetUnitId === unit.id && messenger.order && messenger.status === "arrived" &&
+    !messenger.deliveryFailed,
+  ).at(-1);
+  const failed = state.messengers.filter((messenger) =>
+    messenger.faction === "player" && messenger.purpose === "command" &&
+    messenger.targetUnitId === unit.id && messenger.order && messenger.deliveryFailed,
   ).at(-1);
   return {
     unitId: unit.id,
@@ -342,6 +347,7 @@ function snapshotUnit(state: GameState, unit: Unit): UnitReport {
       }
       : null,
     ackedOrderId: acked?.order?.id ?? null,
+    failedOrderId: failed?.order?.id ?? null,
   };
 }
 
@@ -750,23 +756,24 @@ function moveMessengers(state: GameState): void {
         id: nextId(state, "report"),
       };
       state.reports.push(report);
-      state.knownEnemies.player = [
-        ...state.knownEnemies.player.filter(
-          (item) => item.unitId !== report.unitId,
-        ),
-        {
-          unitId: report.unitId,
-          name: report.name,
-          officerName: report.officerName,
-          officerTendency: report.officerTendency,
-          x: report.x,
-          y: report.y,
-          estimatedTroops: report.estimatedTroops,
-          observedAt: report.observedAt,
-          confidence: report.confidence,
-          estimatedRange: report.estimatedRange,
-        },
-      ];
+      const known = state.knownEnemies.player.find((item) => item.unitId === report.unitId);
+      if (state.mode !== "hard" || !known || known.observedAt <= report.observedAt) {
+        state.knownEnemies.player = [
+          ...state.knownEnemies.player.filter((item) => item.unitId !== report.unitId),
+          {
+            unitId: report.unitId,
+            name: report.name,
+            officerName: report.officerName,
+            officerTendency: report.officerTendency,
+            x: report.x,
+            y: report.y,
+            estimatedTroops: report.estimatedTroops,
+            observedAt: report.observedAt,
+            confidence: report.confidence,
+            estimatedRange: report.estimatedRange,
+          },
+        ];
+      }
       messenger.status = "arrived";
       addEvent(state, `${report.name}の斥候報告が本陣に到着しました。`);
       continue;
@@ -791,6 +798,10 @@ function moveMessengers(state: GameState): void {
       unit.engagement = null;
       unit.moveProgress = 0;
       addEvent(state, `${unit.name}に命令が到着しました。`, unit.faction, undefined, unit);
+    } else if (unit && unit.troops <= 0 && messenger.order && isReportedUnit(state, unit)) {
+      messenger.status = "arrived";
+      messenger.deliveryFailed = true;
+      addEvent(state, `${unit.name}は敗走しており、命令を届けられませんでした。`, "player", undefined, unit);
     } else {
       messenger.status = "captured";
       addEvent(state, "伝令が目的地に到着できませんでした。", messenger.faction);
@@ -1352,12 +1363,14 @@ export function getPlayerView(state: GameState): PlayerView {
     pendingOrders: state.messengers.flatMap((messenger) => {
       const awaitingReport = hardBattle && messenger.status === "arrived" &&
         messenger.targetUnitId !== undefined && messenger.order !== undefined &&
-        state.allyReports[messenger.targetUnitId]?.ackedOrderId !== messenger.order.id;
+        state.allyReports[messenger.targetUnitId]?.ackedOrderId !== messenger.order.id &&
+        state.allyReports[messenger.targetUnitId]?.failedOrderId !== messenger.order.id;
       const courier = awaitingReport
         ? state.messengers.find((candidate) =>
           candidate.purpose === "status" && candidate.status === "traveling" &&
           candidate.targetUnitId === messenger.targetUnitId &&
-          candidate.unitReport?.ackedOrderId === messenger.order?.id)
+          (candidate.unitReport?.ackedOrderId === messenger.order?.id ||
+           candidate.unitReport?.failedOrderId === messenger.order?.id))
         : messenger;
       return messenger.faction === "player" &&
       (messenger.status === "traveling" || awaitingReport) &&

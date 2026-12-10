@@ -1271,6 +1271,53 @@ describe("hard mode messenger reports", () => {
     expect(getPlayerView(state).messengers.map((messenger) => messenger.id)).not.toContain(earlier.id);
   });
 
+  it("keeps the newest enemy observation on the map when an older scout report arrives", () => {
+    let state = hardDuel("hard");
+    const newer = {
+      unitId: "e1", name: "敵先鋒", x: 8, y: 4, estimatedTroops: 300,
+      observedAt: 10, confidence: 85, estimatedRange: [250, 350] as [number, number],
+    };
+    const older = { ...newer, x: 6, estimatedTroops: 500, observedAt: 2 };
+    state.time = 10;
+    state.knownEnemies.player = [newer];
+    state.messengers.push({
+      id: "old-scout-report", faction: "player", ...BATTLES[state.battleId].bases.player,
+      destination: BATTLES[state.battleId].bases.player, moveProgress: 0,
+      status: "traveling", purpose: "report", report: older,
+    });
+
+    state = tick(state);
+    expect(getPlayerView(state).knownEnemies.find((enemy) => enemy.unitId === "e1")).toEqual(newer);
+    expect(getPlayerView(state).reports).toMatchObject([{ ...older, arrivedAt: 11 }]);
+  });
+
+  it("returns a failed command report after its target has routed", () => {
+    let state = hardDuel("hard");
+    state.units.find((unit) => unit.id === "e1")!.troops = 0;
+    state = issueOrder(state, "p1", "wait", { x: 5, y: 4 });
+    state.units.find((unit) => unit.id === "p1")!.troops = 0;
+    for (let i = 0; i < 60 && !state.messengers.some((messenger) =>
+      messenger.purpose === "command" && messenger.deliveryFailed); i += 1) {
+      state = tick(state);
+    }
+
+    const command = state.messengers.find((messenger) => messenger.deliveryFailed)!;
+    expect(command.status).toBe("arrived");
+    const before = getPlayerView(state);
+    expect(before.units[0].troops).toBeGreaterThan(0);
+    expect(before.units[0].latestArrivedPlayerOrderId).toBeNull();
+    expect(before.events.some((event) => event.text.includes("命令を届けられません"))).toBe(false);
+    expect(before.pendingOrders[0]).toMatchObject({ awaitingReport: true });
+
+    state = advance(state, 30);
+    const after = getPlayerView(state);
+    expect(after.units[0].troops).toBe(0);
+    expect(after.units[0].latestArrivedPlayerOrderId).toBeNull();
+    expect(after.events.some((event) => event.text.includes("命令を届けられません"))).toBe(true);
+    expect(after.pendingOrders).toEqual([]);
+    expect(state.messengers.some((messenger) => messenger.faction === "player" && messenger.status === "captured")).toBe(false);
+  });
+
   it("never captures player messengers in hard mode", () => {
     for (let seed = 1; seed <= 30; seed += 1) {
       let state = hardDuel("hard", seed);
