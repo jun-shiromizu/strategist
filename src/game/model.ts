@@ -77,6 +77,8 @@ export interface Scout {
   returning: boolean;
   completed: boolean;
   reportedUnitIds: string[];
+  returnReason?: ScoutReportContext["returnReason"];
+  arrivalReport?: ClearScoutReport;
 }
 
 export interface EnemyObservation {
@@ -92,10 +94,28 @@ export interface EnemyObservation {
   estimatedRange: [number, number];
 }
 
-export interface IntelligenceReport extends EnemyObservation {
+export interface ScoutReportContext {
+  destination: Position;
+  position: Position;
+  returnReason: "enemy-found" | "destination-reached";
+}
+
+export interface EnemyIntelligenceReport extends EnemyObservation {
+  kind?: "enemy";
   id: string;
   arrivedAt: number | null;
+  scoutContext?: ScoutReportContext;
 }
+
+export interface ClearScoutReport {
+  kind: "clear";
+  id: string;
+  observedAt: number;
+  arrivedAt: number | null;
+  scoutContext: ScoutReportContext;
+}
+
+export type IntelligenceReport = EnemyIntelligenceReport | ClearScoutReport;
 
 export interface Messenger {
   id: string;
@@ -111,6 +131,7 @@ export interface Messenger {
   deliveryFailed?: boolean;
   report?: EnemyObservation;
   scoutId?: string;
+  scoutContext?: ScoutReportContext;
   unitReport?: UnitReport;
   observations?: EnemyObservation[];
   events?: PendingUnitEvent[];

@@ -86,7 +86,11 @@ test("BATTLE-006: 斥候の発見は報告が到着するまで表示されな�
   await expect(report).toContainText("信頼度");
   await expect(report).toContainText("敵将：曹湛（均衡型らしい）");
   await expect(report.getByText("武力")).toHaveCount(0);
-  await expect(report).toContainText("発見 06:00:26 · 到着 06:00:52");
+  await expect(report).toContainText("観測 06:00:26 · 到着 06:00:52");
+  await expect(report).toContainText("目的地：地点 (16, 5)");
+  await expect(report).toContainText("発見場所（斥候）：地点");
+  await expect(report).toContainText("敵の位置：地点");
+  await expect(report).toContainText("帰還理由：敵発見のため帰還");
   await page.clock.runFor(40_000);
   await expect(report).toContainText("1分6秒前の情報");
 });
@@ -305,3 +309,50 @@ test("BATTLE-018: ハードモードの中断中は戦況を隠しヘルプ後�
   await page.clock.runFor(2000);
   await expect(page.locator("header").getByText("06:00:05")).toBeVisible();
 });
+
+for (const [id, mode] of [["BATTLE-019", "イージー"], ["BATTLE-020", "ハード"]] as const) {
+  test(`${id}: ${mode}で敵発見と異常なしの斥候報告から行動を確認する`, async ({ page }) => {
+    await page.clock.install({ time: new Date("2026-01-01T00:00:00Z") });
+    await page.goto("/");
+    await page.clock.pauseAt(new Date("2026-01-02T00:00:00Z"));
+    const briefing = page.getByRole("dialog", { name: "新しい軍議" });
+    await briefing.getByRole("radio", { name: new RegExp(`^${mode}`) }).check();
+    await briefing.getByRole("button", { name: /河畔の戦いを開始/ }).click();
+    await page.getByRole("button", { name: "⚔ 開戦" }).click();
+    for (const target of ["16,5 平地", "4,7 街道"]) {
+      await page.getByRole("button", { name: /新規軍令/ }).click();
+      await page.getByRole("button", { name: /^斥候を派遣/ }).click();
+      await page.getByRole("button", { name: target, exact: true }).press("Enter");
+    }
+
+    await page.clock.runFor(4000);
+    await expect(page.getByRole("button", { name: "斥候報告 (0)" })).toBeVisible();
+    await page.clock.runFor(5000);
+    await page.getByRole("button", { name: "斥候報告 (1)" }).click();
+    const reports = page.getByRole("dialog", { name: "斥候報告" });
+    const clearReport = reports.locator(".report-list li").filter({ hasText: "帰還理由：目的地到達" });
+    await expect(clearReport).toContainText("異常なし");
+    await expect(clearReport).toContainText("目的地：地点 (4, 7)");
+    await expect(clearReport).toContainText("到達地点：地点 (4, 7)");
+    await expect(clearReport).toContainText("帰還理由：目的地到達（異常なし）で帰還");
+    await expect(clearReport).toContainText("観測 06:00:04 · 到着 06:00:09");
+    await expect(clearReport).not.toContainText("兵力推定");
+    await reports.getByRole("button", { name: "閉じる" }).click();
+
+    await page.clock.runFor(43_000);
+    await page.getByRole("button", { name: "斥候報告 (2)" }).click();
+    const enemyReport = reports.locator(".report-list li").filter({ hasText: "帰還理由：敵発見" });
+    await expect(enemyReport).toContainText("目的地：地点 (16, 5)");
+    await expect(enemyReport).toContainText("発見場所（斥候）：地点");
+    await expect(enemyReport).toContainText("敵の位置：地点");
+    await expect(enemyReport).toContainText("帰還理由：敵発見のため帰還");
+    await expect(enemyReport).toContainText("観測 06:00:26 · 到着 06:00:52");
+    await reports.getByRole("button", { name: "閉じる" }).click();
+
+    await page.getByRole("button", { name: "戦況記録" }).click();
+    const log = page.getByRole("dialog", { name: "戦況記録" });
+    await expect(log).toContainText("目的地：地点 (4, 7)。到達地点：地点 (4, 7)。帰還理由：目的地到達（異常なし）で帰還。観測 06:00:04 · 到着 06:00:09");
+    await expect(log).toContainText("目的地：地点 (16, 5)");
+    await expect(log).toContainText("帰還理由：敵発見のため帰還。観測 06:00:26 · 到着 06:00:52");
+  });
+}
