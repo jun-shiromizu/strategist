@@ -77,6 +77,7 @@ export interface Scout {
   returning: boolean;
   completed: boolean;
   reportedUnitIds: string[];
+  returnReason?: ScoutReportContext["returnReason"];
   arrivalReport?: ClearScoutReport;
 }
 

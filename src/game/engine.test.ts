@@ -126,14 +126,25 @@ describe("scout report context", () => {
     expect(getPlayerView(state).scoutDispatch.active).toBe(0);
   });
 
-  it("帰還途中の敵発見では異常なしの報告を取り消す", () => {
-    let state = dispatchScout(createInitialState(1, "river-three", "hard"), { x: 3, y: 6 });
+  it.each(["easy", "hard"] as const)("%s: 目的地到達後に敵を発見しても帰還理由を保持する", (mode) => {
+    let state = createInitialState(1, "river-three", mode);
+    for (const unit of state.units) if (unit.faction === "enemy" && !unit.isCommander) unit.troops = 0;
+    state = dispatchScout(state, { x: 3, y: 6 });
     state = advance(state, 4);
     expect(state.scouts[0].arrivalReport?.kind).toBe("clear");
-    Object.assign(state.units.find((unit) => unit.id === "e1")!, { x: 5, y: 6 });
+    Object.assign(state.units.find((unit) => unit.id === "e1")!, { x: 5, y: 6, troops: 500 });
+    state = tick(state);
+    expect(state.scouts[0].arrivalReport).toBeUndefined();
+    Object.assign(state.units.find((unit) => unit.id === "e2")!, {
+      x: state.scouts[0].x, y: state.scouts[0].y, troops: 500,
+    });
     state = advance(state, 20);
-    expect(state.reports.length).toBeGreaterThan(0);
-    expect(state.reports.every((report) => report.kind !== "clear")).toBe(true);
+    const reports = getPlayerView(state).reports;
+    expect(reports).toHaveLength(2);
+    expect(reports.every((report) => report.kind !== "clear" && report.scoutContext?.returnReason === "destination-reached")).toBe(true);
+    const reportEvents = getPlayerView(state).events.filter((event) => event.text.includes("帰還理由"));
+    expect(reportEvents).toHaveLength(2);
+    expect(reportEvents.every((event) => event.text.includes("帰還理由：目的地到達後に帰還"))).toBe(true);
     expect(state.scouts[0].completed).toBe(true);
   });
 });

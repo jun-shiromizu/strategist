@@ -15,6 +15,7 @@ const bannerScenario = vi.hoisted(() => ({
   reportedEnemy: false,
   visibleEnemyOfficer: false,
   enemyOfficerReport: false,
+  enemyOfficerReportAfterArrival: false,
   clearScoutReport: false,
   autonomyOrderDuringDispatch: false,
   pendingDynamicOrder: false,
@@ -159,7 +160,11 @@ vi.mock("./game/engine", async (importOriginal) => {
             arrivedAt: 10,
             confidence: 80,
             estimatedRange: [400, 600],
-            scoutContext: { destination: { x: 18, y: 6 }, position: { x: 13, y: 4 }, returnReason: "enemy-found" },
+            scoutContext: {
+              destination: { x: 18, y: 6 },
+              position: { x: 13, y: 4 },
+              returnReason: bannerScenario.enemyOfficerReportAfterArrival ? "destination-reached" : "enemy-found",
+            },
           }],
         };
       }
@@ -237,6 +242,7 @@ afterEach(() => {
   bannerScenario.reportedEnemy = false;
   bannerScenario.visibleEnemyOfficer = false;
   bannerScenario.enemyOfficerReport = false;
+  bannerScenario.enemyOfficerReportAfterArrival = false;
   bannerScenario.clearScoutReport = false;
   bannerScenario.autonomyOrderDuringDispatch = false;
   bannerScenario.pendingDynamicOrder = false;
@@ -469,6 +475,16 @@ describe("battlefield interface", () => {
     expect(within(dialog).getByText("異常なし")).toBeTruthy();
     expect(within(dialog).getByText(/目的地：地点 \(4, 7\).*到達地点：地点 \(4, 7\).*帰還理由：目的地到達（異常なし）で帰還.*観測 06:00:04 · 到着 06:00:08/)).toBeTruthy();
     expect(within(dialog).queryByText(/兵力推定|信頼度/)).toBeNull();
+  });
+
+  it("shows destination arrival as the return reason when an enemy is found on the way back", async () => {
+    const user = userEvent.setup();
+    bannerScenario.enemyOfficerReport = true;
+    bannerScenario.enemyOfficerReportAfterArrival = true;
+    render(<App />);
+    await user.click(screen.getByRole("button", { name: /斥候報告/ }));
+    const dialog = screen.getByRole("dialog", { name: "斥候報告" });
+    expect(within(dialog).getByText(/帰還理由：目的地到達後に帰還（帰還途中に敵発見）/)).toBeTruthy();
   });
 
   it("stops game time while help is open and resumes after closing", () => {

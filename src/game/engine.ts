@@ -557,6 +557,7 @@ function dispatchReport(
   enemy: Unit,
 ): void {
   const observation = reportUncertainty(state, enemy, state.time);
+  scout.returnReason ??= "enemy-found";
   state.messengers.push({
     id: nextId(state, "messenger"),
     faction: "player",
@@ -571,7 +572,7 @@ function dispatchReport(
     scoutContext: {
       destination: { ...scout.target },
       position: { x: scout.x, y: scout.y },
-      returnReason: "enemy-found",
+      returnReason: scout.returnReason,
     },
   });
   scout.reportedUnitIds.push(enemy.id);
@@ -715,6 +716,7 @@ function moveScouts(state: GameState): void {
       }
     }
     if (arrived && !wasReturning && !scout.returning) {
+      scout.returnReason = "destination-reached";
       scout.arrivalReport = {
         kind: "clear",
         id: nextId(state, "report"),

@@ -17,5 +17,8 @@ export function formatScoutReport(report: IntelligenceReport): string {
   if (report.kind === "clear") {
     return `斥候報告が本陣に到着しました。${destination}到達地点：${position}。帰還理由：目的地到達（異常なし）で帰還。${timing}`;
   }
-  return `${report.name}の斥候報告が本陣に到着しました。${destination}発見場所（斥候）：${position}。敵の位置：地点 (${report.x + 1}, ${report.y + 1})。帰還理由：敵発見のため帰還。${timing}`;
+  const reason = context.returnReason === "destination-reached"
+    ? "目的地到達後に帰還（帰還途中に敵発見）"
+    : "敵発見のため帰還";
+  return `${report.name}の斥候報告が本陣に到着しました。${destination}発見場所（斥候）：${position}。敵の位置：地点 (${report.x + 1}, ${report.y + 1})。帰還理由：${reason}。${timing}`;
 }
