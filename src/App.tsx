@@ -80,8 +80,16 @@ const modeLabels: Record<GameMode, string> = { easy: "イージー", hard: "ハ�
 
 const modeDescriptions: Record<GameMode, string> = {
   easy: "現行のルールで遊べます。味方部隊の状況は常に画面で確認できます。",
-  hard: "敵が強くなるわけではありません。味方部隊の位置・兵力・士気や、味方が見つけた敵は、伝令が本陣へ報告を届けて初めて分かり、鮮度付きで表示されます（伝令は捕捉されません）。斥候・伝令が通った地点と周囲の観測も報告時に反映され、戦闘の報告は観測から60秒間表示されます。停止中は戦況を隠し、発令や斥候派遣ができません。斥候は同時に2隊までしか派遣できません。",
+  hard: "敵が強くなるわけではありません。味方部隊の位置・兵力・士気や、味方が見つけた敵は、伝令が本陣へ報告を届けて初めて分かり、鮮度付きで表示されます（伝令は捕捉されません）。味方は定期的にも現況を報告します。斥候や定期報告以外の伝令が通った地点と周囲の観測も報告時に反映され、戦闘の報告は観測から60秒間表示されます。停止中は戦況を隠し、発令や斥候派遣ができません。斥候は同時に2隊までしか派遣できません。",
 };
+
+const activityLabels = {
+  moving: "移動中",
+  fighting: "交戦中",
+  waiting: "待機中",
+  retreating: "撤退中",
+  routed: "敗走",
+} as const;
 
 const officerStatLabels = [
   ["武力", "martial"],
@@ -942,6 +950,9 @@ function App() {
                 {selectedUnit.reportedAt !== null && (
                   <p>{formatElapsedTime(view.time - selectedUnit.reportedAt)}の報告（現在の状況ではありません）</p>
                 )}
+                {selectedUnit.activity && selectedUnit.activityReportedAt !== null && (
+                  <p>行動：{activityLabels[selectedUnit.activity]}（{formatElapsedTime(view.time - selectedUnit.activityReportedAt)}の報告）</p>
+                )}
                 <p>現在の命令：{selectedUnit.order
                   ? `${orderLabels[selectedUnit.order.kind]}${selectedUnit.order.encounterPolicy ? `（${encounterLabels[selectedUnit.order.encounterPolicy]}）` : ""}`
                   : "なし"}</p>
@@ -1045,6 +1056,9 @@ function App() {
                   <p>{unit.troops}兵 · 士気 {unit.morale} · 疲労 {unit.fatigue}</p>
                   {unit.reportedAt !== null && (
                     <p>{formatElapsedTime(view.time - unit.reportedAt)}の報告 · 位置 ({unit.x + 1}, {unit.y + 1})</p>
+                  )}
+                  {unit.activity && unit.activityReportedAt !== null && (
+                    <p>行動：{activityLabels[unit.activity]}（{formatElapsedTime(view.time - unit.activityReportedAt)}の報告）</p>
                   )}
                   <p>現在の命令：{unit.order ? `${orderLabels[unit.order.kind]}${unit.order.encounterPolicy ? `（${encounterLabels[unit.order.encounterPolicy]}）` : ""}` : "なし"}</p>
                   {commandMarker && <>

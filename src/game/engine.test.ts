@@ -1403,11 +1403,12 @@ describe("hard mode route observations", () => {
     state.messengers.push({
       id: "older-unit-status", faction: "player", ...home, destination: home,
       moveProgress: 0, status: "traveling", purpose: "status", targetUnitId: "p1",
-      unitReport: { ...state.allyReports.p1, reportedAt: 10, x: 7, troops: 500, ackedOrderId: "order-1" },
+      unitReport: { ...state.allyReports.p1, reportedAt: 10, x: 7, troops: 500, activity: "moving", ackedOrderId: "order-1" },
     });
     state = tick(state);
     expect(getPlayerView(state).units.find((unit) => unit.id === "p1")).toMatchObject({
-      x: 8, troops: 400, reportedAt: 12, latestArrivedPlayerOrderId: "order-1",
+      x: 8, troops: 400, reportedAt: 12, activity: "moving", activityReportedAt: 10,
+      latestArrivedPlayerOrderId: "order-1",
     });
     state.messengers.push({
       id: "late-scout-report", faction: "player", ...home, destination: home,
@@ -1503,6 +1504,96 @@ describe("hard mode messenger reports", () => {
     });
     return state;
   }
+
+  it("delivers a quiet periodic snapshot only after the courier returns", () => {
+    let state = hardDuel("hard");
+    const unit = state.units.find((candidate) => candidate.id === "p1")!;
+    const enemy = state.units.find((candidate) => candidate.id === "e1")!;
+    Object.assign(enemy, { x: 16, y: 4, order: { id: "hold", kind: "wait", target: { x: 16, y: 4 }, issuedAt: 0 } });
+    Object.assign(unit, {
+      x: 6, y: 4, troops: 640, morale: 71, fatigue: 18,
+      order: { id: "move", kind: "move", target: { x: 12, y: 4 }, issuedAt: 0 },
+    });
+    state.time = 59;
+    state = tick(state);
+    const courier = state.messengers.find((messenger) => messenger.periodic && messenger.targetUnitId === "p1")!;
+    expect(courier).toMatchObject({
+      status: "traveling", observations: [], events: [],
+      unitReport: { reportedAt: 60, troops: 640, activity: "moving" },
+    });
+    expect(getPlayerView(state).units[0]).toMatchObject({ reportedAt: 0, activity: "waiting" });
+    const snapshot = courier.unitReport!;
+    Object.assign(state.units.find((candidate) => candidate.id === "p1")!, {
+      troops: 300, morale: 40, fatigue: 35, order: null,
+    });
+    const eventsBefore = structuredClone(getPlayerView(state).events);
+    for (let i = 0; i < 40 && courier.status === "traveling"; i += 1) {
+      state = tick(state);
+      if (state.messengers.find((messenger) => messenger.id === courier.id)?.status === "arrived") break;
+    }
+    const arrived = state.messengers.find((messenger) => messenger.id === courier.id)!;
+    expect(arrived.status).toBe("arrived");
+    expect(arrived.routeObservations).toBeUndefined();
+    expect(getPlayerView(state).units[0]).toMatchObject({
+      x: snapshot.x, y: snapshot.y, troops: snapshot.troops, morale: snapshot.morale,
+      fatigue: snapshot.fatigue, activity: "moving", activityReportedAt: 60,
+    });
+    expect(getPlayerView(state).events).toEqual(eventsBefore);
+    expect(getPlayerView(state).banners).toEqual([]);
+    expect(getPlayerView(state).knownEnemies).toEqual([]);
+  });
+
+  it("staggers the first reports and skips destroyed units and the commander", () => {
+    let state = startBattle(createInitialState(7, "river-three", "hard", "preparation"));
+    for (const unit of state.units) {
+      if (unit.faction === "enemy" && !unit.isCommander) {
+        Object.assign(unit, { order: { id: `hold-${unit.id}`, kind: "wait", target: { x: unit.x, y: unit.y }, issuedAt: 0 } });
+      }
+    }
+    state.units.find((unit) => unit.id === "p3")!.troops = 0;
+    state.time = 59;
+    state = tick(state);
+    expect(state.messengers.filter((messenger) => messenger.periodic).map((messenger) => messenger.targetUnitId)).toEqual(["p1"]);
+    state.time = 79;
+    state = tick(state);
+    expect(state.messengers.filter((messenger) => messenger.periodic).map((messenger) => messenger.targetUnitId)).toEqual(["p1", "p2"]);
+    state.time = 99;
+    state = tick(state);
+    expect(state.messengers.filter((messenger) => messenger.periodic).map((messenger) => messenger.targetUnitId)).toEqual(["p1", "p2"]);
+  });
+
+  it("resets the periodic interval when an event report is sent", () => {
+    let state = hardDuel("hard");
+    const unit = state.units.find((candidate) => candidate.id === "p1")!;
+    Object.assign(state.units.find((candidate) => candidate.id === "e1")!, {
+      x: 16, y: 4, order: { id: "hold", kind: "wait", target: { x: 16, y: 4 }, issuedAt: 0 },
+    });
+    state.time = 58;
+    state.messengers.push({
+      id: "command", faction: "player", x: unit.x, y: unit.y, destination: { x: unit.x, y: unit.y },
+      moveProgress: 0, status: "traveling", purpose: "command", targetUnitId: unit.id,
+      order: { id: "wait", kind: "wait", target: { x: unit.x, y: unit.y }, issuedAt: 58 },
+    });
+    state = tick(state);
+    expect(state.messengers.some((messenger) => messenger.purpose === "status" && !messenger.periodic)).toBe(true);
+    state = tick(state);
+    expect(state.messengers.some((messenger) => messenger.periodic && messenger.targetUnitId === "p1")).toBe(false);
+    state.time = 118;
+    state = tick(state);
+    expect(state.messengers.find((messenger) => messenger.periodic && messenger.targetUnitId === "p1")?.unitReport?.reportedAt).toBe(119);
+    state.time = 178;
+    state = tick(state);
+    expect(state.messengers.filter((messenger) => messenger.periodic && messenger.targetUnitId === "p1")
+      .map((messenger) => messenger.unitReport?.reportedAt)).toEqual([119, 179]);
+  });
+
+  it("does not send periodic reports in easy mode", () => {
+    let state = hardDuel("easy");
+    state.time = 59;
+    state = tick(state);
+    expect(state.messengers.some((messenger) => messenger.periodic)).toBe(false);
+    expect(getPlayerView(state).units[0].activity).toBeNull();
+  });
 
   it("shows ally units as of their last report in hard mode but live in easy mode", () => {
     const moved = (mode: "easy" | "hard") => {

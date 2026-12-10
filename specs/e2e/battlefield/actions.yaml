@@ -1,5 +1,17 @@
 feature: 戦場画面の操作と情報制限
 scenarios:
+  - id: BATTLE-022
+    title: ハードで定期報告が到着後に部隊の行動と鮮度を更新する
+    category: normal
+    status: implemented
+    preconditions: [first-visit]
+    steps:
+      - ハードモードの田字路の戦いを開戦し、60秒進めて部隊一覧を開く。
+      - さらに10秒進めて先鋒隊と中軍の状態と地図を確認する。
+    expected:
+      - 60秒時点では先鋒隊の行動は開戦時の報告のままである。
+      - 70秒時点では先鋒隊の行動と地図の鮮度は60秒時点の報告に更新される。
+      - 中軍の行動の鮮度は開戦時の報告のままである。
   - id: BATTLE-001
     title: 開戦時は未発見の敵を表示しない
     category: normal
