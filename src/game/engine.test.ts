@@ -1283,7 +1283,7 @@ describe("hard mode route observations", () => {
   }
 
   function cell(x: number, y: number, observedAt: number): RouteCellObservation {
-    return { x, y, observedAt, enemies: [], allies: [], attacks: [] };
+    return { x, y, observedAt, presentUnitIds: [], enemies: [], allies: [], attacks: [] };
   }
 
   it("帰還した斥候の経路と斜め隣を到着時に反映し、古い敵影を消す", () => {
@@ -1435,6 +1435,39 @@ describe("hard mode route observations", () => {
     expect(getPlayerView(state).reportedAttacks).toHaveLength(0);
     state = deliver(state, [first, second]);
     expect(getPlayerView(state).reportedAttacks).toHaveLength(0);
+  });
+
+  it("片端の部隊が不在なら戦闘を消し、別地点の古い戦闘報告も復活させない", () => {
+    let state = quietBattle();
+    state.time = 30;
+    const attack: ObservedAttack = {
+      attackerUnitId: "p1", targetUnitId: "e1",
+      attackerPosition: { x: 8, y: 4 }, targetPosition: { x: 9, y: 4 },
+      attackerFaction: "player", attackerName: "先鋒隊", targetName: "敵先鋒", observedAt: 20,
+    };
+    const seen = cell(8, 4, 20);
+    seen.presentUnitIds.push("p1");
+    seen.attacks.push(attack);
+    state = deliver(state, [seen]);
+    expect(getPlayerView(state).reportedAttacks).toHaveLength(1);
+
+    const partial = cell(8, 4, 21);
+    partial.presentUnitIds.push("p1");
+    const otherLater = cell(9, 4, 22);
+    otherLater.presentUnitIds.push("e1");
+    state = deliver(state, [partial, otherLater]);
+    expect(getPlayerView(state).reportedAttacks).toHaveLength(1);
+
+    state = deliver(state, [cell(8, 4, 23)]);
+    expect(getPlayerView(state).reportedAttacks).toHaveLength(0);
+    const older = cell(3, 3, 10);
+    older.attacks.push({ ...attack, attackerPosition: { x: 3, y: 3 }, targetPosition: { x: 4, y: 3 }, observedAt: 10 });
+    state = deliver(state, [older]);
+    expect(getPlayerView(state).reportedAttacks).toHaveLength(0);
+    const newer = cell(3, 3, 24);
+    newer.attacks.push({ ...older.attacks[0], observedAt: 24 });
+    state = deliver(state, [newer]);
+    expect(getPlayerView(state).reportedAttacks).toHaveLength(1);
   });
 
   it("古い異常なし報告は新しく確認した敵を消さない", () => {

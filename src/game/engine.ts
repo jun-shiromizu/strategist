@@ -169,6 +169,7 @@ export function createInitialState(
     observedCells: {},
     enemyObservedAt: {},
     reportedAttacks: {},
+    reportedAttackObservedAt: {},
     unitOutbox: {},
     sightingReportedAt: {},
     events: [
@@ -489,6 +490,7 @@ function observeRoute(state: GameState, carrier: Scout | Messenger): void {
       cells[positionKey(position)] = {
         ...position,
         observedAt: state.time,
+        presentUnitIds: present.map((unit) => unit.id),
         enemies: present.filter((unit) => unit.faction === "enemy" && !unit.isCommander).map((unit) => {
           const estimatedTroops = estimateTroops(unit.id, unit.troops, state.time);
           const officer = getOfficer(state, unit.officerId);
@@ -548,20 +550,28 @@ function receiveRoute(state: GameState, cells: Record<string, RouteCellObservati
       }
     }
     for (const [id, attack] of Object.entries(state.reportedAttacks)) {
+      const missingParticipant =
+        (samePosition(attack.attackerPosition, cell) && !cell.presentUnitIds.includes(attack.attackerUnitId)) ||
+        (samePosition(attack.targetPosition, cell) && !cell.presentUnitIds.includes(attack.targetUnitId));
+      const bothPositionsObserved =
+        cells[positionKey(attack.attackerPosition)]?.observedAt === cell.observedAt &&
+        cells[positionKey(attack.targetPosition)]?.observedAt === cell.observedAt;
       if (attack.observedAt <= cell.observedAt &&
           (samePosition(attack.attackerPosition, cell) || samePosition(attack.targetPosition, cell)) &&
-          (cells[positionKey(attack.attackerPosition)]?.observedAt ?? -1) >= cell.observedAt &&
-          (cells[positionKey(attack.targetPosition)]?.observedAt ?? -1) >= cell.observedAt &&
+          (missingParticipant || bothPositionsObserved) &&
           !cell.attacks.some((observed) => attackKey(observed) === id)) {
         delete state.reportedAttacks[id];
+        state.reportedAttackObservedAt[id] = Math.max(state.reportedAttackObservedAt[id] ?? -1, cell.observedAt);
       }
     }
     for (const attack of cell.attacks) {
       const id = attackKey(attack);
       if ((state.reportedAttacks[id]?.observedAt ?? -1) > attack.observedAt ||
+          (!state.reportedAttacks[id] && (state.reportedAttackObservedAt[id] ?? -1) >= attack.observedAt) ||
           (state.observedCells[positionKey(attack.attackerPosition)] ?? -1) > attack.observedAt ||
           (state.observedCells[positionKey(attack.targetPosition)] ?? -1) > attack.observedAt) continue;
       state.reportedAttacks[id] = structuredClone(attack);
+      state.reportedAttackObservedAt[id] = attack.observedAt;
     }
   }
   if (observations.length > 0) {

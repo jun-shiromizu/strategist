@@ -196,6 +196,7 @@ export interface ObservedAttack extends AttackPair {
 
 export interface RouteCellObservation extends Position {
   observedAt: number;
+  presentUnitIds: string[];
   enemies: EnemyObservation[];
   allies: Array<Pick<UnitReport, "unitId" | "reportedAt" | "x" | "y" | "troops" | "morale" | "fatigue" | "moveProgress" | "lastCombatAt">>;
   attacks: ObservedAttack[];
@@ -232,6 +233,7 @@ export interface GameState {
   observedCells: Record<string, number>;
   enemyObservedAt: Record<string, number>;
   reportedAttacks: Record<string, ObservedAttack>;
+  reportedAttackObservedAt: Record<string, number>;
   unitOutbox: Record<string, {
     events: PendingUnitEvent[];
     observations: EnemyObservation[];
