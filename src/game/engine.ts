@@ -1356,7 +1356,8 @@ export function getPlayerView(state: GameState): PlayerView {
       const courier = awaitingReport
         ? state.messengers.find((candidate) =>
           candidate.purpose === "status" && candidate.status === "traveling" &&
-          candidate.targetUnitId === messenger.targetUnitId) ?? messenger
+          candidate.targetUnitId === messenger.targetUnitId &&
+          candidate.unitReport?.ackedOrderId === messenger.order?.id)
         : messenger;
       return messenger.faction === "player" &&
       (messenger.status === "traveling" || awaitingReport) &&
@@ -1373,11 +1374,11 @@ export function getPlayerView(state: GameState): PlayerView {
               : structuredClone(messenger.order.target),
             issuedAt: messenger.order.issuedAt,
           },
-          courier: {
+          courier: courier ? {
             x: courier.x,
             y: courier.y,
             destination: structuredClone(courier.destination),
-          },
+          } : null,
           awaitingReport,
         }]
         : [];
@@ -1440,7 +1441,8 @@ export function getPlayerView(state: GameState): PlayerView {
     messengers: state.messengers
       .filter(
         (messenger) =>
-          messenger.faction === "player" && messenger.status === "traveling",
+          messenger.faction === "player" && messenger.status === "traveling" &&
+          !(hardBattle && messenger.purpose === "status"),
       )
       .map(({ id, x, y, purpose }) => ({ id, x, y, purpose })),
     reports: state.reports.map((report) => structuredClone(report)),

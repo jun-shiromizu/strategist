@@ -216,7 +216,7 @@ export interface PlayerView {
   pendingOrders: Array<{
     unitId: string;
     order: Pick<Order, "kind" | "issuedAt"> & { target: Position | null };
-    courier: Pick<Messenger, "x" | "y" | "destination">;
+    courier: Pick<Messenger, "x" | "y" | "destination"> | null;
     awaitingReport: boolean;
   }>;
   officers: Officer[];

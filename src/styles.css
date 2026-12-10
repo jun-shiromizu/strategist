@@ -609,7 +609,8 @@ h1 span {
   opacity: 0.7;
 }
 
-.friendly-unit text.report-age {
+.friendly-unit text.report-age,
+.known-enemy text.report-age {
   fill: #f1d27e;
   font-size: 9px;
 }

@@ -1213,7 +1213,8 @@ describe("hard mode messenger reports", () => {
     expect(early.visibleEnemies).toEqual([]);
     expect(early.knownEnemies).toEqual([]);
     expect(early.banners).toEqual([]);
-    expect(early.messengers.some((messenger) => messenger.purpose === "status")).toBe(true);
+    expect(hard.messengers.some((messenger) => messenger.purpose === "status" && messenger.status === "traveling")).toBe(true);
+    expect(early.messengers.some((messenger) => messenger.purpose === "status")).toBe(false);
     expect(getPlayerView(advance(hardDuel("easy"), 5)).banners.some((banner) => banner.text.includes("交戦開始"))).toBe(true);
 
     const later = getPlayerView(advance(hard, 30));
@@ -1243,6 +1244,31 @@ describe("hard mode messenger reports", () => {
     expect(view.pendingOrders).toEqual([]);
     expect(view.units[0]).toMatchObject({ order: { kind: "wait" } });
     expect(view.units[0].latestArrivedPlayerOrderId).toBe(view.units[0].order?.id);
+  });
+
+  it("uses the report carrying the issued order for the return estimate, not an earlier sighting report", () => {
+    let state = issueOrder(hardDuel("hard"), "p1", "wait", { x: 5, y: 4 });
+    for (let i = 0; i < 60 && !state.messengers.some((messenger) =>
+      messenger.purpose === "command" && messenger.status === "arrived"); i += 1) {
+      state = tick(state);
+    }
+    const command = state.messengers.find((messenger) => messenger.purpose === "command" && messenger.status === "arrived")!;
+    const matching = state.messengers.find((messenger) =>
+      messenger.purpose === "status" && messenger.unitReport?.ackedOrderId === command.order?.id)!;
+    expect(matching).toBeDefined();
+    const earlier = {
+      ...structuredClone(matching),
+      id: "earlier-sighting",
+      x: 2,
+      y: 6,
+      unitReport: { ...matching.unitReport!, ackedOrderId: null },
+    };
+    state.messengers.splice(state.messengers.indexOf(matching), 0, earlier);
+
+    expect(getPlayerView(state).pendingOrders[0].courier).toEqual({
+      x: matching.x, y: matching.y, destination: matching.destination,
+    });
+    expect(getPlayerView(state).messengers.map((messenger) => messenger.id)).not.toContain(earlier.id);
   });
 
   it("never captures player messengers in hard mode", () => {

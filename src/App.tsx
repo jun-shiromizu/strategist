@@ -723,6 +723,11 @@ function App() {
                     <text y={sharesTileWithCommander ? 16 : 25} textAnchor="middle" className="unit-count">
                       約{enemy.estimatedTroops}
                     </text>
+                    {view.mode === "hard" && (
+                      <text y={sharesTileWithCommander ? 27 : 36} textAnchor="middle" className="report-age">
+                        {formatElapsedTime(age)}
+                      </text>
+                    )}
                   </g>
                 );
               })}
@@ -1031,9 +1036,11 @@ function App() {
                       ? `(${commandMarker.target.x + 1}, ${commandMarker.target.y + 1})`
                       : "命令到着時の現在地"}</p>
                     <p>{commandMarker.pending
-                      ? commandMarker.pending.awaitingReport
-                        ? `命令は到着済み：帰還報告まであと約${estimateArrivalSeconds(commandMarker.pending.courier, commandMarker.pending.courier.destination)}秒`
-                        : `伝令の到着見込み：あと約${estimateArrivalSeconds(commandMarker.pending.courier, commandMarker.pending.courier.destination)}秒`
+                      ? commandMarker.pending.courier
+                        ? commandMarker.pending.awaitingReport
+                          ? `命令は到着済み：帰還報告まであと約${estimateArrivalSeconds(commandMarker.pending.courier, commandMarker.pending.courier.destination)}秒`
+                          : `伝令の到着見込み：あと約${estimateArrivalSeconds(commandMarker.pending.courier, commandMarker.pending.courier.destination)}秒`
+                        : "帰還報告の到着見込みは不明"
                       : "命令の到着見込み：到着済み"}</p>
                   </>}
                   {officer && <OfficerSummary officer={officer} />}
