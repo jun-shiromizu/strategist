@@ -1595,6 +1595,25 @@ describe("hard mode messenger reports", () => {
     expect(getPlayerView(state).units[0].activity).toBeNull();
   });
 
+  it("reports waiting at an empty attack target and moving back to a defended position", () => {
+    for (const [kind, target, activity] of [
+      ["attack", { x: 5, y: 4 }, "waiting"],
+      ["defend", { x: 8, y: 4 }, "moving"],
+    ] as const) {
+      let state = hardDuel("hard");
+      Object.assign(state.units.find((unit) => unit.id === "e1")!, {
+        x: 16, y: 4, order: { id: "hold", kind: "wait", target: { x: 16, y: 4 }, issuedAt: 0 },
+      });
+      state.units.find((unit) => unit.id === "p1")!.order = {
+        id: "order", kind, target, issuedAt: 0,
+      };
+      state.time = 59;
+      state = tick(state);
+      expect(state.messengers.find((messenger) => messenger.periodic && messenger.targetUnitId === "p1")
+        ?.unitReport?.activity).toBe(activity);
+    }
+  });
+
   it("shows ally units as of their last report in hard mode but live in easy mode", () => {
     const moved = (mode: "easy" | "hard") => {
       const state = hardDuel(mode);

@@ -352,9 +352,9 @@ function snapshotUnit(state: GameState, unit: Unit): UnitReport {
     activity: unit.troops <= 0 ? "routed"
       : state.units.some((other) => other.faction !== unit.faction && other.troops > 0 &&
         Math.abs(other.x - unit.x) + Math.abs(other.y - unit.y) <= 1) ? "fighting"
-      : unit.order?.kind === "retreat" ? "retreating"
-      : unit.engagement || (unit.order && unit.order.kind !== "wait" && unit.order.kind !== "defend")
-        ? "moving" : "waiting",
+      : unit.order && (unit.engagement || !samePosition(unit, unit.order.target))
+        ? unit.order.kind === "retreat" ? "retreating" : "moving"
+        : "waiting",
     order: unit.order
       ? {
         id: unit.order.id,
