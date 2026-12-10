@@ -1,6 +1,6 @@
 import { BATTLES, terrainFor } from "./battles";
 import { getOfficerTendency } from "./officerTraits";
-import { formatScoutReport } from "./reportText";
+import { formatScoutReport, formatTime } from "./reportText";
 import {
   MAP_HEIGHT,
   MAP_WIDTH,
@@ -18,11 +18,13 @@ import {
   type EnemyIntelligenceReport,
   type Messenger,
   type Officer,
+  type ObservedAttack,
   type Order,
   type OrderKind,
   type PlayerView,
   type Position,
   type ReplayFrame,
+  type RouteCellObservation,
   type Scout,
   type Terrain,
   type Unit,
@@ -163,6 +165,11 @@ export function createInitialState(
     reports: [],
     knownEnemies: { player: [], enemy: [] },
     allyReports: {},
+    allyStatusReportedAt: {},
+    observedCells: {},
+    enemyObservedAt: {},
+    reportedAttacks: {},
+    reportedAttackObservedAt: {},
     unitOutbox: {},
     sightingReportedAt: {},
     events: [
@@ -356,6 +363,7 @@ function refreshAllyReports(state: GameState): void {
   for (const unit of state.units) {
     if (unit.faction === "player" && !unit.isCommander) {
       state.allyReports[unit.id] = snapshotUnit(state, unit);
+      state.allyStatusReportedAt[unit.id] = state.time;
     }
   }
 }
@@ -402,6 +410,7 @@ function flushUnitOutbox(state: GameState): void {
       unitReport: snapshotUnit(state, unit),
       observations: box.observations,
       events: box.events,
+      routeObservations: box.routeObservations,
     });
   }
   state.unitOutbox = {};
@@ -409,16 +418,20 @@ function flushUnitOutbox(state: GameState): void {
 
 function receiveStatusReport(state: GameState, messenger: Messenger): void {
   const current = messenger.targetUnitId ? state.allyReports[messenger.targetUnitId] : undefined;
-  if (messenger.unitReport && (!current || current.reportedAt <= messenger.unitReport.reportedAt)) {
-    state.allyReports[messenger.unitReport.unitId] = structuredClone(messenger.unitReport);
+  const report = messenger.unitReport;
+  if (report && (state.allyStatusReportedAt[report.unitId] ?? -1) <= report.reportedAt) {
+    state.allyStatusReportedAt[report.unitId] = report.reportedAt;
+    state.allyReports[report.unitId] = structuredClone(current && current.reportedAt > report.reportedAt
+      ? {
+        ...report,
+        reportedAt: current.reportedAt,
+        x: current.x, y: current.y, troops: current.troops, morale: current.morale,
+        fatigue: current.fatigue, moveProgress: current.moveProgress, lastCombatAt: current.lastCombatAt,
+      }
+      : report);
   }
   for (const observation of messenger.observations ?? []) {
-    const known = state.knownEnemies.player.find((item) => item.unitId === observation.unitId);
-    if (known && known.observedAt > observation.observedAt) continue;
-    state.knownEnemies.player = [
-      ...state.knownEnemies.player.filter((item) => item.unitId !== observation.unitId),
-      structuredClone(observation),
-    ];
+    receiveEnemyObservation(state, observation);
   }
   for (const pending of messenger.events ?? []) {
     publishEvent(state, {
@@ -441,6 +454,141 @@ function positionKey({ x, y }: Position): string {
 
 function samePosition(a: Position, b: Position): boolean {
   return a.x === b.x && a.y === b.y;
+}
+
+const REPORTED_ATTACK_MAX_AGE = 60;
+
+function attackKey(attack: AttackPair): string {
+  return `${attack.attackerUnitId}:${attack.targetUnitId}`;
+}
+
+function observeRoute(state: GameState, carrier: Scout | Messenger): void {
+  if (state.mode !== "hard") return;
+  const cells = carrier.routeObservations ??= {};
+  const visible = (position: Position) =>
+    Math.abs(position.x - carrier.x) <= 1 && Math.abs(position.y - carrier.y) <= 1;
+  const units = state.units.filter((unit) => unit.troops > 0 && visible(unit));
+  const attacks = findAttackPairs(state.units).flatMap((pair): ObservedAttack[] => {
+    const attacker = units.find((unit) => unit.id === pair.attackerUnitId);
+    const target = units.find((unit) => unit.id === pair.targetUnitId);
+    if (!attacker || !target) return [];
+    return [{
+      ...pair,
+      attackerPosition: { x: attacker.x, y: attacker.y },
+      targetPosition: { x: target.x, y: target.y },
+      attackerFaction: attacker.faction,
+      attackerName: attacker.name,
+      targetName: target.name,
+      observedAt: state.time,
+    }];
+  });
+  for (let x = carrier.x - 1; x <= carrier.x + 1; x += 1) {
+    for (let y = carrier.y - 1; y <= carrier.y + 1; y += 1) {
+      const position = { x, y };
+      if (!inBounds(position)) continue;
+      const present = units.filter((unit) => samePosition(unit, position));
+      cells[positionKey(position)] = {
+        ...position,
+        observedAt: state.time,
+        presentUnitIds: present.map((unit) => unit.id),
+        enemies: present.filter((unit) => unit.faction === "enemy" && !unit.isCommander).map((unit) => {
+          const estimatedTroops = estimateTroops(unit.id, unit.troops, state.time);
+          const officer = getOfficer(state, unit.officerId);
+          return {
+            unitId: unit.id, name: unit.name, officerName: officer.name,
+            officerTendency: getOfficerTendency(officer), x, y, estimatedTroops,
+            observedAt: state.time, confidence: 85,
+            estimatedRange: [Math.round(estimatedTroops * 0.85), Math.round(estimatedTroops * 1.15)],
+          };
+        }),
+        allies: present.filter((unit) => unit.faction === "player" && !unit.isCommander).map((unit) => ({
+          unitId: unit.id, reportedAt: state.time, x, y, troops: unit.troops,
+          morale: unit.morale, fatigue: unit.fatigue, moveProgress: unit.moveProgress,
+          lastCombatAt: unit.lastCombatAt,
+        })),
+        attacks: attacks.filter((attack) =>
+          samePosition(attack.attackerPosition, position) || samePosition(attack.targetPosition, position)),
+      };
+    }
+  }
+}
+
+function receiveEnemyObservation(state: GameState, observation: EnemyObservation): void {
+  const known = state.knownEnemies.player.find((item) => item.unitId === observation.unitId);
+  if (state.mode === "hard" && (
+    (known?.observedAt ?? -1) > observation.observedAt ||
+    (state.enemyObservedAt[observation.unitId] ?? -1) > observation.observedAt ||
+    (state.observedCells[positionKey(observation)] ?? -1) > observation.observedAt
+  )) return;
+  state.enemyObservedAt[observation.unitId] = observation.observedAt;
+  const { unitId, name, officerName, officerTendency, x, y, estimatedTroops, observedAt, confidence, estimatedRange } = observation;
+  state.knownEnemies.player = [
+    ...state.knownEnemies.player.filter((item) => item.unitId !== observation.unitId),
+    structuredClone({ unitId, name, officerName, officerTendency, x, y, estimatedTroops, observedAt, confidence, estimatedRange }),
+  ];
+}
+
+function receiveRoute(state: GameState, cells: Record<string, RouteCellObservation> | undefined): void {
+  if (state.mode !== "hard" || !cells) return;
+  const observations = Object.values(cells).sort((a, b) => a.observedAt - b.observedAt);
+  for (const cell of observations) {
+    const key = positionKey(cell);
+    if ((state.observedCells[key] ?? -1) > cell.observedAt) continue;
+    state.observedCells[key] = cell.observedAt;
+    for (const known of [...state.knownEnemies.player]) {
+      if (samePosition(known, cell) && known.observedAt <= cell.observedAt &&
+          !cell.enemies.some((enemy) => enemy.unitId === known.unitId)) {
+        state.knownEnemies.player = state.knownEnemies.player.filter((enemy) => enemy.unitId !== known.unitId);
+        state.enemyObservedAt[known.unitId] = Math.max(state.enemyObservedAt[known.unitId] ?? -1, cell.observedAt);
+      }
+    }
+    for (const enemy of cell.enemies) receiveEnemyObservation(state, enemy);
+    for (const ally of cell.allies) {
+      const current = state.allyReports[ally.unitId];
+      if (current && current.reportedAt <= ally.reportedAt) {
+        state.allyReports[ally.unitId] = { ...current, ...ally };
+      }
+    }
+    for (const [id, attack] of Object.entries(state.reportedAttacks)) {
+      const missingParticipant =
+        (samePosition(attack.attackerPosition, cell) && !cell.presentUnitIds.includes(attack.attackerUnitId)) ||
+        (samePosition(attack.targetPosition, cell) && !cell.presentUnitIds.includes(attack.targetUnitId));
+      const bothPositionsObserved =
+        cells[positionKey(attack.attackerPosition)]?.observedAt === cell.observedAt &&
+        cells[positionKey(attack.targetPosition)]?.observedAt === cell.observedAt;
+      if (attack.observedAt <= cell.observedAt &&
+          (samePosition(attack.attackerPosition, cell) || samePosition(attack.targetPosition, cell)) &&
+          (missingParticipant || bothPositionsObserved) &&
+          !cell.attacks.some((observed) => attackKey(observed) === id)) {
+        delete state.reportedAttacks[id];
+        state.reportedAttackObservedAt[id] = Math.max(state.reportedAttackObservedAt[id] ?? -1, cell.observedAt);
+      }
+    }
+    for (const attack of cell.attacks) {
+      const id = attackKey(attack);
+      if ((state.reportedAttacks[id]?.observedAt ?? -1) > attack.observedAt ||
+          (!state.reportedAttacks[id] && (state.reportedAttackObservedAt[id] ?? -1) >= attack.observedAt) ||
+          (state.observedCells[positionKey(attack.attackerPosition)] ?? -1) > attack.observedAt ||
+          (state.observedCells[positionKey(attack.targetPosition)] ?? -1) > attack.observedAt) continue;
+      state.reportedAttacks[id] = structuredClone(attack);
+      state.reportedAttackObservedAt[id] = attack.observedAt;
+    }
+  }
+  if (observations.length > 0) {
+    const clearCount = observations.filter((cell) => cell.enemies.length === 0).length;
+    const first = formatTime(observations[0].observedAt);
+    const last = formatTime(observations[observations.length - 1].observedAt);
+    addEvent(state, `経路報告：${observations.length}地点を観測、うち${clearCount}地点は異常なし（敵影なし）。観測 ${first}〜${last}。`);
+  }
+}
+
+function mergeRoute(
+  target: Record<string, RouteCellObservation>,
+  source: Record<string, RouteCellObservation> | undefined,
+): void {
+  for (const [key, cell] of Object.entries(source ?? {})) {
+    if (!target[key] || target[key].observedAt <= cell.observedAt) target[key] = structuredClone(cell);
+  }
 }
 
 function pathStep(
@@ -574,6 +722,7 @@ function dispatchReport(
       position: { x: scout.x, y: scout.y },
       returnReason: scout.returnReason,
     },
+    routeObservations: scout.routeObservations ? structuredClone(scout.routeObservations) : undefined,
   });
   scout.reportedUnitIds.push(enemy.id);
   scout.arrivalReport = undefined;
@@ -703,6 +852,7 @@ function moveScouts(state: GameState): void {
     const home = BATTLES[state.battleId].bases.player;
     const destination = wasReturning ? home : scout.target;
     const arrived = moveOneTile(state.battleId, scout, destination);
+    observeRoute(state, scout);
     for (const enemy of state.units) {
       if (
         enemy.faction === "enemy" &&
@@ -734,6 +884,7 @@ function moveScouts(state: GameState): void {
     }
     if (arrived && scout.returning && ((state.mode !== "hard" && !scout.arrivalReport) || wasReturning)) {
       scout.completed = true;
+      receiveRoute(state, scout.routeObservations);
       addEvent(state, "斥候が本陣へ帰還しました。");
       if (scout.arrivalReport) {
         const report = { ...scout.arrivalReport, arrivedAt: state.time };
@@ -768,15 +919,18 @@ function moveMessengers(state: GameState): void {
     }
 
     const arrived = moveOneTile(state.battleId, messenger, messenger.destination);
+    if (messenger.faction === "player") observeRoute(state, messenger);
     if (!arrived) continue;
 
     if (messenger.purpose === "status") {
       messenger.status = "arrived";
       receiveStatusReport(state, messenger);
+      receiveRoute(state, messenger.routeObservations);
       continue;
     }
 
     if (messenger.purpose === "report" && messenger.report) {
+      receiveRoute(state, messenger.routeObservations);
       const report: EnemyIntelligenceReport = {
         ...messenger.report,
         scoutContext: messenger.scoutContext,
@@ -784,24 +938,7 @@ function moveMessengers(state: GameState): void {
         id: nextId(state, "report"),
       };
       state.reports.push(report);
-      const known = state.knownEnemies.player.find((item) => item.unitId === report.unitId);
-      if (state.mode !== "hard" || !known || known.observedAt <= report.observedAt) {
-        state.knownEnemies.player = [
-          ...state.knownEnemies.player.filter((item) => item.unitId !== report.unitId),
-          {
-            unitId: report.unitId,
-            name: report.name,
-            officerName: report.officerName,
-            officerTendency: report.officerTendency,
-            x: report.x,
-            y: report.y,
-            estimatedTroops: report.estimatedTroops,
-            observedAt: report.observedAt,
-            confidence: report.confidence,
-            estimatedRange: report.estimatedRange,
-          },
-        ];
-      }
+      receiveEnemyObservation(state, report);
       messenger.status = "arrived";
       addEvent(state, formatScoutReport(report));
       continue;
@@ -819,6 +956,10 @@ function moveMessengers(state: GameState): void {
         candidate.status === "arrived",
       );
       messenger.status = "arrived";
+      if (isReportedUnit(state, unit) && messenger.routeObservations) {
+        const box = outboxFor(state, unit.id);
+        mergeRoute(box.routeObservations ??= {}, messenger.routeObservations);
+      }
       if (superseded) continue;
       unit.order = messenger.order.kind === "wait" || messenger.order.kind === "defend"
         ? { ...messenger.order, target: { x: unit.x, y: unit.y } }
@@ -829,6 +970,10 @@ function moveMessengers(state: GameState): void {
     } else if (unit && unit.troops <= 0 && messenger.order && isReportedUnit(state, unit)) {
       messenger.status = "arrived";
       messenger.deliveryFailed = true;
+      if (messenger.routeObservations) {
+        const box = outboxFor(state, unit.id);
+        mergeRoute(box.routeObservations ??= {}, messenger.routeObservations);
+      }
       addEvent(state, `${unit.name}は敗走しており、命令を届けられませんでした。`, "player", undefined, unit);
     } else {
       messenger.status = "captured";
@@ -1276,6 +1421,9 @@ export function tick(original: GameState): GameState {
   const state = cloneState(original);
   if (state.status !== "playing") return state;
   state.time += 1;
+  for (const [id, attack] of Object.entries(state.reportedAttacks)) {
+    if (state.time - attack.observedAt >= REPORTED_ATTACK_MAX_AGE) delete state.reportedAttacks[id];
+  }
   moveScouts(state);
   moveMessengers(state);
   updateLocalObservations(state);
@@ -1492,6 +1640,12 @@ export function getPlayerView(state: GameState): PlayerView {
     visibleEnemies: [...visibleEnemies.values()].filter(({ unitId }) => !commanderIds.has(unitId)),
     visibleEnemyEstimates: [...visibleEnemyEstimates.values()].filter(({ unitId }) => !commanderIds.has(unitId)),
     visibleAttacks,
+    reportedAttacks: hardBattle
+      ? Object.values(state.reportedAttacks)
+        .filter((attack) => state.time - attack.observedAt < REPORTED_ATTACK_MAX_AGE &&
+          !visibleAttacks.some((visible) => attackKey(visible) === attackKey(attack)))
+        .map((attack) => structuredClone(attack))
+      : [],
     events: state.events
       .filter((event) => event.audience === "player" || event.audience === "both")
       .map(({ banner: _banner, ...event }) => structuredClone(event)),

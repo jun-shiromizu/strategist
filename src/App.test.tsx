@@ -9,6 +9,7 @@ const bannerScenario = vi.hoisted(() => ({
   agedPauseBanner: false,
   zeroTroops: false,
   combatArrows: false,
+  reportedCombat: false,
   commanderOverlap: false,
   enemyCommanderOverlap: false,
   staleEnemyReportOverlap: false,
@@ -168,6 +169,16 @@ vi.mock("./game/engine", async (importOriginal) => {
           }],
         };
       }
+      if (bannerScenario.reportedCombat) {
+        return {
+          ...view, time: 15,
+          reportedAttacks: [{
+            attackerUnitId: "p1", targetUnitId: "e1",
+            attackerPosition: { x: 7, y: 4 }, targetPosition: { x: 8, y: 4 },
+            attackerFaction: "player" as const, attackerName: "先鋒隊", targetName: "敵先鋒", observedAt: 5,
+          }],
+        };
+      }
       if (!bannerScenario.combatArrows || state.time === 0) return view;
       return {
         ...view,
@@ -236,6 +247,7 @@ afterEach(() => {
   bannerScenario.agedPauseBanner = false;
   bannerScenario.zeroTroops = false;
   bannerScenario.combatArrows = false;
+  bannerScenario.reportedCombat = false;
   bannerScenario.commanderOverlap = false;
   bannerScenario.enemyCommanderOverlap = false;
   bannerScenario.staleEnemyReportOverlap = false;
@@ -937,6 +949,16 @@ describe("battlefield interface", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("shows reported combat at its observed positions with its age", () => {
+    bannerScenario.reportedCombat = true;
+    render(<App />);
+    const map = screen.getByRole("img", { name: "情報制限付き戦場マップ" });
+    const arrow = map.querySelector(".combat-arrow.reported");
+    expect(arrow?.getAttribute("aria-label")).toBe("先鋒隊から敵先鋒への攻撃 · 10秒前の報告");
+    expect(screen.getByText("点線は過去の戦闘報告")).toBeTruthy();
+    expect(screen.getByLabelText("過去の戦闘報告").textContent).toBe("先鋒隊 (8, 5) → 敵先鋒 (9, 5) · 10秒前");
   });
 
   it("coalesces repeated base-approach banners", async () => {

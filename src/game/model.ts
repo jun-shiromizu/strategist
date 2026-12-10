@@ -79,6 +79,7 @@ export interface Scout {
   reportedUnitIds: string[];
   returnReason?: ScoutReportContext["returnReason"];
   arrivalReport?: ClearScoutReport;
+  routeObservations?: Record<string, RouteCellObservation>;
 }
 
 export interface EnemyObservation {
@@ -135,6 +136,7 @@ export interface Messenger {
   unitReport?: UnitReport;
   observations?: EnemyObservation[];
   events?: PendingUnitEvent[];
+  routeObservations?: Record<string, RouteCellObservation>;
 }
 
 export interface UnitReport {
@@ -183,6 +185,23 @@ export interface AttackPair {
   targetUnitId: string;
 }
 
+export interface ObservedAttack extends AttackPair {
+  attackerPosition: Position;
+  targetPosition: Position;
+  attackerFaction: FactionId;
+  attackerName: string;
+  targetName: string;
+  observedAt: number;
+}
+
+export interface RouteCellObservation extends Position {
+  observedAt: number;
+  presentUnitIds: string[];
+  enemies: EnemyObservation[];
+  allies: Array<Pick<UnitReport, "unitId" | "reportedAt" | "x" | "y" | "troops" | "morale" | "fatigue" | "moveProgress" | "lastCombatAt">>;
+  attacks: ObservedAttack[];
+}
+
 export interface ReplayFrame {
   time: number;
   units: ReplayUnit[];
@@ -210,7 +229,16 @@ export interface GameState {
   reports: IntelligenceReport[];
   knownEnemies: Record<FactionId, EnemyObservation[]>;
   allyReports: Record<string, UnitReport>;
-  unitOutbox: Record<string, { events: PendingUnitEvent[]; observations: EnemyObservation[] }>;
+  allyStatusReportedAt: Record<string, number>;
+  observedCells: Record<string, number>;
+  enemyObservedAt: Record<string, number>;
+  reportedAttacks: Record<string, ObservedAttack>;
+  reportedAttackObservedAt: Record<string, number>;
+  unitOutbox: Record<string, {
+    events: PendingUnitEvent[];
+    observations: EnemyObservation[];
+    routeObservations?: Record<string, RouteCellObservation>;
+  }>;
   sightingReportedAt: Record<string, number>;
   events: GameEvent[];
   approachingBaseIds: string[];
@@ -258,6 +286,7 @@ export interface PlayerView {
   visibleEnemies: Array<Pick<EnemyObservation, "unitId" | "x" | "y">>;
   visibleEnemyEstimates: Array<Pick<EnemyObservation, "unitId" | "estimatedTroops">>;
   visibleAttacks: AttackPair[];
+  reportedAttacks: ObservedAttack[];
   events: GameEvent[];
   banners: BattleBanner[];
 }
