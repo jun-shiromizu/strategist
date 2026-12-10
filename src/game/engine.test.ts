@@ -153,7 +153,7 @@ describe("simulation", () => {
     expect(pendingView.pendingOrders).toMatchObject([{
       unitId: "p2",
       order: { kind: "move", target: { x: 8, y: 6 } },
-      courier: { destination: { x: 3, y: 6 } },
+      arrivalEstimateSeconds: 4,
     }]);
     expect(pendingView.units.find((unit) => unit.id === "p2")?.order).toBeNull();
 
@@ -1207,6 +1207,33 @@ describe("hard mode messenger reports", () => {
     expect(moved("easy")).toMatchObject({ x: 9, reportedAt: null });
   });
 
+  it("hides hard-mode command couriers without exposing their coordinates while retaining the arrival estimate", () => {
+    const hard = issueOrder(hardDuel("hard"), "p1", "move", { x: 7, y: 4 });
+    const easy = issueOrder(hardDuel("easy"), "p1", "move", { x: 7, y: 4 });
+    const command = hard.messengers.find((messenger) => messenger.purpose === "command")!;
+    hard.messengers.push({
+      id: "scout-report", faction: "player", x: 7, y: 4,
+      destination: BATTLES[hard.battleId].bases.player, moveProgress: 0,
+      status: "traveling", purpose: "report",
+      report: {
+        unitId: "e1", name: "敵先鋒", x: 8, y: 4, estimatedTroops: 500,
+        observedAt: 0, confidence: 85, estimatedRange: [425, 575],
+      },
+    });
+    const view = getPlayerView(hard);
+
+    expect(view.units.find((unit) => unit.id === "p1")?.x).toBe(3);
+    expect(command.destination.x).toBe(5);
+    expect(view.messengers.some((messenger) => messenger.id === command.id)).toBe(false);
+    expect(view.messengers.some((messenger) => messenger.id === "scout-report")).toBe(true);
+    expect(view.pendingOrders[0]).toMatchObject({
+      unitId: "p1", order: { kind: "move", target: { x: 7, y: 4 } }, arrivalEstimateSeconds: 12,
+    });
+    expect(view.pendingOrders[0]).not.toHaveProperty("courier");
+    expect(getPlayerView(easy).messengers.some((messenger) => messenger.purpose === "command")).toBe(true);
+    expect(getPlayerView(easy).pendingOrders[0].arrivalEstimateSeconds).toBe(12);
+  });
+
   it("hides sighted enemies and combat banners until a report messenger reaches the base", () => {
     const hard = advance(hardDuel("hard"), 5);
     const early = getPlayerView(hard);
@@ -1265,9 +1292,10 @@ describe("hard mode messenger reports", () => {
     };
     state.messengers.splice(state.messengers.indexOf(matching), 0, earlier);
 
-    expect(getPlayerView(state).pendingOrders[0].courier).toEqual({
-      x: matching.x, y: matching.y, destination: matching.destination,
-    });
+    expect(getPlayerView(state).pendingOrders[0].arrivalEstimateSeconds).toBe(
+      Math.max(1, (Math.abs(matching.x - matching.destination.x) +
+        Math.abs(matching.y - matching.destination.y)) * 2),
+    );
     expect(getPlayerView(state).messengers.map((messenger) => messenger.id)).not.toContain(earlier.id);
   });
 

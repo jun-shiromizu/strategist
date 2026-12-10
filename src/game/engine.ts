@@ -1387,11 +1387,10 @@ export function getPlayerView(state: GameState): PlayerView {
               : structuredClone(messenger.order.target),
             issuedAt: messenger.order.issuedAt,
           },
-          courier: courier ? {
-            x: courier.x,
-            y: courier.y,
-            destination: structuredClone(courier.destination),
-          } : null,
+          arrivalEstimateSeconds: courier
+            ? Math.max(1, (Math.abs(courier.x - courier.destination.x) +
+              Math.abs(courier.y - courier.destination.y)) * 2)
+            : null,
           awaitingReport,
         }]
         : [];
@@ -1455,7 +1454,7 @@ export function getPlayerView(state: GameState): PlayerView {
       .filter(
         (messenger) =>
           messenger.faction === "player" && messenger.status === "traveling" &&
-          !(hardBattle && messenger.purpose === "status"),
+          !(hardBattle && (messenger.purpose === "status" || messenger.purpose === "command")),
       )
       .map(({ id, x, y, purpose }) => ({ id, x, y, purpose })),
     reports: state.reports.map((report) => structuredClone(report)),

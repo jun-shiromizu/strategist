@@ -32,7 +32,7 @@ vi.mock("./game/engine", async (importOriginal) => {
           pendingOrders: [{
             unitId: "p2",
             order: { kind: "wait", target: null, issuedAt: view.time },
-            courier: { x: 1, y: 6, destination: { x: 3, y: 6 } },
+            arrivalEstimateSeconds: 4,
           }],
         };
       }
@@ -75,7 +75,7 @@ vi.mock("./game/engine", async (importOriginal) => {
               target: { x: 8, y: 6 },
               issuedAt: view.time,
             },
-            courier: { x: 1, y: 6, destination: { x: 3, y: 6 } },
+            arrivalEstimateSeconds: 4,
           }],
         };
       }

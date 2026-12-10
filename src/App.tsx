@@ -128,10 +128,6 @@ function formatElapsedTime(seconds: number): string {
   return `${remainingSeconds}秒前`;
 }
 
-function estimateArrivalSeconds(from: Position, to: Position): number {
-  return Math.max(1, (Math.abs(from.x - to.x) + Math.abs(from.y - to.y)) * 2);
-}
-
 function App() {
   const [game, setGame] = useState<GameState>(() => createInitialState(undefined, "river-three", "easy", "preparation"));
   const [selectedMode, setSelectedMode] = useState<GameMode>("easy");
@@ -1036,10 +1032,10 @@ function App() {
                       ? `(${commandMarker.target.x + 1}, ${commandMarker.target.y + 1})`
                       : "命令到着時の現在地"}</p>
                     <p>{commandMarker.pending
-                      ? commandMarker.pending.courier
+                      ? commandMarker.pending.arrivalEstimateSeconds !== null
                         ? commandMarker.pending.awaitingReport
-                          ? `伝令は到着済み：帰還報告まであと約${estimateArrivalSeconds(commandMarker.pending.courier, commandMarker.pending.courier.destination)}秒`
-                          : `伝令の到着見込み：あと約${estimateArrivalSeconds(commandMarker.pending.courier, commandMarker.pending.courier.destination)}秒`
+                          ? `伝令は到着済み：帰還報告まであと約${commandMarker.pending.arrivalEstimateSeconds}秒`
+                          : `伝令の到着見込み：あと約${commandMarker.pending.arrivalEstimateSeconds}秒`
                         : "帰還報告の到着見込みは不明"
                       : "命令の到着見込み：到着済み"}</p>
                   </>}
