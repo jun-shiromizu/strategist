@@ -525,6 +525,7 @@ function App() {
               <strong>振り返り時刻 {formatTime(frame.time)}</strong>
               <button onClick={() => setInfoPanel("replay")}>種明かしの詳細</button>
             </div>
+            {view.status === "draw" && <p className="replay-outcome">野戦部隊が残っていないため、引き分けとなりました。</p>}
             <div className="replay-controls">
               <button
                 onClick={() => setReplayIndex(Math.max(0, frameIndex - 1))}
