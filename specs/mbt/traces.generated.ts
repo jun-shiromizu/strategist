@@ -27,6 +27,11 @@ export const traceData = {
           "kind": "dispatchScout",
           "id": "one",
           "zone": "enemy"
+        },
+        {
+          "kind": "waitScout",
+          "id": "one",
+          "phase": "unreported"
         }
       ]
     },
@@ -37,6 +42,14 @@ export const traceData = {
         {
           "kind": "issueOrder",
           "zone": "enemy"
+        },
+        {
+          "kind": "waitOrder",
+          "phase": "delivered"
+        },
+        {
+          "kind": "waitOrder",
+          "phase": "returned"
         }
       ]
     },
@@ -45,9 +58,82 @@ export const traceData = {
       "source": "specs/quint/info-separation-test.qnt:scenarioCTest",
       "actions": [
         {
+          "kind": "issueOrder",
+          "zone": "enemy"
+        },
+        {
           "kind": "dispatchScout",
           "id": "one",
           "zone": "enemy"
+        },
+        {
+          "kind": "tick"
+        },
+        {
+          "kind": "tick"
+        },
+        {
+          "kind": "tick"
+        },
+        {
+          "kind": "tick"
+        },
+        {
+          "kind": "tick"
+        },
+        {
+          "kind": "tick"
+        },
+        {
+          "kind": "tick"
+        },
+        {
+          "kind": "tick"
+        },
+        {
+          "kind": "tick"
+        },
+        {
+          "kind": "tick"
+        },
+        {
+          "kind": "tick"
+        },
+        {
+          "kind": "tick"
+        },
+        {
+          "kind": "tick"
+        },
+        {
+          "kind": "tick"
+        },
+        {
+          "kind": "tick"
+        },
+        {
+          "kind": "tick"
+        },
+        {
+          "kind": "tick"
+        },
+        {
+          "kind": "tick"
+        },
+        {
+          "kind": "tick"
+        },
+        {
+          "kind": "tick"
+        },
+        {
+          "kind": "tick"
+        },
+        {
+          "kind": "tick"
+        },
+        {
+          "kind": "tick"
         },
         {
           "kind": "tick"
@@ -62,6 +148,75 @@ export const traceData = {
           "kind": "dispatchScout",
           "id": "two",
           "zone": "middle"
+        },
+        {
+          "kind": "tick"
+        },
+        {
+          "kind": "tick"
+        },
+        {
+          "kind": "tick"
+        },
+        {
+          "kind": "tick"
+        },
+        {
+          "kind": "tick"
+        },
+        {
+          "kind": "tick"
+        },
+        {
+          "kind": "tick"
+        },
+        {
+          "kind": "tick"
+        },
+        {
+          "kind": "tick"
+        },
+        {
+          "kind": "tick"
+        },
+        {
+          "kind": "tick"
+        },
+        {
+          "kind": "tick"
+        },
+        {
+          "kind": "tick"
+        },
+        {
+          "kind": "tick"
+        },
+        {
+          "kind": "tick"
+        },
+        {
+          "kind": "tick"
+        },
+        {
+          "kind": "tick"
+        },
+        {
+          "kind": "tick"
+        },
+        {
+          "kind": "tick"
+        },
+        {
+          "kind": "tick"
+        },
+        {
+          "kind": "tick"
+        },
+        {
+          "kind": "tick"
+        },
+        {
+          "kind": "tick"
         },
         {
           "kind": "tick"

@@ -14,6 +14,25 @@
     "scenarioCTest": "scenario-C-reversed-reports",
     "scenarioDLimitTest": "scenario-D-scout-limit"
   },
+  "scenarioAdapters": {
+    "scenarioATest": {
+      "suffix": [
+        { "kind": "waitScout", "id": "one", "phase": "unreported" }
+      ]
+    },
+    "scenarioBTest": {
+      "suffix": [
+        { "kind": "waitOrder", "phase": "delivered" },
+        { "kind": "waitOrder", "phase": "returned" }
+      ]
+    },
+    "scenarioCTest": {
+      "prefix": [
+        { "kind": "issueOrder", "zone": "enemy" }
+      ],
+      "ticksPerModelTick": 24
+    }
+  },
   "randomSeeds": [51, 52, 53],
   "randomMaxSteps": 8
 }

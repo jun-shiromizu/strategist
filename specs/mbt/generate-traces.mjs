@@ -33,13 +33,15 @@ function readStates(path) {
 }
 
 function scenarioActions(testName, states) {
-  const actions = [];
+  const adapter = config.scenarioAdapters?.[testName] ?? {};
+  const actions = [...(adapter.prefix ?? [])];
   for (let index = 1; index < states.length; index += 1) {
     const before = states[index - 1];
     const after = states[index];
     if (!after.scouts || !after.orderPhase) break;
 
-    if (unwrap(before.now) !== unwrap(after.now)) actions.push({ kind: "tick" });
+    const elapsed = (unwrap(after.now) - unwrap(before.now)) * (adapter.ticksPerModelTick ?? 1);
+    for (let second = 0; second < elapsed; second += 1) actions.push({ kind: "tick" });
 
     const oldScouts = unwrap(before.scouts);
     const newScouts = unwrap(after.scouts);
@@ -77,6 +79,7 @@ function scenarioActions(testName, states) {
   if (testName === "scenarioDLimitTest") {
     actions.push({ kind: "dispatchScout", id: "three", zone: "base", rejected: "scout-limit" });
   }
+  actions.push(...(adapter.suffix ?? []));
   if (actions.length === 0) throw new Error(`No actions were recovered from ${testName}`);
   return actions;
 }
