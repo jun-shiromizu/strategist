@@ -1,0 +1,38 @@
+{
+  "quintVersion": "0.35.0",
+  "initialSeed": 51051,
+  "battleId": "river-three",
+  "mode": "hard",
+  "zones": {
+    "base": { "x": 1, "y": 6 },
+    "middle": { "x": 10, "y": 6 },
+    "enemy": { "x": 16, "y": 6 }
+  },
+  "scenarioTests": {
+    "scenarioATest": "scenario-A-unreported-enemy",
+    "scenarioBTest": "scenario-B-order-delay",
+    "scenarioCTest": "scenario-C-reversed-reports",
+    "scenarioDLimitTest": "scenario-D-scout-limit"
+  },
+  "scenarioAdapters": {
+    "scenarioATest": {
+      "suffix": [
+        { "kind": "waitScout", "id": "one", "phase": "unreported" }
+      ]
+    },
+    "scenarioBTest": {
+      "suffix": [
+        { "kind": "waitOrder", "phase": "delivered" },
+        { "kind": "waitOrder", "phase": "returned" }
+      ]
+    },
+    "scenarioCTest": {
+      "prefix": [
+        { "kind": "issueOrder", "zone": "enemy" }
+      ],
+      "ticksPerModelTick": 24
+    }
+  },
+  "randomSeeds": [51, 52, 53],
+  "randomMaxSteps": 8
+}

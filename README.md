@@ -37,6 +37,8 @@ npm run test:e2e
 
 単体テストは Vitest、React Testing Library、jsdom を使用します。E2E は Playwright Test と Chromium を使用し、ローカルサーバーをポート 4173 で起動します。E2E 仕様書と前提条件は `specs/e2e/`、テストは `tests/e2e/` にあります。HTML レポートは `playwright-report/`、失敗時の証跡は `test-results/` に出力されます。PR では静的解析、単体テスト、型チェック、ビルド、E2E を実行し、失敗時は証跡を Actions artifact に保存します。
 
+Quint のモデルから生成するVitestトレースと抽象化の対応、再生成手順は [`specs/mbt/README.md`](specs/mbt/README.md) を参照してください。
+
 ## GitHub Pages
 
 1. リポジトリの **Settings → Pages → Build and deployment → Source** で **GitHub Actions** を選択します。
