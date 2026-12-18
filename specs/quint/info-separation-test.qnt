@@ -3,6 +3,7 @@ module info_separation_test {
 
   action assertState(condition: bool): bool = all {
     assert(condition),
+    courierLivenessMode' = courierLivenessMode,
     now' = now,
     enemyPresent' = enemyPresent,
     enemyZone' = enemyZone,
@@ -10,13 +11,14 @@ module info_separation_test {
     allyActualZones' = allyActualZones,
     knownEnemy' = knownEnemy,
     knownAllies' = knownAllies,
-    newestEnemy' = newestEnemy,
-    newestAllies' = newestAllies,
+    receivedReports' = receivedReports,
+    directSightHistory' = directSightHistory,
     enemyReportArrived' = enemyReportArrived,
     generalEverSawEnemy' = generalEverSawEnemy,
     scouts' = scouts,
     orderPhase' = orderPhase,
     requestedOrder' = requestedOrder,
+    orderBeforeIssue' = orderBeforeIssue,
     activeOrder' = activeOrder,
     orderEffective' = orderEffective
   }
@@ -62,8 +64,8 @@ module info_separation_test {
         and knownEnemy.strength == 2
         and knownAllies.get("left").observedAt == 1
         and knownAllies.get("left").zone == "middle"
-        and newestEnemy == knownEnemy
-        and newestAllies.get("left") == knownAllies.get("left")
+        and enemyMatchesNewestSource(knownEnemy, receivedReports, directSightHistory)
+        and alliesMatchNewestSource(knownAllies, receivedReports)
       ))
   }
 
@@ -106,25 +108,129 @@ module info_separation_test {
       strength: enemyStrength,
       observedAt: now
     },
+    courierLivenessMode' = courierLivenessMode,
     now' = now,
     enemyPresent' = enemyPresent,
     enemyZone' = enemyZone,
     enemyStrength' = enemyStrength,
     allyActualZones' = allyActualZones,
     knownAllies' = knownAllies,
-    newestEnemy' = newestEnemy,
-    newestAllies' = newestAllies,
+    receivedReports' = receivedReports,
+    directSightHistory' = directSightHistory,
     enemyReportArrived' = enemyReportArrived,
     generalEverSawEnemy' = generalEverSawEnemy,
     scouts' = scouts,
     orderPhase' = orderPhase,
     requestedOrder' = requestedOrder,
+    orderBeforeIssue' = orderBeforeIssue,
     activeOrder' = activeOrder,
     orderEffective' = orderEffective
+  }
+
+  action leakAfterReportStep: bool = any {
+    step,
+    all {
+      receivedReports.size() > 0,
+      leakEnemy
+    }
   }
 
   action leakStep: bool = any {
     step,
     leakEnemy
+  }
+
+  action buggyIssueOrder(target: Zone): bool = all {
+    target.in(ZONES),
+    courierLivenessMode' = courierLivenessMode,
+    now' = now,
+    enemyPresent' = enemyPresent,
+    enemyZone' = enemyZone,
+    enemyStrength' = enemyStrength,
+    allyActualZones' = allyActualZones,
+    knownEnemy' = knownEnemy,
+    knownAllies' = knownAllies,
+    receivedReports' = receivedReports,
+    directSightHistory' = directSightHistory,
+    enemyReportArrived' = enemyReportArrived,
+    generalEverSawEnemy' = generalEverSawEnemy,
+    scouts' = scouts,
+    orderPhase' = "outbound",
+    requestedOrder' = target,
+    orderBeforeIssue' = activeOrder,
+    activeOrder' = target,
+    orderEffective' = false
+  }
+
+  action buggyAllyDisplay: bool = all {
+    knownAllies' = knownAllies.set("left", {
+      zone: allyActualZones.get("left"),
+      observedAt: now
+    }),
+    courierLivenessMode' = courierLivenessMode,
+    now' = now,
+    enemyPresent' = enemyPresent,
+    enemyZone' = enemyZone,
+    enemyStrength' = enemyStrength,
+    allyActualZones' = allyActualZones,
+    knownEnemy' = knownEnemy,
+    receivedReports' = receivedReports,
+    directSightHistory' = directSightHistory,
+    enemyReportArrived' = enemyReportArrived,
+    generalEverSawEnemy' = generalEverSawEnemy,
+    scouts' = scouts,
+    orderPhase' = orderPhase,
+    requestedOrder' = requestedOrder,
+    orderBeforeIssue' = orderBeforeIssue,
+    activeOrder' = activeOrder,
+    orderEffective' = orderEffective
+  }
+
+  action buggyAllyDisplayStep: bool = any {
+    step,
+    all {
+      receivedReports.size() > 0,
+      allyActualZones.get("left") != knownAllies.get("left").zone,
+      buggyAllyDisplay
+    }
+  }
+
+  action buggyRollback: bool = all {
+    knownEnemy' = scouts.get("one").report.enemy,
+    knownAllies' = scouts.get("one").report.allies,
+    courierLivenessMode' = courierLivenessMode,
+    now' = now,
+    enemyPresent' = enemyPresent,
+    enemyZone' = enemyZone,
+    enemyStrength' = enemyStrength,
+    allyActualZones' = allyActualZones,
+    receivedReports' = receivedReports,
+    directSightHistory' = directSightHistory,
+    enemyReportArrived' = enemyReportArrived,
+    generalEverSawEnemy' = generalEverSawEnemy,
+    scouts' = scouts,
+    orderPhase' = orderPhase,
+    requestedOrder' = requestedOrder,
+    orderBeforeIssue' = orderBeforeIssue,
+    activeOrder' = activeOrder,
+    orderEffective' = orderEffective
+  }
+
+  action buggyRollbackStep: bool = any {
+    step,
+    all {
+      receivedReports.exists(r => r.enemy.observedAt == 1),
+      scouts.get("one").report.enemy.observedAt == 0,
+      knownEnemy.observedAt == 1,
+      buggyRollback
+    }
+  }
+
+  action buggyOrderStep: bool = any {
+    step,
+    {
+      nondet target = oneOf(ZONES)
+      buggyIssueOrder(target)
+    }
   }
 }

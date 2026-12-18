@@ -49,6 +49,7 @@ module info_separation {
   pure val EMPTY_SCOUTS: Scout -> Courier =
     SCOUTS.mapBy(s => { phase: "idle", target: "base", report: EMPTY_REPORT })
 
+  var courierLivenessMode: bool
   var now: int
   var enemyPresent: bool
   var enemyZone: Zone
@@ -56,13 +57,14 @@ module info_separation {
   var allyActualZones: Ally -> Zone
   var knownEnemy: EnemyInfo
   var knownAllies: Ally -> AllyInfo
-  var newestEnemy: EnemyInfo
-  var newestAllies: Ally -> AllyInfo
+  var receivedReports: Set[Report]
+  var directSightHistory: Set[EnemyInfo]
   var enemyReportArrived: bool
   var generalEverSawEnemy: bool
   var scouts: Scout -> Courier
   var orderPhase: Phase
   var requestedOrder: Zone
+  var orderBeforeIssue: Zone
   var activeOrder: Zone
   var orderEffective: bool
 
@@ -79,28 +81,51 @@ module info_separation {
       else current.get(a)
     )
 
-  pure def nextCourierPhase(phase: Phase): Phase =
-    if (phase == "outbound") "arrived"
-    else if (phase == "arrived") "returning"
-    else if (phase == "returning") "returned"
-    else phase
+  pure def enemyMatchesSource(
+    current: EnemyInfo,
+    reports: Set[Report],
+    directSightings: Set[EnemyInfo]
+  ): bool =
+    current == EMPTY_ENEMY
+    or reports.exists(r => r.enemy == current)
+    or directSightings.contains(current)
 
-  pure def collectArrivingEnemy(current: EnemyInfo, courierMap: Scout -> Courier): EnemyInfo =
-    SCOUTS.fold(current, (acc, s) =>
-      if (courierMap.get(s).phase == "outbound")
-        newerEnemy(acc, courierMap.get(s).report.enemy)
-      else acc
-    )
-
-  pure def collectArrivingAllies(
+  pure def alliesMatchSource(
     current: Ally -> AllyInfo,
-    courierMap: Scout -> Courier
-  ): Ally -> AllyInfo =
-    SCOUTS.fold(current, (acc, s) =>
-      if (courierMap.get(s).phase == "outbound")
-        newerAllies(acc, courierMap.get(s).report.allies)
-      else acc
+    reports: Set[Report]
+  ): bool =
+    ALLIES.forall(a =>
+      current.get(a) == EMPTY_ALLIES.get(a)
+      or reports.exists(r => r.allies.get(a) == current.get(a))
     )
+
+  pure def enemyMatchesNewestSource(
+    current: EnemyInfo,
+    reports: Set[Report],
+    directSightings: Set[EnemyInfo]
+  ): bool = {
+    val facts = reports.map(r => r.enemy).union(directSightings)
+    if (facts.size() == 0) {
+      current == EMPTY_ENEMY
+    } else {
+      facts.exists(f => f == current)
+      and facts.forall(f => f.observedAt <= current.observedAt)
+    }
+  }
+
+  pure def alliesMatchNewestSource(
+    current: Ally -> AllyInfo,
+    reports: Set[Report]
+  ): bool =
+    ALLIES.forall(a => {
+      val facts = reports.map(r => r.allies.get(a))
+      if (facts.size() == 0) {
+        current.get(a) == EMPTY_ALLIES.get(a)
+      } else {
+        facts.exists(f => f == current.get(a))
+        and facts.forall(f => f.observedAt <= current.get(a).observedAt)
+      }
+    })
 
   def reportAtNow: Report = {
     enemy: {
@@ -123,6 +148,7 @@ module info_separation {
     )
 
   action init: bool = all {
+    courierLivenessMode' = false,
     now' = 0,
     enemyPresent' = true,
     enemyZone' = "enemy",
@@ -130,18 +156,20 @@ module info_separation {
     allyActualZones' = ALLIES.mapBy(a => "base"),
     knownEnemy' = EMPTY_ENEMY,
     knownAllies' = EMPTY_ALLIES,
-    newestEnemy' = EMPTY_ENEMY,
-    newestAllies' = EMPTY_ALLIES,
+    receivedReports' = Set(),
+    directSightHistory' = Set(),
     enemyReportArrived' = false,
     generalEverSawEnemy' = false,
     scouts' = EMPTY_SCOUTS,
     orderPhase' = "idle",
     requestedOrder' = "base",
+    orderBeforeIssue' = "base",
     activeOrder' = "base",
     orderEffective' = false
   }
 
   action courierLivenessInit: bool = all {
+    courierLivenessMode' = true,
     now' = 0,
     enemyPresent' = true,
     enemyZone' = "enemy",
@@ -149,8 +177,8 @@ module info_separation {
     allyActualZones' = ALLIES.mapBy(a => "base"),
     knownEnemy' = EMPTY_ENEMY,
     knownAllies' = EMPTY_ALLIES,
-    newestEnemy' = EMPTY_ENEMY,
-    newestAllies' = EMPTY_ALLIES,
+    receivedReports' = Set(),
+    directSightHistory' = Set(),
     enemyReportArrived' = false,
     generalEverSawEnemy' = false,
     scouts' = EMPTY_SCOUTS.set("one", {
@@ -160,36 +188,14 @@ module info_separation {
     }),
     orderPhase' = "outbound",
     requestedOrder' = "enemy",
+    orderBeforeIssue' = "base",
     activeOrder' = "base",
     orderEffective' = false
   }
 
-  action courierStep: bool = all {
-    now' = now,
-    enemyPresent' = enemyPresent,
-    enemyZone' = enemyZone,
-    enemyStrength' = enemyStrength,
-    allyActualZones' = allyActualZones,
-    knownEnemy' = collectArrivingEnemy(knownEnemy, scouts),
-    knownAllies' = collectArrivingAllies(knownAllies, scouts),
-    newestEnemy' = collectArrivingEnemy(newestEnemy, scouts),
-    newestAllies' = collectArrivingAllies(newestAllies, scouts),
-    enemyReportArrived' = if (enemyReportArrived) true
-      else SCOUTS.exists(s => scouts.get(s).phase == "outbound"),
-    generalEverSawEnemy' = generalEverSawEnemy,
-    scouts' = SCOUTS.mapBy(s => {
-      phase: nextCourierPhase(scouts.get(s).phase),
-      target: scouts.get(s).target,
-      report: scouts.get(s).report
-    }),
-    orderPhase' = nextCourierPhase(orderPhase),
-    requestedOrder' = requestedOrder,
-    activeOrder' = if (orderPhase == "outbound") requestedOrder else activeOrder,
-    orderEffective' = if (orderEffective) true else orderPhase == "outbound"
-  }
-
   action advanceTime: bool = all {
     now < 4,
+    courierLivenessMode' = courierLivenessMode,
     now' = now + 1,
     enemyPresent' = enemyPresent,
     enemyZone' = enemyZone,
@@ -197,13 +203,14 @@ module info_separation {
     allyActualZones' = allyActualZones,
     knownEnemy' = knownEnemy,
     knownAllies' = knownAllies,
-    newestEnemy' = newestEnemy,
-    newestAllies' = newestAllies,
+    receivedReports' = receivedReports,
+    directSightHistory' = directSightHistory,
     enemyReportArrived' = enemyReportArrived,
     generalEverSawEnemy' = generalEverSawEnemy,
     scouts' = scouts,
     orderPhase' = orderPhase,
     requestedOrder' = requestedOrder,
+    orderBeforeIssue' = orderBeforeIssue,
     activeOrder' = activeOrder,
     orderEffective' = orderEffective
   }
@@ -211,6 +218,7 @@ module info_separation {
   action moveEnemy(present: bool, zone: Zone, strength: int): bool = all {
     zone.in(ZONES),
     0 <= strength,
+    courierLivenessMode' = courierLivenessMode,
     now' = now,
     enemyPresent' = present,
     enemyZone' = zone,
@@ -218,13 +226,14 @@ module info_separation {
     allyActualZones' = allyActualZones,
     knownEnemy' = knownEnemy,
     knownAllies' = knownAllies,
-    newestEnemy' = newestEnemy,
-    newestAllies' = newestAllies,
+    receivedReports' = receivedReports,
+    directSightHistory' = directSightHistory,
     enemyReportArrived' = enemyReportArrived,
     generalEverSawEnemy' = generalEverSawEnemy,
     scouts' = scouts,
     orderPhase' = orderPhase,
     requestedOrder' = requestedOrder,
+    orderBeforeIssue' = orderBeforeIssue,
     activeOrder' = activeOrder,
     orderEffective' = orderEffective
   }
@@ -232,6 +241,7 @@ module info_separation {
   action moveAlly(id: Ally, zone: Zone): bool = all {
     id.in(ALLIES),
     zone.in(ZONES),
+    courierLivenessMode' = courierLivenessMode,
     now' = now,
     enemyPresent' = enemyPresent,
     enemyZone' = enemyZone,
@@ -239,19 +249,21 @@ module info_separation {
     allyActualZones' = allyActualZones.set(id, zone),
     knownEnemy' = knownEnemy,
     knownAllies' = knownAllies,
-    newestEnemy' = newestEnemy,
-    newestAllies' = newestAllies,
+    receivedReports' = receivedReports,
+    directSightHistory' = directSightHistory,
     enemyReportArrived' = enemyReportArrived,
     generalEverSawEnemy' = generalEverSawEnemy,
     scouts' = scouts,
     orderPhase' = orderPhase,
     requestedOrder' = requestedOrder,
+    orderBeforeIssue' = orderBeforeIssue,
     activeOrder' = activeOrder,
     orderEffective' = orderEffective
   }
 
   action selfObserveEnemy: bool = all {
     enemyPresent,
+    courierLivenessMode' = courierLivenessMode,
     now' = now,
     enemyPresent' = enemyPresent,
     enemyZone' = enemyZone,
@@ -264,18 +276,19 @@ module info_separation {
       observedAt: now
     }),
     knownAllies' = knownAllies,
-    newestEnemy' = newerEnemy(newestEnemy, {
+    receivedReports' = receivedReports,
+    directSightHistory' = directSightHistory.union(Set({
       present: enemyPresent,
       zone: enemyZone,
       strength: enemyStrength,
       observedAt: now
-    }),
-    newestAllies' = newestAllies,
+    })),
     enemyReportArrived' = enemyReportArrived,
     generalEverSawEnemy' = true,
     scouts' = scouts,
     orderPhase' = orderPhase,
     requestedOrder' = requestedOrder,
+    orderBeforeIssue' = orderBeforeIssue,
     activeOrder' = activeOrder,
     orderEffective' = orderEffective
   }
@@ -286,6 +299,7 @@ module info_separation {
     scoutAvailable(id),
     scoutCount < 2,
     targetIsUnique(id, target),
+    courierLivenessMode' = courierLivenessMode,
     now' = now,
     enemyPresent' = enemyPresent,
     enemyZone' = enemyZone,
@@ -293,8 +307,8 @@ module info_separation {
     allyActualZones' = allyActualZones,
     knownEnemy' = knownEnemy,
     knownAllies' = knownAllies,
-    newestEnemy' = newestEnemy,
-    newestAllies' = newestAllies,
+    receivedReports' = receivedReports,
+    directSightHistory' = directSightHistory,
     enemyReportArrived' = enemyReportArrived,
     generalEverSawEnemy' = generalEverSawEnemy,
     scouts' = scouts.set(id, {
@@ -304,6 +318,7 @@ module info_separation {
     }),
     orderPhase' = orderPhase,
     requestedOrder' = requestedOrder,
+    orderBeforeIssue' = orderBeforeIssue,
     activeOrder' = activeOrder,
     orderEffective' = orderEffective
   }
@@ -313,6 +328,7 @@ module info_separation {
     all {
       id.in(SCOUTS),
       courier.phase == "outbound",
+      courierLivenessMode' = courierLivenessMode,
       now' = now,
       enemyPresent' = enemyPresent,
       enemyZone' = enemyZone,
@@ -320,8 +336,8 @@ module info_separation {
       allyActualZones' = allyActualZones,
       knownEnemy' = newerEnemy(knownEnemy, courier.report.enemy),
       knownAllies' = newerAllies(knownAllies, courier.report.allies),
-      newestEnemy' = newerEnemy(newestEnemy, courier.report.enemy),
-      newestAllies' = newerAllies(newestAllies, courier.report.allies),
+      receivedReports' = receivedReports.union(Set(courier.report)),
+      directSightHistory' = directSightHistory,
       enemyReportArrived' = true,
       generalEverSawEnemy' = generalEverSawEnemy,
       scouts' = scouts.set(id, {
@@ -331,6 +347,7 @@ module info_separation {
       }),
       orderPhase' = orderPhase,
       requestedOrder' = requestedOrder,
+      orderBeforeIssue' = orderBeforeIssue,
       activeOrder' = activeOrder,
       orderEffective' = orderEffective
     }
@@ -341,6 +358,7 @@ module info_separation {
     all {
       id.in(SCOUTS),
       courier.phase == "arrived",
+      courierLivenessMode' = courierLivenessMode,
       now' = now,
       enemyPresent' = enemyPresent,
       enemyZone' = enemyZone,
@@ -348,8 +366,8 @@ module info_separation {
       allyActualZones' = allyActualZones,
       knownEnemy' = knownEnemy,
       knownAllies' = knownAllies,
-      newestEnemy' = newestEnemy,
-      newestAllies' = newestAllies,
+      receivedReports' = receivedReports,
+      directSightHistory' = directSightHistory,
       enemyReportArrived' = enemyReportArrived,
       generalEverSawEnemy' = generalEverSawEnemy,
       scouts' = scouts.set(id, {
@@ -359,6 +377,7 @@ module info_separation {
       }),
       orderPhase' = orderPhase,
       requestedOrder' = requestedOrder,
+      orderBeforeIssue' = orderBeforeIssue,
       activeOrder' = activeOrder,
       orderEffective' = orderEffective
     }
@@ -369,6 +388,7 @@ module info_separation {
     all {
       id.in(SCOUTS),
       courier.phase == "returning",
+      courierLivenessMode' = courierLivenessMode,
       now' = now,
       enemyPresent' = enemyPresent,
       enemyZone' = enemyZone,
@@ -376,8 +396,8 @@ module info_separation {
       allyActualZones' = allyActualZones,
       knownEnemy' = knownEnemy,
       knownAllies' = knownAllies,
-      newestEnemy' = newestEnemy,
-      newestAllies' = newestAllies,
+      receivedReports' = receivedReports,
+      directSightHistory' = directSightHistory,
       enemyReportArrived' = enemyReportArrived,
       generalEverSawEnemy' = generalEverSawEnemy,
       scouts' = scouts.set(id, {
@@ -387,6 +407,7 @@ module info_separation {
       }),
       orderPhase' = orderPhase,
       requestedOrder' = requestedOrder,
+      orderBeforeIssue' = orderBeforeIssue,
       activeOrder' = activeOrder,
       orderEffective' = orderEffective
     }
@@ -395,6 +416,7 @@ module info_separation {
   action issueOrder(target: Zone): bool = all {
     target.in(ZONES),
     orderPhase == "idle" or orderPhase == "returned",
+    courierLivenessMode' = courierLivenessMode,
     now' = now,
     enemyPresent' = enemyPresent,
     enemyZone' = enemyZone,
@@ -402,19 +424,21 @@ module info_separation {
     allyActualZones' = allyActualZones,
     knownEnemy' = knownEnemy,
     knownAllies' = knownAllies,
-    newestEnemy' = newestEnemy,
-    newestAllies' = newestAllies,
+    receivedReports' = receivedReports,
+    directSightHistory' = directSightHistory,
     enemyReportArrived' = enemyReportArrived,
     generalEverSawEnemy' = generalEverSawEnemy,
     scouts' = scouts,
     orderPhase' = "outbound",
     requestedOrder' = target,
+    orderBeforeIssue' = activeOrder,
     activeOrder' = activeOrder,
     orderEffective' = false
   }
 
   action deliverOrder: bool = all {
     orderPhase == "outbound",
+    courierLivenessMode' = courierLivenessMode,
     now' = now,
     enemyPresent' = enemyPresent,
     enemyZone' = enemyZone,
@@ -422,19 +446,21 @@ module info_separation {
     allyActualZones' = allyActualZones,
     knownEnemy' = knownEnemy,
     knownAllies' = knownAllies,
-    newestEnemy' = newestEnemy,
-    newestAllies' = newestAllies,
+    receivedReports' = receivedReports,
+    directSightHistory' = directSightHistory,
     enemyReportArrived' = enemyReportArrived,
     generalEverSawEnemy' = generalEverSawEnemy,
     scouts' = scouts,
     orderPhase' = "arrived",
     requestedOrder' = requestedOrder,
+    orderBeforeIssue' = orderBeforeIssue,
     activeOrder' = requestedOrder,
     orderEffective' = true
   }
 
   action returnOrder: bool = all {
     orderPhase == "arrived",
+    courierLivenessMode' = courierLivenessMode,
     now' = now,
     enemyPresent' = enemyPresent,
     enemyZone' = enemyZone,
@@ -442,19 +468,21 @@ module info_separation {
     allyActualZones' = allyActualZones,
     knownEnemy' = knownEnemy,
     knownAllies' = knownAllies,
-    newestEnemy' = newestEnemy,
-    newestAllies' = newestAllies,
+    receivedReports' = receivedReports,
+    directSightHistory' = directSightHistory,
     enemyReportArrived' = enemyReportArrived,
     generalEverSawEnemy' = generalEverSawEnemy,
     scouts' = scouts,
     orderPhase' = "returning",
     requestedOrder' = requestedOrder,
+    orderBeforeIssue' = orderBeforeIssue,
     activeOrder' = activeOrder,
     orderEffective' = orderEffective
   }
 
   action finishOrder: bool = all {
     orderPhase == "returning",
+    courierLivenessMode' = courierLivenessMode,
     now' = now,
     enemyPresent' = enemyPresent,
     enemyZone' = enemyZone,
@@ -462,18 +490,37 @@ module info_separation {
     allyActualZones' = allyActualZones,
     knownEnemy' = knownEnemy,
     knownAllies' = knownAllies,
-    newestEnemy' = newestEnemy,
-    newestAllies' = newestAllies,
+    receivedReports' = receivedReports,
+    directSightHistory' = directSightHistory,
     enemyReportArrived' = enemyReportArrived,
     generalEverSawEnemy' = generalEverSawEnemy,
     scouts' = scouts,
     orderPhase' = "returned",
     requestedOrder' = requestedOrder,
+    orderBeforeIssue' = orderBeforeIssue,
     activeOrder' = activeOrder,
     orderEffective' = orderEffective
   }
 
-  action step: bool = any {
+  action courierProgress: bool = any {
+    {
+      nondet id = oneOf(SCOUTS)
+      deliverScout(id)
+    },
+    {
+      nondet id = oneOf(SCOUTS)
+      returnScout(id)
+    },
+    {
+      nondet id = oneOf(SCOUTS)
+      finishScout(id)
+    },
+    deliverOrder,
+    returnOrder,
+    finishOrder
+  }
+
+  action step: bool = if (courierLivenessMode) courierProgress else any {
     advanceTime,
     {
       nondet present = oneOf(Set(true, false))
@@ -514,25 +561,28 @@ module info_separation {
   }
 
   val I1_unreportedEnemyHidden =
-    not(knownEnemy.present)
-    or (knownEnemy.observedAt >= 0 and (enemyReportArrived or generalEverSawEnemy))
+    enemyMatchesSource(knownEnemy, receivedReports, directSightHistory)
+    and (
+      not(knownEnemy.present)
+      or (knownEnemy.observedAt >= 0 and (enemyReportArrived or generalEverSawEnemy))
+    )
 
   val I2_friendlyDisplayNotAheadOfReport =
     ALLIES.forall(a =>
       knownAllies.get(a).observedAt <= now
-      and knownAllies.get(a).observedAt <= newestAllies.get(a).observedAt
+      and (
+        knownAllies.get(a) == EMPTY_ALLIES.get(a)
+        or receivedReports.exists(r => r.allies.get(a) == knownAllies.get(a))
+      )
     )
 
   val I3_staleReportsDoNotRollback =
-    knownEnemy == newestEnemy
-    and ALLIES.forall(a => knownAllies.get(a) == newestAllies.get(a))
+    enemyMatchesNewestSource(knownEnemy, receivedReports, directSightHistory)
+    and alliesMatchNewestSource(knownAllies, receivedReports)
 
   val I4_orderWaitsForCourier =
-    not(orderEffective) or orderPhase != "outbound"
-
-  val I5_noCaptureAndLifecyclePhases =
-    SCOUTS.forall(s => COURIER_PHASES.contains(scouts.get(s).phase))
-    and COURIER_PHASES.contains(orderPhase)
+    (orderPhase != "outbound" or activeOrder == orderBeforeIssue)
+    and (not(orderEffective) or activeOrder == requestedOrder)
 
   val I6_scoutLimitAndUniqueTargets =
     scoutCount <= 2
@@ -546,9 +596,24 @@ module info_separation {
     ))
 
   temporal I5_couriersEventuallyReturn =
-    (weakFair(courierStep, scouts) and weakFair(courierStep, orderPhase))
+    (
+      weakFair(deliverScout("one"), scouts)
+      and weakFair(returnScout("one"), scouts)
+      and weakFair(finishScout("one"), scouts)
+      and weakFair(deliverScout("two"), scouts)
+      and weakFair(returnScout("two"), scouts)
+      and weakFair(finishScout("two"), scouts)
+      and weakFair(deliverScout("three"), scouts)
+      and weakFair(returnScout("three"), scouts)
+      and weakFair(finishScout("three"), scouts)
+      and weakFair(deliverOrder, orderPhase)
+      and weakFair(returnOrder, orderPhase)
+      and weakFair(finishOrder, orderPhase)
+    )
     implies always(
-      SCOUTS.forall(s =>
+      SCOUTS.forall(s => COURIER_PHASES.contains(scouts.get(s).phase))
+      and COURIER_PHASES.contains(orderPhase)
+      and SCOUTS.forall(s =>
         (scouts.get(s).phase == "outbound" or scouts.get(s).phase == "arrived" or scouts.get(s).phase == "returning")
         implies eventually(scouts.get(s).phase == "returned")
       )
