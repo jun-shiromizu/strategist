@@ -23,6 +23,7 @@ module info_separation {
 
   type Courier = {
     phase: Phase,
+    journeyPhase: Phase,
     target: Zone,
     report: Report
   }
@@ -47,7 +48,12 @@ module info_separation {
     allies: EMPTY_ALLIES
   }
   pure val EMPTY_SCOUTS: Scout -> Courier =
-    SCOUTS.mapBy(s => { phase: "idle", target: "base", report: EMPTY_REPORT })
+    SCOUTS.mapBy(s => {
+      phase: "idle",
+      journeyPhase: "idle",
+      target: "base",
+      report: EMPTY_REPORT
+    })
 
   var courierLivenessMode: bool
   var now: int
@@ -63,6 +69,7 @@ module info_separation {
   var generalEverSawEnemy: bool
   var scouts: Scout -> Courier
   var orderPhase: Phase
+  var orderJourneyPhase: Phase
   var requestedOrder: Zone
   var orderBeforeIssue: Zone
   var activeOrder: Zone
@@ -162,6 +169,7 @@ module info_separation {
     generalEverSawEnemy' = false,
     scouts' = EMPTY_SCOUTS,
     orderPhase' = "idle",
+    orderJourneyPhase' = "idle",
     requestedOrder' = "base",
     orderBeforeIssue' = "base",
     activeOrder' = "base",
@@ -183,10 +191,12 @@ module info_separation {
     generalEverSawEnemy' = false,
     scouts' = EMPTY_SCOUTS.set("one", {
       phase: "outbound",
+      journeyPhase: "outbound",
       target: "enemy",
       report: EMPTY_REPORT
     }),
     orderPhase' = "outbound",
+    orderJourneyPhase' = "outbound",
     requestedOrder' = "enemy",
     orderBeforeIssue' = "base",
     activeOrder' = "base",
@@ -209,6 +219,7 @@ module info_separation {
     generalEverSawEnemy' = generalEverSawEnemy,
     scouts' = scouts,
     orderPhase' = orderPhase,
+    orderJourneyPhase' = orderJourneyPhase,
     requestedOrder' = requestedOrder,
     orderBeforeIssue' = orderBeforeIssue,
     activeOrder' = activeOrder,
@@ -232,6 +243,7 @@ module info_separation {
     generalEverSawEnemy' = generalEverSawEnemy,
     scouts' = scouts,
     orderPhase' = orderPhase,
+    orderJourneyPhase' = orderJourneyPhase,
     requestedOrder' = requestedOrder,
     orderBeforeIssue' = orderBeforeIssue,
     activeOrder' = activeOrder,
@@ -255,6 +267,7 @@ module info_separation {
     generalEverSawEnemy' = generalEverSawEnemy,
     scouts' = scouts,
     orderPhase' = orderPhase,
+    orderJourneyPhase' = orderJourneyPhase,
     requestedOrder' = requestedOrder,
     orderBeforeIssue' = orderBeforeIssue,
     activeOrder' = activeOrder,
@@ -287,6 +300,7 @@ module info_separation {
     generalEverSawEnemy' = true,
     scouts' = scouts,
     orderPhase' = orderPhase,
+    orderJourneyPhase' = orderJourneyPhase,
     requestedOrder' = requestedOrder,
     orderBeforeIssue' = orderBeforeIssue,
     activeOrder' = activeOrder,
@@ -313,10 +327,12 @@ module info_separation {
     generalEverSawEnemy' = generalEverSawEnemy,
     scouts' = scouts.set(id, {
       phase: "outbound",
+      journeyPhase: "outbound",
       target: target,
       report: reportAtNow
     }),
     orderPhase' = orderPhase,
+    orderJourneyPhase' = orderJourneyPhase,
     requestedOrder' = requestedOrder,
     orderBeforeIssue' = orderBeforeIssue,
     activeOrder' = activeOrder,
@@ -342,10 +358,12 @@ module info_separation {
       generalEverSawEnemy' = generalEverSawEnemy,
       scouts' = scouts.set(id, {
         phase: "arrived",
+        journeyPhase: "arrived",
         target: courier.target,
         report: courier.report
       }),
       orderPhase' = orderPhase,
+      orderJourneyPhase' = orderJourneyPhase,
       requestedOrder' = requestedOrder,
       orderBeforeIssue' = orderBeforeIssue,
       activeOrder' = activeOrder,
@@ -372,10 +390,12 @@ module info_separation {
       generalEverSawEnemy' = generalEverSawEnemy,
       scouts' = scouts.set(id, {
         phase: "returning",
+        journeyPhase: "returning",
         target: courier.target,
         report: courier.report
       }),
       orderPhase' = orderPhase,
+      orderJourneyPhase' = orderJourneyPhase,
       requestedOrder' = requestedOrder,
       orderBeforeIssue' = orderBeforeIssue,
       activeOrder' = activeOrder,
@@ -402,10 +422,12 @@ module info_separation {
       generalEverSawEnemy' = generalEverSawEnemy,
       scouts' = scouts.set(id, {
         phase: "returned",
+        journeyPhase: "returned",
         target: courier.target,
         report: courier.report
       }),
       orderPhase' = orderPhase,
+      orderJourneyPhase' = orderJourneyPhase,
       requestedOrder' = requestedOrder,
       orderBeforeIssue' = orderBeforeIssue,
       activeOrder' = activeOrder,
@@ -430,6 +452,7 @@ module info_separation {
     generalEverSawEnemy' = generalEverSawEnemy,
     scouts' = scouts,
     orderPhase' = "outbound",
+    orderJourneyPhase' = "outbound",
     requestedOrder' = target,
     orderBeforeIssue' = activeOrder,
     activeOrder' = activeOrder,
@@ -452,6 +475,7 @@ module info_separation {
     generalEverSawEnemy' = generalEverSawEnemy,
     scouts' = scouts,
     orderPhase' = "arrived",
+    orderJourneyPhase' = "arrived",
     requestedOrder' = requestedOrder,
     orderBeforeIssue' = orderBeforeIssue,
     activeOrder' = requestedOrder,
@@ -474,6 +498,7 @@ module info_separation {
     generalEverSawEnemy' = generalEverSawEnemy,
     scouts' = scouts,
     orderPhase' = "returning",
+    orderJourneyPhase' = "returning",
     requestedOrder' = requestedOrder,
     orderBeforeIssue' = orderBeforeIssue,
     activeOrder' = activeOrder,
@@ -496,6 +521,7 @@ module info_separation {
     generalEverSawEnemy' = generalEverSawEnemy,
     scouts' = scouts,
     orderPhase' = "returned",
+    orderJourneyPhase' = "returned",
     requestedOrder' = requestedOrder,
     orderBeforeIssue' = orderBeforeIssue,
     activeOrder' = activeOrder,
@@ -612,7 +638,9 @@ module info_separation {
     )
     implies always(
       SCOUTS.forall(s => COURIER_PHASES.contains(scouts.get(s).phase))
+      and SCOUTS.forall(s => scouts.get(s).phase == scouts.get(s).journeyPhase)
       and COURIER_PHASES.contains(orderPhase)
+      and orderPhase == orderJourneyPhase
       and SCOUTS.forall(s =>
         (scouts.get(s).phase == "outbound"
           implies eventually(

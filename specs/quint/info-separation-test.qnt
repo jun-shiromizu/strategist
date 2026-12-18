@@ -17,6 +17,7 @@ module info_separation_test {
     generalEverSawEnemy' = generalEverSawEnemy,
     scouts' = scouts,
     orderPhase' = orderPhase,
+    orderJourneyPhase' = orderJourneyPhase,
     requestedOrder' = requestedOrder,
     orderBeforeIssue' = orderBeforeIssue,
     activeOrder' = activeOrder,
@@ -91,6 +92,33 @@ module info_separation_test {
       .then(assertState(scouts.get("one").phase == "returned"))
   }
 
+  run skipThenRedispatchTest = {
+    init
+      .then(dispatchScout("one", "enemy"))
+      .then(issueOrder("enemy"))
+      .then(buggySkipArrival)
+      .then(assertState(
+        scouts.get("one").phase == "returned"
+        and scouts.get("one").journeyPhase == "outbound"
+        and orderPhase == "returned"
+        and orderJourneyPhase == "outbound"
+      ))
+      .then(dispatchScout("one", "enemy"))
+      .then(issueOrder("enemy"))
+      .then(deliverScout("one"))
+      .then(deliverOrder)
+      .then(returnScout("one"))
+      .then(returnOrder)
+      .then(finishScout("one"))
+      .then(finishOrder)
+      .then(assertState(
+        scouts.get("one").phase == "returned"
+        and scouts.get("one").journeyPhase == "returned"
+        and orderPhase == "returned"
+        and orderJourneyPhase == "returned"
+      ))
+  }
+
   run generalSightExceptionTest = {
     init
       .then(selfObserveEnemy)
@@ -121,6 +149,7 @@ module info_separation_test {
     generalEverSawEnemy' = generalEverSawEnemy,
     scouts' = scouts,
     orderPhase' = orderPhase,
+    orderJourneyPhase' = orderJourneyPhase,
     requestedOrder' = requestedOrder,
     orderBeforeIssue' = orderBeforeIssue,
     activeOrder' = activeOrder,
@@ -156,6 +185,7 @@ module info_separation_test {
     generalEverSawEnemy' = generalEverSawEnemy,
     scouts' = scouts,
     orderPhase' = "outbound",
+    orderJourneyPhase' = "outbound",
     requestedOrder' = target,
     orderBeforeIssue' = activeOrder,
     activeOrder' = target,
@@ -180,6 +210,7 @@ module info_separation_test {
     generalEverSawEnemy' = generalEverSawEnemy,
     scouts' = scouts,
     orderPhase' = orderPhase,
+    orderJourneyPhase' = orderJourneyPhase,
     requestedOrder' = requestedOrder,
     orderBeforeIssue' = orderBeforeIssue,
     activeOrder' = activeOrder,
@@ -210,6 +241,7 @@ module info_separation_test {
     generalEverSawEnemy' = generalEverSawEnemy,
     scouts' = scouts,
     orderPhase' = orderPhase,
+    orderJourneyPhase' = orderJourneyPhase,
     requestedOrder' = requestedOrder,
     orderBeforeIssue' = orderBeforeIssue,
     activeOrder' = activeOrder,
@@ -244,10 +276,12 @@ module info_separation_test {
     generalEverSawEnemy' = generalEverSawEnemy,
     scouts' = scouts.set("one", {
       phase: "returned",
+      journeyPhase: scouts.get("one").journeyPhase,
       target: scouts.get("one").target,
       report: scouts.get("one").report
     }),
     orderPhase' = "returned",
+    orderJourneyPhase' = orderJourneyPhase,
     requestedOrder' = requestedOrder,
     orderBeforeIssue' = orderBeforeIssue,
     activeOrder' = activeOrder,
