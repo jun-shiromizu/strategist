@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import App from "./App";
 
 const bannerScenario = vi.hoisted(() => ({
+  forceDraw: false,
   cooldownSequence: false,
   agedPauseBanner: false,
   zeroTroops: false,
@@ -187,6 +188,9 @@ vi.mock("./game/engine", async (importOriginal) => {
       };
     },
     tick: (state: Parameters<typeof actual.tick>[0]) => {
+      if (bannerScenario.forceDraw) {
+        for (const unit of state.units) if (!unit.isCommander) unit.troops = 0;
+      }
       const next = actual.tick(state);
       if (bannerScenario.agedPauseBanner) {
         const bannerTextByTime: Record<number, string> = {
@@ -243,6 +247,7 @@ vi.mock("./game/engine", async (importOriginal) => {
 
 afterEach(() => {
   cleanup();
+  bannerScenario.forceDraw = false;
   bannerScenario.cooldownSequence = false;
   bannerScenario.agedPauseBanner = false;
   bannerScenario.zeroTroops = false;
@@ -497,6 +502,23 @@ describe("battlefield interface", () => {
     await user.click(screen.getByRole("button", { name: /斥候報告/ }));
     const dialog = screen.getByRole("dialog", { name: "斥候報告" });
     expect(within(dialog).getByText(/帰還理由：目的地到達後に帰還（帰還途中に敵発見）/)).toBeTruthy();
+  });
+
+  it("shows the draw result and its reason in the end panel without opening details", () => {
+    vi.useFakeTimers();
+    try {
+      bannerScenario.forceDraw = true;
+      render(<App />);
+      fireEvent.click(within(screen.getByRole("dialog", { name: "新しい軍議" })).getByRole("button", { name: /田字路の戦いを開始/ }));
+      fireEvent.click(screen.getByRole("button", { name: /再開|開戦/ }));
+      act(() => { vi.advanceTimersByTime(1000); });
+
+      expect(screen.getByRole("heading", { name: /引き分け — 戦場の種明かし/ })).toBeTruthy();
+      expect(screen.getByText("野戦部隊が残っていないため、引き分けとなりました。")).toBeTruthy();
+      expect(screen.queryByText("敗北")).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("stops game time while help is open and resumes after closing", () => {

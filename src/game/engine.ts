@@ -1403,7 +1403,21 @@ function updateVictory(state: GameState): void {
     state.replay.outcome = `${occupiers}が敵陣を占領しました。`;
     addEvent(state, state.replay.outcome, "internal");
     addEvent(state, "敵陣を占領しました。勝利です。");
+    return;
   }
+  if (isFieldForceExhausted(state.units)) {
+    state.status = "draw";
+    state.replay.outcome = "両軍とも野戦部隊が残っていないため、引き分けとなりました。";
+    addEvent(state, state.replay.outcome, "internal");
+    addEvent(state, "野戦部隊が残っていないため、引き分けです。");
+  }
+}
+
+// 総大将を除く野戦部隊が両軍とも残っていない場合のみ true。総大将の兵力は見ない。
+export function isFieldForceExhausted(units: readonly Pick<Unit, "faction" | "troops" | "isCommander">[]): boolean {
+  const hasFieldUnit = (faction: Unit["faction"]) =>
+    units.some((unit) => unit.faction === faction && !unit.isCommander && unit.troops > 0);
+  return !hasFieldUnit("player") && !hasFieldUnit("enemy");
 }
 
 const BASE_APPROACH_RADIUS = 3;
