@@ -31,7 +31,7 @@ npx --yes @informalsystems/quint@0.35.0 verify specs/quint/info-separation.qnt \
   --max-steps=4
 ```
 
-`I5_couriersEventuallyReturn` はTLCで検査し、各伝令が定義済みの状態だけを通り、到着・帰還することを一つの性質として確認する。各斥候の `journeyPhase` と命令伝令の `orderJourneyPhase` は派遣ごとの段階を独立に記録し、実際の状態との一致も `always` で検査する。このため、途中段階を飛ばした後に再派遣・再発令が正常完了しても、先の違反は時間的性質に反例を生じさせる。専用の `courierLivenessInit` は移動中の味方斥候と命令伝令を初期状態にし、`step` 内で実際の到着・帰還アクションだけを有効にする検査モードを選ぶため、状態空間を絞りつつ本体と同じ遷移を検査する。時間的性質は各斥候・命令伝令の到着、帰還開始、帰還完了アクションに個別の弱公平性を仮定する。任意の環境アクションの公平性は主張しない。受入確認では具体例 `scoutReturnTest` で正常な全遷移を、`skipThenRedispatchTest` で段階飛ばし後に再派遣・再発令と正常な往復ができることを確認する。
+`I5_couriersEventuallyReturn` はTLCで検査し、各伝令が定義済みの状態だけを通り、到着・帰還することを一つの性質として確認する。各斥候の `previousPhase` と命令伝令の `orderPreviousPhase` に直前の段階を保持し、現段階との組が「同一（状態維持）」「idle／returned→outbound」「outbound→arrived」「arrived→returning」「returning→returned」のいずれかであることを `always` で検査する。これにより、途中段階を飛ばした遷移自体が安全性違反となり、後続の再派遣・再発令が正常完了しても反例は消えない。専用の `courierLivenessInit` は移動中の味方斥候と命令伝令を初期状態にし、`step` 内で実際の到着・帰還アクションだけを有効にする検査モードを選ぶため、状態空間を絞りつつ本体と同じ遷移を検査する。時間的性質は各斥候・命令伝令の到着、帰還開始、帰還完了アクションに個別の弱公平性を仮定する。任意の環境アクションの公平性は主張しない。受入確認では具体例 `scoutReturnTest` で正常な全遷移を、`skipThenRedispatchTest` で段階飛ばし後に再派遣・再発令と正常な往復ができることを確認する。
 
 ```sh
 npx --yes @informalsystems/quint@0.35.0 verify specs/quint/info-separation.qnt \

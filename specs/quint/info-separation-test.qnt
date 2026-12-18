@@ -17,7 +17,7 @@ module info_separation_test {
     generalEverSawEnemy' = generalEverSawEnemy,
     scouts' = scouts,
     orderPhase' = orderPhase,
-    orderJourneyPhase' = orderJourneyPhase,
+    orderPreviousPhase' = orderPreviousPhase,
     requestedOrder' = requestedOrder,
     orderBeforeIssue' = orderBeforeIssue,
     activeOrder' = activeOrder,
@@ -99,9 +99,9 @@ module info_separation_test {
       .then(buggySkipArrival)
       .then(assertState(
         scouts.get("one").phase == "returned"
-        and scouts.get("one").journeyPhase == "outbound"
+        and scouts.get("one").previousPhase == "outbound"
         and orderPhase == "returned"
-        and orderJourneyPhase == "outbound"
+        and orderPreviousPhase == "outbound"
       ))
       .then(dispatchScout("one", "enemy"))
       .then(issueOrder("enemy"))
@@ -113,9 +113,9 @@ module info_separation_test {
       .then(finishOrder)
       .then(assertState(
         scouts.get("one").phase == "returned"
-        and scouts.get("one").journeyPhase == "returned"
+        and scouts.get("one").previousPhase == "returning"
         and orderPhase == "returned"
-        and orderJourneyPhase == "returned"
+        and orderPreviousPhase == "returning"
       ))
   }
 
@@ -149,7 +149,7 @@ module info_separation_test {
     generalEverSawEnemy' = generalEverSawEnemy,
     scouts' = scouts,
     orderPhase' = orderPhase,
-    orderJourneyPhase' = orderJourneyPhase,
+    orderPreviousPhase' = orderPreviousPhase,
     requestedOrder' = requestedOrder,
     orderBeforeIssue' = orderBeforeIssue,
     activeOrder' = activeOrder,
@@ -185,7 +185,7 @@ module info_separation_test {
     generalEverSawEnemy' = generalEverSawEnemy,
     scouts' = scouts,
     orderPhase' = "outbound",
-    orderJourneyPhase' = "outbound",
+    orderPreviousPhase' = orderPhase,
     requestedOrder' = target,
     orderBeforeIssue' = activeOrder,
     activeOrder' = target,
@@ -210,7 +210,7 @@ module info_separation_test {
     generalEverSawEnemy' = generalEverSawEnemy,
     scouts' = scouts,
     orderPhase' = orderPhase,
-    orderJourneyPhase' = orderJourneyPhase,
+    orderPreviousPhase' = orderPreviousPhase,
     requestedOrder' = requestedOrder,
     orderBeforeIssue' = orderBeforeIssue,
     activeOrder' = activeOrder,
@@ -241,7 +241,7 @@ module info_separation_test {
     generalEverSawEnemy' = generalEverSawEnemy,
     scouts' = scouts,
     orderPhase' = orderPhase,
-    orderJourneyPhase' = orderJourneyPhase,
+    orderPreviousPhase' = orderPreviousPhase,
     requestedOrder' = requestedOrder,
     orderBeforeIssue' = orderBeforeIssue,
     activeOrder' = activeOrder,
@@ -276,12 +276,12 @@ module info_separation_test {
     generalEverSawEnemy' = generalEverSawEnemy,
     scouts' = scouts.set("one", {
       phase: "returned",
-      journeyPhase: scouts.get("one").journeyPhase,
+      previousPhase: scouts.get("one").phase,
       target: scouts.get("one").target,
       report: scouts.get("one").report
     }),
     orderPhase' = "returned",
-    orderJourneyPhase' = orderJourneyPhase,
+    orderPreviousPhase' = orderPhase,
     requestedOrder' = requestedOrder,
     orderBeforeIssue' = orderBeforeIssue,
     activeOrder' = activeOrder,
