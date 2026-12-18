@@ -219,11 +219,44 @@ module info_separation_test {
   action buggyRollbackStep: bool = any {
     step,
     all {
+      receivedReports.exists(r => r.enemy.observedAt == 0),
       receivedReports.exists(r => r.enemy.observedAt == 1),
       scouts.get("one").report.enemy.observedAt == 0,
       knownEnemy.observedAt == 1,
       buggyRollback
     }
+  }
+
+  action buggySkipArrival: bool = all {
+    scouts.get("one").phase == "outbound",
+    orderPhase == "outbound",
+    courierLivenessMode' = courierLivenessMode,
+    now' = now,
+    enemyPresent' = enemyPresent,
+    enemyZone' = enemyZone,
+    enemyStrength' = enemyStrength,
+    allyActualZones' = allyActualZones,
+    knownEnemy' = knownEnemy,
+    knownAllies' = knownAllies,
+    receivedReports' = receivedReports,
+    directSightHistory' = directSightHistory,
+    enemyReportArrived' = enemyReportArrived,
+    generalEverSawEnemy' = generalEverSawEnemy,
+    scouts' = scouts.set("one", {
+      phase: "returned",
+      target: scouts.get("one").target,
+      report: scouts.get("one").report
+    }),
+    orderPhase' = "returned",
+    requestedOrder' = requestedOrder,
+    orderBeforeIssue' = orderBeforeIssue,
+    activeOrder' = activeOrder,
+    orderEffective' = orderEffective
+  }
+
+  action buggyArrivalSkipStep: bool = any {
+    step,
+    buggySkipArrival
   }
 
   action buggyOrderStep: bool = any {

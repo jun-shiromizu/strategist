@@ -41,7 +41,7 @@ npx --yes @informalsystems/quint@0.35.0 verify specs/quint/info-separation.qnt \
 
 ## 空虚でないことの確認
 
-`info-separation-test.qnt` の `leakStep` は、報告未着・総大将未視認のまま敵の位置と兵力を本陣状態へ直接コピーする意図的な誤実装である。`leakAfterReportStep` は一度報告が届いた後に敵が移動し、その未報告の位置を漏らす誤実装を、`buggyAllyDisplayStep` は未報告の味方移動を表示する誤実装を、`buggyRollbackStep` は受信履歴に新旧両方の報告がある状態で既知情報を古い報告に戻す誤実装を探索する。`buggyOrderStep` は命令発令時に伝令到着前の `activeOrder` を変更する誤実装である。次の各検査は終了コードが非0となり、それぞれ該当する不変条件の反例を返さなければならない。正常モデルの検査が成功するだけでなく、これらの変種で失敗することを仕様感度の確認とする。
+`info-separation-test.qnt` の `leakStep` は、報告未着・総大将未視認のまま敵の位置と兵力を本陣状態へ直接コピーする意図的な誤実装である。`leakAfterReportStep` は一度報告が届いた後に敵が移動し、その未報告の位置を漏らす誤実装を、`buggyAllyDisplayStep` は未報告の味方移動を表示する誤実装を、`buggyRollbackStep` は時刻0・時刻1の両方の報告が受信済みの状態で既知情報を古い報告に戻す誤実装を探索する。`buggyOrderStep` は命令発令時に伝令到着前の `activeOrder` を変更し、`buggyArrivalSkipStep` は斥候・命令伝令の到着段階を飛ばす誤実装である。次の各検査は終了コードが非0となり、それぞれ該当する不変条件の反例を返さなければならない。正常モデルの検査が成功するだけでなく、これらの変種で失敗することを仕様感度の確認とする。
 
 ```sh
 npx --yes @informalsystems/quint@0.35.0 verify specs/quint/info-separation-test.qnt \
@@ -55,8 +55,11 @@ npx --yes @informalsystems/quint@0.35.0 verify specs/quint/info-separation-test.
   --invariants I2_friendlyDisplayNotAheadOfReport --max-steps=4
 npx --yes @informalsystems/quint@0.35.0 verify specs/quint/info-separation-test.qnt \
   --main info_separation_test --step buggyRollbackStep \
-  --invariants I3_staleReportsDoNotRollback --max-steps=6
+  --invariants I3_staleReportsDoNotRollback --max-steps=7
 npx --yes @informalsystems/quint@0.35.0 verify specs/quint/info-separation-test.qnt \
   --main info_separation_test --step buggyOrderStep \
   --invariants I4_orderWaitsForCourier --max-steps=1
+npx --yes @informalsystems/quint@0.35.0 verify specs/quint/info-separation-test.qnt \
+  --backend tlc --main info_separation_test --init courierLivenessInit \
+  --step buggyArrivalSkipStep --temporal I5_couriersEventuallyReturn
 ```

@@ -614,12 +614,36 @@ module info_separation {
       SCOUTS.forall(s => COURIER_PHASES.contains(scouts.get(s).phase))
       and COURIER_PHASES.contains(orderPhase)
       and SCOUTS.forall(s =>
-        (scouts.get(s).phase == "outbound" or scouts.get(s).phase == "arrived" or scouts.get(s).phase == "returning")
-        implies eventually(scouts.get(s).phase == "returned")
+        (scouts.get(s).phase == "outbound"
+          implies eventually(
+            scouts.get(s).phase == "arrived"
+            and eventually(
+              scouts.get(s).phase == "returning"
+              and eventually(scouts.get(s).phase == "returned")
+            )
+          ))
+        and (scouts.get(s).phase == "arrived"
+          implies eventually(
+            scouts.get(s).phase == "returning"
+            and eventually(scouts.get(s).phase == "returned")
+          ))
+        and (scouts.get(s).phase == "returning"
+          implies eventually(scouts.get(s).phase == "returned"))
       )
-      and (
-        (orderPhase == "outbound" or orderPhase == "arrived" or orderPhase == "returning")
-        implies eventually(orderPhase == "returned")
-      )
+      and (orderPhase == "outbound"
+        implies eventually(
+          orderPhase == "arrived"
+          and eventually(
+            orderPhase == "returning"
+            and eventually(orderPhase == "returned")
+          )
+        ))
+      and (orderPhase == "arrived"
+        implies eventually(
+          orderPhase == "returning"
+          and eventually(orderPhase == "returned")
+        ))
+      and (orderPhase == "returning"
+        implies eventually(orderPhase == "returned"))
     )
 }
