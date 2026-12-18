@@ -17,6 +17,7 @@ type OrderPhase = "delivered" | "returned";
 type PlayerView = ReturnType<typeof getPlayerView>;
 type EnemyFact = Pick<PlayerView["knownEnemies"][number], "unitId" | "x" | "y" | "estimatedTroops" | "observedAt">;
 type AllyFact = { x: number; y: number; troops: number; reportedAt: number };
+const COMMANDER_SIGHT_RANGE = 2;
 
 function zonePosition(zone: Zone): Position {
   return traceData.config.zones[zone];
@@ -43,16 +44,36 @@ function replayTrace(trace: Trace): void {
   let scenarioCNewerKnowledge: EnemyFact | undefined;
   const orderMessengerIds = new Map<string, string>();
   const authorizedEnemyFacts = new Map<string, Map<string, number>>();
+  const expectedKnownEnemyFacts = new Map<string, EnemyFact>();
+  const authorizedEnemyTimes = new Map<string, number>();
+  const authorizedCellTimes = new Map<string, number>();
   const authorizedAllyFacts = new Map<string, AllyFact>();
+  const processedMessengerIds = new Set<string>();
+  const processedScoutIds = new Set<string>();
+  const processedReportIds = new Set<string>();
   const seenEnemyTimes = new Map<string, number>();
   const seenAllyTimes = new Map<string, number>();
   const scoutReturning = new Map<string, boolean>();
   const scoutCompleted = new Map<string, boolean>();
 
   const addEnemyFact = (fact: EnemyFact) => {
+    const cellKey = `${fact.x},${fact.y}`;
+    if (
+      (authorizedEnemyTimes.get(fact.unitId) ?? -1) > fact.observedAt ||
+      (authorizedCellTimes.get(cellKey) ?? -1) > fact.observedAt
+    ) return;
+
     const facts = authorizedEnemyFacts.get(fact.unitId) ?? new Map<string, number>();
     facts.set(enemyFactKey(fact), fact.observedAt);
     authorizedEnemyFacts.set(fact.unitId, facts);
+    authorizedEnemyTimes.set(fact.unitId, fact.observedAt);
+    expectedKnownEnemyFacts.set(fact.unitId, {
+      unitId: fact.unitId,
+      x: fact.x,
+      y: fact.y,
+      estimatedTroops: fact.estimatedTroops,
+      observedAt: fact.observedAt,
+    });
   };
   const addAllyFact = (unitId: string, fact: AllyFact) => {
     const previous = authorizedAllyFacts.get(unitId);
@@ -61,7 +82,27 @@ function replayTrace(trace: Trace): void {
     }
   };
   const acceptRouteFacts = (observations: GameState["messengers"][number]["routeObservations"]) => {
-    for (const cell of Object.values(observations ?? {})) {
+    const cells = Object.values(observations ?? {}).sort((a, b) => a.observedAt - b.observedAt);
+    for (const cell of cells) {
+      const cellKey = `${cell.x},${cell.y}`;
+      if ((authorizedCellTimes.get(cellKey) ?? -1) > cell.observedAt) continue;
+      authorizedCellTimes.set(cellKey, cell.observedAt);
+
+      for (const [unitId, fact] of expectedKnownEnemyFacts) {
+        if (
+          fact.x === cell.x &&
+          fact.y === cell.y &&
+          fact.observedAt <= cell.observedAt &&
+          !cell.enemies.some((enemy) => enemy.unitId === unitId)
+        ) {
+          expectedKnownEnemyFacts.delete(unitId);
+          authorizedEnemyTimes.set(
+            unitId,
+            Math.max(authorizedEnemyTimes.get(unitId) ?? -1, cell.observedAt),
+          );
+        }
+      }
+
       for (const enemy of cell.enemies) addEnemyFact(enemy);
       for (const ally of cell.allies) {
         addAllyFact(ally.unitId, {
@@ -86,13 +127,15 @@ function replayTrace(trace: Trace): void {
   }
 
   const recordAuthorizedInformation = (view: PlayerView) => {
-    for (const report of view.reports) {
-      if ("unitId" in report && report.arrivedAt !== null) addEnemyFact(report);
-    }
-
     for (const messenger of state.messengers) {
-      if (messenger.faction !== "player" || messenger.status !== "arrived") continue;
+      if (
+        messenger.faction !== "player" ||
+        messenger.status !== "arrived" ||
+        processedMessengerIds.has(messenger.id)
+      ) continue;
+      processedMessengerIds.add(messenger.id);
       if (messenger.purpose === "status") {
+        for (const enemy of messenger.observations ?? []) addEnemyFact(enemy);
         const report = messenger.unitReport;
         if (report) {
           addAllyFact(report.unitId, {
@@ -102,7 +145,6 @@ function replayTrace(trace: Trace): void {
             reportedAt: report.reportedAt,
           });
         }
-        for (const enemy of messenger.observations ?? []) addEnemyFact(enemy);
         acceptRouteFacts(messenger.routeObservations);
       } else if (messenger.purpose === "report") {
         acceptRouteFacts(messenger.routeObservations);
@@ -110,16 +152,20 @@ function replayTrace(trace: Trace): void {
     }
 
     for (const scout of state.scouts) {
-      if (scout.completed) acceptRouteFacts(scout.routeObservations);
+      if (scout.completed && !processedScoutIds.has(scout.id)) {
+        processedScoutIds.add(scout.id);
+        acceptRouteFacts(scout.routeObservations);
+      }
     }
 
-    const visibleEstimates = new Map(
-      view.visibleEnemyEstimates.map((enemy) => [enemy.unitId, enemy.estimatedTroops]),
-    );
-    for (const enemy of view.visibleEnemies) {
-      const estimatedTroops = visibleEstimates.get(enemy.unitId);
-      if (estimatedTroops !== undefined) {
-        addEnemyFact({ ...enemy, estimatedTroops, observedAt: view.time });
+    for (const report of view.reports) {
+      if (
+        "unitId" in report &&
+        report.arrivedAt !== null &&
+        !processedReportIds.has(report.id)
+      ) {
+        processedReportIds.add(report.id);
+        addEnemyFact(report);
       }
     }
   };
@@ -128,14 +174,34 @@ function replayTrace(trace: Trace): void {
     const view = getPlayerView(state);
     recordAuthorizedInformation(view);
 
+    const commander = state.units.find((unit) =>
+      unit.faction === "player" && unit.isCommander && unit.troops > 0,
+    );
+    for (const visible of view.visibleEnemies) {
+      const enemy = state.units.find((unit) =>
+        unit.id === visible.unitId && unit.faction === "enemy" && unit.troops > 0,
+      );
+      if (!commander || !enemy) {
+        throw new Error(`直接視認した敵 ${visible.unitId} または総大将が実状態にありません`);
+      }
+      expect(visible).toMatchObject({ x: enemy.x, y: enemy.y });
+      expect(Math.abs(enemy.x - commander.x)).toBeLessThanOrEqual(COMMANDER_SIGHT_RANGE);
+      expect(Math.abs(enemy.y - commander.y)).toBeLessThanOrEqual(COMMANDER_SIGHT_RANGE);
+    }
+
+    const actualKnownEnemyFacts = view.knownEnemies
+      .map(({ unitId, x, y, estimatedTroops, observedAt }) =>
+        ({ unitId, x, y, estimatedTroops, observedAt }),
+      )
+      .sort((a, b) => a.unitId.localeCompare(b.unitId));
+    const expectedKnownEnemyFactsSorted = [...expectedKnownEnemyFacts.values()]
+      .sort((a, b) => a.unitId.localeCompare(b.unitId));
+    expect(
+      actualKnownEnemyFacts,
+      "既知の敵情報は到着済み報告の追加・敵影なし観測による消去と一致する",
+    ).toEqual(expectedKnownEnemyFactsSorted);
+
     for (const enemy of view.knownEnemies) {
-      const facts = authorizedEnemyFacts.get(enemy.unitId);
-      const latestObservedAt = facts ? Math.max(...facts.values()) : undefined;
-      expect(
-        facts?.get(enemyFactKey(enemy)),
-        `敵 ${enemy.unitId} の位置・兵力・観測時刻は、本陣到着済み報告または総大将の直接視認に由来する`,
-      ).toBe(enemy.observedAt);
-      expect(enemy.observedAt).toBe(latestObservedAt);
       const previousTime = seenEnemyTimes.get(enemy.unitId);
       if (previousTime !== undefined) expect(enemy.observedAt).toBeGreaterThanOrEqual(previousTime);
       seenEnemyTimes.set(enemy.unitId, enemy.observedAt);
@@ -155,6 +221,9 @@ function replayTrace(trace: Trace): void {
     }
 
     for (const messenger of state.messengers) {
+      if (messenger.faction === "player") {
+        expect(messenger.status, `味方伝令 ${messenger.id} は捕捉されない`).not.toBe("captured");
+      }
       if (
         messenger.faction === "player" &&
         messenger.purpose === "command" &&
