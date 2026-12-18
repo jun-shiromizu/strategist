@@ -127,6 +127,13 @@ function replayTrace(trace: Trace): void {
   }
 
   const recordAuthorizedInformation = (view: PlayerView) => {
+    for (const scout of state.scouts) {
+      if (scout.completed && !processedScoutIds.has(scout.id)) {
+        processedScoutIds.add(scout.id);
+        acceptRouteFacts(scout.routeObservations);
+      }
+    }
+
     for (const messenger of state.messengers) {
       if (
         messenger.faction !== "player" ||
@@ -148,22 +155,19 @@ function replayTrace(trace: Trace): void {
         acceptRouteFacts(messenger.routeObservations);
       } else if (messenger.purpose === "report") {
         acceptRouteFacts(messenger.routeObservations);
-      }
-    }
-
-    for (const scout of state.scouts) {
-      if (scout.completed && !processedScoutIds.has(scout.id)) {
-        processedScoutIds.add(scout.id);
-        acceptRouteFacts(scout.routeObservations);
-      }
-    }
-
-    for (const report of view.reports) {
-      if (
-        "unitId" in report &&
-        report.arrivedAt !== null &&
-        !processedReportIds.has(report.id)
-      ) {
+        const report = view.reports.find((candidate) =>
+          "unitId" in candidate &&
+          candidate.arrivedAt === state.time &&
+          !processedReportIds.has(candidate.id) &&
+          candidate.unitId === messenger.report?.unitId &&
+          candidate.observedAt === messenger.report?.observedAt &&
+          candidate.estimatedTroops === messenger.report?.estimatedTroops &&
+          candidate.scoutContext?.position.x === messenger.scoutContext?.position.x &&
+          candidate.scoutContext?.position.y === messenger.scoutContext?.position.y,
+        );
+        if (!report || !("unitId" in report)) {
+          throw new Error(`報告伝令 ${messenger.id} の到着報告を特定できません`);
+        }
         processedReportIds.add(report.id);
         addEnemyFact(report);
       }
