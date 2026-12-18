@@ -247,6 +247,7 @@ function replayTrace(trace: Trace): void {
       if (scout.completed) {
         expect(scout.returning).toBe(true);
         expect(scoutReturning.get(scout.id)).toBe(true);
+        expect({ x: scout.x, y: scout.y }).toEqual(zonePosition("base"));
       }
       scoutReturning.set(scout.id, scout.returning);
       scoutCompleted.set(scout.id, scout.completed);
