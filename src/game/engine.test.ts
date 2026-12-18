@@ -5,6 +5,7 @@ import {
   dispatchScout,
   getBattleReplay,
   getPlayerView,
+  isFieldForceExhausted,
   issueOrder,
   isValidDestination,
   startBattle,
@@ -1738,7 +1739,9 @@ describe("hard mode messenger reports", () => {
 
   it("returns a failed command report after its target has routed", () => {
     let state = hardDuel("hard");
-    state.units.find((unit) => unit.id === "e1")!.troops = 0;
+    Object.assign(state.units.find((unit) => unit.id === "e1")!, {
+      x: 16, y: 4, order: { id: "hold", kind: "wait", target: { x: 16, y: 4 }, issuedAt: 0 },
+    });
     state = issueOrder(state, "p1", "wait", { x: 5, y: 4 });
     state.units.find((unit) => unit.id === "p1")!.troops = 0;
     for (let i = 0; i < 60 && !state.messengers.some((messenger) =>
@@ -1784,5 +1787,73 @@ describe("hard mode messenger reports", () => {
     });
     const fight = getPlayerView(advance(state, 5));
     expect(fight.banners.some((banner) => banner.text === "総大将、交戦開始！")).toBe(true);
+  });
+});
+
+describe("field force exhaustion draw", () => {
+  const started = (mode: "easy" | "hard" = "easy") => startBattle(createInitialState(1, "river-three", mode, "preparation"));
+  const wipeField = (state: GameState, faction: "player" | "enemy") => {
+    for (const unit of state.units) if (unit.faction === faction && !unit.isCommander) unit.troops = 0;
+  };
+
+  it("ends in a draw immediately when both field forces are gone, regardless of commander troops", () => {
+    const state = started();
+    wipeField(state, "player");
+    wipeField(state, "enemy");
+    state.units.find((unit) => unit.id === "p-commander")!.troops = 100;
+    state.units.find((unit) => unit.id === "e-commander")!.troops = 1;
+    const result = tick(state);
+    expect(result.status).toBe("draw");
+    expect(getBattleReplay(result)?.outcome).toContain("野戦部隊が残っていないため");
+  });
+
+  it("does not end when only one side has no field units", () => {
+    for (const faction of ["player", "enemy"] as const) {
+      const state = started();
+      wipeField(state, faction);
+      expect(advance(state, 5).status).toBe("playing");
+    }
+  });
+
+  it("lets the remaining side still win by occupying the base", () => {
+    const state = started();
+    wipeField(state, "enemy");
+    defeatCommander(state, "enemy");
+    const enemyBase = BATTLES["river-three"].bases.enemy;
+    const unit = state.units.find((candidate) => candidate.id === "p1")!;
+    unit.x = enemyBase.x;
+    unit.y = enemyBase.y;
+    expect(tick(state).status).toBe("player-won");
+  });
+
+  it("does not reveal individual enemy unit status in the hard mode outcome", () => {
+    const state = started("hard");
+    wipeField(state, "player");
+    wipeField(state, "enemy");
+    const result = tick(state);
+    const outcome = getBattleReplay(result)!.outcome!;
+    expect(outcome).toContain("野戦部隊が残っていないため");
+    for (const unit of result.units.filter((candidate) => candidate.faction === "enemy")) {
+      expect(outcome).not.toContain(unit.name);
+    }
+    expect(getPlayerView(result).events.map((event) => event.text).join("\n")).not.toMatch(/先鋒|中軍|後軍/);
+  });
+
+  it("matches the invariant for generated field-force combinations", () => {
+    let seed = 42;
+    const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32;
+    const unitsOf = (faction: "player" | "enemy", alive: number, commanderTroops: number) => [
+      { faction, troops: commanderTroops, isCommander: true },
+      ...Array.from({ length: 3 }, (_, i) => ({ faction, troops: i < alive ? 1 + Math.floor(rnd() * 100) : 0 })),
+    ];
+    for (let i = 0; i < 500; i += 1) {
+      const p = Math.floor(rnd() * 4);
+      const e = Math.floor(rnd() * 4);
+      const units = [
+        ...unitsOf("player", p, Math.floor(rnd() * 101)),
+        ...unitsOf("enemy", e, Math.floor(rnd() * 101)),
+      ];
+      expect(isFieldForceExhausted(units)).toBe(p === 0 && e === 0);
+    }
   });
 });

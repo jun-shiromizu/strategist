@@ -175,6 +175,11 @@ h1 span {
   color: #e49a8c;
 }
 
+.status-draw {
+  background: rgba(160, 170, 180, 0.18);
+  color: #c4ccd4;
+}
+
 .controls {
   display: flex;
   align-items: center;

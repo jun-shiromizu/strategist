@@ -476,6 +476,8 @@ function App() {
                 : "進行中"
               : view.status === "player-won"
                 ? "勝利"
+                : view.status === "draw"
+                ? "引き分け"
                 : "敗北"}
           </span>
         </div>
@@ -519,7 +521,7 @@ function App() {
         {replay && frame ? (
           <section className="replay-panel" aria-labelledby="replay-heading">
             <div className="replay-heading">
-              <h2 id="replay-heading">{view.status === "player-won" ? "勝利" : "敗北"} — 戦場の種明かし</h2>
+              <h2 id="replay-heading">{view.status === "player-won" ? "勝利" : view.status === "draw" ? "引き分け" : "敗北"} — 戦場の種明かし</h2>
               <strong>振り返り時刻 {formatTime(frame.time)}</strong>
               <button onClick={() => setInfoPanel("replay")}>種明かしの詳細</button>
             </div>
