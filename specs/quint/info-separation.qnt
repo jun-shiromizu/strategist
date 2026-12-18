@@ -629,58 +629,62 @@ module info_separation {
     ))
 
   temporal I5_couriersEventuallyReturn =
-    (
-      weakFair(deliverScout("one"), scouts)
-      and weakFair(returnScout("one"), scouts)
-      and weakFair(finishScout("one"), scouts)
-      and weakFair(deliverScout("two"), scouts)
-      and weakFair(returnScout("two"), scouts)
-      and weakFair(finishScout("two"), scouts)
-      and weakFair(deliverScout("three"), scouts)
-      and weakFair(returnScout("three"), scouts)
-      and weakFair(finishScout("three"), scouts)
-      and weakFair(deliverOrder, orderPhase)
-      and weakFair(returnOrder, orderPhase)
-      and weakFair(finishOrder, orderPhase)
-    )
-    implies always(
+    always(
       SCOUTS.forall(s => COURIER_PHASES.contains(scouts.get(s).phase))
       and SCOUTS.forall(s =>
         validPhaseTransition(scouts.get(s).previousPhase, scouts.get(s).phase)
       )
       and COURIER_PHASES.contains(orderPhase)
       and validPhaseTransition(orderPreviousPhase, orderPhase)
-      and SCOUTS.forall(s =>
-        (scouts.get(s).phase == "outbound"
-          implies eventually(
-            scouts.get(s).phase == "arrived"
-            and eventually(
+    )
+    and (
+      (
+        weakFair(deliverScout("one"), scouts)
+        and weakFair(returnScout("one"), scouts)
+        and weakFair(finishScout("one"), scouts)
+        and weakFair(deliverScout("two"), scouts)
+        and weakFair(returnScout("two"), scouts)
+        and weakFair(finishScout("two"), scouts)
+        and weakFair(deliverScout("three"), scouts)
+        and weakFair(returnScout("three"), scouts)
+        and weakFair(finishScout("three"), scouts)
+        and weakFair(deliverOrder, orderPhase)
+        and weakFair(returnOrder, orderPhase)
+        and weakFair(finishOrder, orderPhase)
+      )
+      implies always(
+        SCOUTS.forall(s =>
+          (scouts.get(s).phase == "outbound"
+            implies eventually(
+              scouts.get(s).phase == "arrived"
+              and eventually(
+                scouts.get(s).phase == "returning"
+                and eventually(scouts.get(s).phase == "returned")
+              )
+            ))
+          and (scouts.get(s).phase == "arrived"
+            implies eventually(
               scouts.get(s).phase == "returning"
               and eventually(scouts.get(s).phase == "returned")
+            ))
+          and (scouts.get(s).phase == "returning"
+            implies eventually(scouts.get(s).phase == "returned"))
+        )
+        and (orderPhase == "outbound"
+          implies eventually(
+            orderPhase == "arrived"
+            and eventually(
+              orderPhase == "returning"
+              and eventually(orderPhase == "returned")
             )
           ))
-        and (scouts.get(s).phase == "arrived"
+        and (orderPhase == "arrived"
           implies eventually(
-            scouts.get(s).phase == "returning"
-            and eventually(scouts.get(s).phase == "returned")
-          ))
-        and (scouts.get(s).phase == "returning"
-          implies eventually(scouts.get(s).phase == "returned"))
-      )
-      and (orderPhase == "outbound"
-        implies eventually(
-          orderPhase == "arrived"
-          and eventually(
             orderPhase == "returning"
             and eventually(orderPhase == "returned")
-          )
-        ))
-      and (orderPhase == "arrived"
-        implies eventually(
-          orderPhase == "returning"
-          and eventually(orderPhase == "returned")
-        ))
-      and (orderPhase == "returning"
-        implies eventually(orderPhase == "returned"))
+          ))
+        and (orderPhase == "returning"
+          implies eventually(orderPhase == "returned"))
+      )
     )
 }
