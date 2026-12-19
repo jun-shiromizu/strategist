@@ -16,6 +16,7 @@
 | 4. 命令は伝令到着前に効力を持たない | `I4_orderWaitsForCourier` | `scenarioBTest` |
 | 5. 各派遣の味方伝令は段階を飛ばさず到着・帰還する | `I5_couriersEventuallyReturn` | `scoutReturnTest`, `skipThenRedispatchTest` |
 | 6. 斥候は最大2隊、派遣先重複なし | `I6_scoutLimitAndUniqueTargets` | `scenarioDLimitTest`, `duplicateScoutTargetTest` |
+| 7. 斥候・伝令の位置と命令到達は帰還報告まで既知状態に現れない | `I7_scoutAndOrderFactsWaitForReport` | `scenarioETest`, `scenarioFTest`, `redispatchClearsScoutViewTest` |
 
 不変条件1の例外は、自総大将の直接視認だけである。イージー固有の味方視認共有、敵伝令、斥候の捕獲、実際の経路移動はこの段階の対象外。具体例Cの09:55／10:00は順序関係を検査するための離散時刻0／1に対応する。
 
@@ -34,9 +35,11 @@ node specs/quint/check.mjs bounded
 npx --yes @informalsystems/quint@0.35.0 typecheck specs/quint/info-separation-test.qnt
 npx --yes @informalsystems/quint@0.35.0 test specs/quint/info-separation-test.qnt
 npx --yes @informalsystems/quint@0.35.0 verify specs/quint/info-separation.qnt \
-  --invariants I1_unreportedEnemyHidden,I2_friendlyDisplayNotAheadOfReport,I3_staleReportsDoNotRollback,I4_orderWaitsForCourier,I6_scoutLimitAndUniqueTargets \
-  --max-steps=4
+  --invariants I1_unreportedEnemyHidden,I2_friendlyDisplayNotAheadOfReport,I3_staleReportsDoNotRollback,I4_orderWaitsForCourier,I6_scoutLimitAndUniqueTargets,I7_scoutAndOrderFactsWaitForReport \
+  --max-steps=5
 ```
+
+不変条件7は、斥候の実位置・引き返し（`scoutActual`）と、プレイヤーに見せている表示状態（`knownScouts`、`knownOrderDelivered`、`knownOrderPositionShown`）を分けて検査する。斥候の位置・引き返しの表示は斥候報告の到着（`deliverScout`）後に限り、命令到達と命令伝令の位置の表示は命令伝令の帰還完了（`finishOrder`）後に限る（ハードでは帰還後も命令伝令の位置は出さない）。再派遣・再発令時に表示状態を初期化する。派遣した事実と到着見込みは情報漏れの対象外のためモデル化しない。
 
 `I5_couriersEventuallyReturn` はTLCで検査し、各伝令が定義済みの状態だけを通り、到着・帰還することを一つの性質として確認する。各斥候の `previousPhase` と命令伝令の `orderPreviousPhase` に直前の段階を保持し、現段階との組が「同一（状態維持）」「idle／returned→outbound」「outbound→arrived」「arrived→returning」「returning→returned」のいずれかであることを `always` で検査する。これにより、途中段階を飛ばした遷移自体が安全性違反となり、後続の再派遣・再発令が正常完了しても反例は消えない。専用の `courierLivenessInit` は移動中の味方斥候と命令伝令を初期状態にし、`step` 内で実際の到着・帰還アクションだけを有効にする検査モードを選ぶため、状態空間を絞りつつ本体と同じ遷移を検査する。時間的性質は各斥候・命令伝令の到着、帰還開始、帰還完了アクションに個別の弱公平性を仮定する。任意の環境アクションの公平性は主張しない。受入確認では具体例 `scoutReturnTest` で正常な全遷移を、`skipThenRedispatchTest` で段階飛ばし後に再派遣・再発令と正常な往復ができることを確認する。
 
@@ -48,7 +51,7 @@ npx --yes @informalsystems/quint@0.35.0 verify specs/quint/info-separation.qnt \
 
 ## 空虚でないことの確認
 
-`info-separation-test.qnt` の `leakStep` は、報告未着・総大将未視認のまま敵の位置と兵力を本陣状態へ直接コピーする意図的な誤実装である。`leakAfterReportStep` は一度報告が届いた後に敵が移動し、その未報告の位置を漏らす誤実装を、`buggyAllyDisplayStep` は未報告の味方移動を表示する誤実装を、`buggyRollbackStep` は時刻0・時刻1の両方の報告が受信済みの状態で既知情報を古い報告に戻す誤実装を探索する。`buggyOrderStep` は命令発令時に伝令到着前の `activeOrder` を変更し、`buggyArrivalSkipStep` は斥候・命令伝令の到着段階を飛ばす誤実装である。再派遣・再発令で後続の往復が成功しても、先の飛ばし段階を検出できることは `skipThenRedispatchTest` で確認する。次の各検査は終了コードが非0となり、それぞれ該当する不変条件の反例を返さなければならない。正常モデルの検査が成功するだけでなく、これらの変種で失敗することを仕様感度の確認とする。
+`info-separation-test.qnt` の `leakStep` は、報告未着・総大将未視認のまま敵の位置と兵力を本陣状態へ直接コピーする意図的な誤実装である。`leakAfterReportStep` は一度報告が届いた後に敵が移動し、その未報告の位置を漏らす誤実装を、`buggyAllyDisplayStep` は未報告の味方移動を表示する誤実装を、`buggyRollbackStep` は時刻0・時刻1の両方の報告が受信済みの状態で既知情報を古い報告に戻す誤実装を探索する。`buggyOrderStep` は命令発令時に伝令到着前の `activeOrder` を変更し、`buggyArrivalSkipStep` は斥候・命令伝令の到着段階を飛ばす誤実装である。`leakScoutPositionStep` は派遣中の斥候の実位置を、`leakScoutTurnBackStep` は未報告の引き返しを、`leakOrderArrivalStep` は命令の部隊到着時点（到着バナー相当）で到達を、`leakOrderPositionStep` は帰還報告前に命令伝令の位置を既知状態へ出す誤実装で、いずれも不変条件7の反例を返す。再派遣・再発令で後続の往復が成功しても、先の飛ばし段階を検出できることは `skipThenRedispatchTest` で確認する。次の各検査は終了コードが非0となり、それぞれ該当する不変条件の反例を返さなければならない。正常モデルの検査が成功するだけでなく、これらの変種で失敗することを仕様感度の確認とする。
 
 ```sh
 npx --yes @informalsystems/quint@0.35.0 verify specs/quint/info-separation-test.qnt \
@@ -66,6 +69,18 @@ npx --yes @informalsystems/quint@0.35.0 verify specs/quint/info-separation-test.
 npx --yes @informalsystems/quint@0.35.0 verify specs/quint/info-separation-test.qnt \
   --main info_separation_test --step buggyOrderStep \
   --invariants I4_orderWaitsForCourier --max-steps=1
+npx --yes @informalsystems/quint@0.35.0 verify specs/quint/info-separation-test.qnt \
+  --main info_separation_test --step leakScoutPositionStep \
+  --invariants I7_scoutAndOrderFactsWaitForReport --max-steps=2
+npx --yes @informalsystems/quint@0.35.0 verify specs/quint/info-separation-test.qnt \
+  --main info_separation_test --step leakScoutTurnBackStep \
+  --invariants I7_scoutAndOrderFactsWaitForReport --max-steps=4
+npx --yes @informalsystems/quint@0.35.0 verify specs/quint/info-separation-test.qnt \
+  --main info_separation_test --step leakOrderArrivalStep \
+  --invariants I7_scoutAndOrderFactsWaitForReport --max-steps=2
+npx --yes @informalsystems/quint@0.35.0 verify specs/quint/info-separation-test.qnt \
+  --main info_separation_test --step leakOrderPositionStep \
+  --invariants I7_scoutAndOrderFactsWaitForReport --max-steps=2
 npx --yes @informalsystems/quint@0.35.0 verify specs/quint/info-separation-test.qnt \
   --backend tlc --main info_separation_test --init courierLivenessInit \
   --step buggyArrivalSkipStep --temporal I5_couriersEventuallyReturn

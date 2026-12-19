@@ -2,6 +2,7 @@ module info_separation_test {
   import info_separation.* from "./info-separation"
 
   action assertState(condition: bool): bool = all {
+    keepHardView,
     assert(condition),
     courierLivenessMode' = courierLivenessMode,
     now' = now,
@@ -119,6 +120,68 @@ module info_separation_test {
       ))
   }
 
+  run scenarioETest = {
+    init
+      .then(dispatchScout("one", "enemy"))
+      .then(moveScout("one", "enemy"))
+      .then(scoutTurnBack("one"))
+      .then(assertState(
+        scouts.get("one").phase == "outbound"
+        and scoutActual.get("one").zone == "enemy"
+        and scoutActual.get("one").turnedBack
+        and not(enemyReportArrived)
+        and not(knownEnemy.present)
+        and not(knownScouts.get("one").positionShown)
+        and not(knownScouts.get("one").turnBackShown)
+        and I7_scoutAndOrderFactsWaitForReport
+      ))
+      .then(deliverScout("one"))
+      .then(assertState(
+        knownEnemy.present
+        and knownScouts.get("one").turnBackShown
+        and not(knownScouts.get("one").positionShown)
+        and I7_scoutAndOrderFactsWaitForReport
+      ))
+  }
+
+  run scenarioFTest = {
+    init
+      .then(issueOrder("enemy"))
+      .then(deliverOrder)
+      .then(assertState(
+        orderEffective
+        and activeOrder == "enemy"
+        and orderPhase == "arrived"
+        and not(knownOrderDelivered)
+        and not(knownOrderPositionShown)
+        and I7_scoutAndOrderFactsWaitForReport
+      ))
+      .then(returnOrder)
+      .then(assertState(not(knownOrderDelivered) and I7_scoutAndOrderFactsWaitForReport))
+      .then(finishOrder)
+      .then(assertState(
+        orderPhase == "returned"
+        and knownOrderDelivered
+        and I7_scoutAndOrderFactsWaitForReport
+      ))
+  }
+
+  run redispatchClearsScoutViewTest = {
+    init
+      .then(dispatchScout("one", "enemy"))
+      .then(moveScout("one", "enemy"))
+      .then(scoutTurnBack("one"))
+      .then(deliverScout("one"))
+      .then(returnScout("one"))
+      .then(finishScout("one"))
+      .then(dispatchScout("one", "middle"))
+      .then(assertState(
+        not(knownScouts.get("one").turnBackShown)
+        and not(scoutActual.get("one").turnedBack)
+        and I7_scoutAndOrderFactsWaitForReport
+      ))
+  }
+
   run generalSightExceptionTest = {
     init
       .then(selfObserveEnemy)
@@ -130,6 +193,7 @@ module info_separation_test {
   }
 
   action leakEnemy: bool = all {
+    keepHardView,
     knownEnemy' = {
       present: enemyPresent,
       zone: enemyZone,
@@ -170,6 +234,7 @@ module info_separation_test {
   }
 
   action buggyIssueOrder(target: Zone): bool = all {
+    keepHardView,
     target.in(ZONES),
     courierLivenessMode' = courierLivenessMode,
     now' = now,
@@ -193,6 +258,7 @@ module info_separation_test {
   }
 
   action buggyAllyDisplay: bool = all {
+    keepHardView,
     knownAllies' = knownAllies.set("left", {
       zone: allyActualZones.get("left"),
       observedAt: now
@@ -227,6 +293,7 @@ module info_separation_test {
   }
 
   action buggyRollback: bool = all {
+    keepHardView,
     knownEnemy' = scouts.get("one").report.enemy,
     knownAllies' = scouts.get("one").report.allies,
     courierLivenessMode' = courierLivenessMode,
@@ -260,6 +327,7 @@ module info_separation_test {
   }
 
   action buggySkipArrival: bool = all {
+    keepHardView,
     scouts.get("one").phase == "outbound",
     orderPhase == "outbound",
     courierLivenessMode' = courierLivenessMode,
@@ -299,5 +367,114 @@ module info_separation_test {
       nondet target = oneOf(ZONES)
       buggyIssueOrder(target)
     }
+  }
+
+  // 派遣中の斥候の実位置または引き返しを、報告未着のまま既知状態へ出す漏れ
+  action leakScoutView(position: bool, turnBack: bool): bool = all {
+    knownOrderPositionShown' = knownOrderPositionShown,
+    scouts.get("one").phase == "outbound",
+    scoutActual.get("one").turnedBack or not(turnBack),
+    knownScouts' = knownScouts.set("one", {
+      positionShown: position,
+      positionZone: scoutActual.get("one").zone,
+      turnBackShown: turnBack
+    }),
+    scoutActual' = scoutActual,
+    knownOrderDelivered' = knownOrderDelivered,
+    courierLivenessMode' = courierLivenessMode,
+    now' = now,
+    enemyPresent' = enemyPresent,
+    enemyZone' = enemyZone,
+    enemyStrength' = enemyStrength,
+    allyActualZones' = allyActualZones,
+    knownEnemy' = knownEnemy,
+    knownAllies' = knownAllies,
+    receivedReports' = receivedReports,
+    directSightHistory' = directSightHistory,
+    enemyReportArrived' = enemyReportArrived,
+    generalEverSawEnemy' = generalEverSawEnemy,
+    scouts' = scouts,
+    orderPhase' = orderPhase,
+    orderPreviousPhase' = orderPreviousPhase,
+    requestedOrder' = requestedOrder,
+    orderBeforeIssue' = orderBeforeIssue,
+    activeOrder' = activeOrder,
+    orderEffective' = orderEffective
+  }
+
+  action leakScoutPositionStep: bool = any {
+    step,
+    leakScoutView(true, false)
+  }
+
+  action leakScoutTurnBackStep: bool = any {
+    step,
+    leakScoutView(false, true)
+  }
+
+  // 命令伝令の部隊到着時点で到達を既知にする漏れ（到着バナー相当）
+  action leakOrderArrival: bool = all {
+    knownOrderPositionShown' = knownOrderPositionShown,
+    orderPhase == "outbound",
+    knownOrderDelivered' = true,
+    scoutActual' = scoutActual,
+    knownScouts' = knownScouts,
+    courierLivenessMode' = courierLivenessMode,
+    now' = now,
+    enemyPresent' = enemyPresent,
+    enemyZone' = enemyZone,
+    enemyStrength' = enemyStrength,
+    allyActualZones' = allyActualZones,
+    knownEnemy' = knownEnemy,
+    knownAllies' = knownAllies,
+    receivedReports' = receivedReports,
+    directSightHistory' = directSightHistory,
+    enemyReportArrived' = enemyReportArrived,
+    generalEverSawEnemy' = generalEverSawEnemy,
+    scouts' = scouts,
+    orderPhase' = "arrived",
+    orderPreviousPhase' = orderPhase,
+    requestedOrder' = requestedOrder,
+    orderBeforeIssue' = orderBeforeIssue,
+    activeOrder' = requestedOrder,
+    orderEffective' = true
+  }
+
+  action leakOrderArrivalStep: bool = any {
+    step,
+    leakOrderArrival
+  }
+
+  // 帰還報告前に命令伝令の位置マーカーを出す漏れ
+  action leakOrderPosition: bool = all {
+    orderPhase == "outbound" or orderPhase == "arrived" or orderPhase == "returning",
+    knownOrderPositionShown' = true,
+    knownOrderDelivered' = knownOrderDelivered,
+    scoutActual' = scoutActual,
+    knownScouts' = knownScouts,
+    courierLivenessMode' = courierLivenessMode,
+    now' = now,
+    enemyPresent' = enemyPresent,
+    enemyZone' = enemyZone,
+    enemyStrength' = enemyStrength,
+    allyActualZones' = allyActualZones,
+    knownEnemy' = knownEnemy,
+    knownAllies' = knownAllies,
+    receivedReports' = receivedReports,
+    directSightHistory' = directSightHistory,
+    enemyReportArrived' = enemyReportArrived,
+    generalEverSawEnemy' = generalEverSawEnemy,
+    scouts' = scouts,
+    orderPhase' = orderPhase,
+    orderPreviousPhase' = orderPreviousPhase,
+    requestedOrder' = requestedOrder,
+    orderBeforeIssue' = orderBeforeIssue,
+    activeOrder' = activeOrder,
+    orderEffective' = orderEffective
+  }
+
+  action leakOrderPositionStep: bool = any {
+    step,
+    leakOrderPosition
   }
 }
