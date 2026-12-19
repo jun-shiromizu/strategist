@@ -1,0 +1,55 @@
+name: Quint verification
+
+# 夜間実行はしない。型チェックとシナリオは全PR、有界探索とTLCは対象パスを変更したPRだけで実行する。
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  static:
+    name: Quint typecheck and scenarios
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: node specs/quint/check.mjs static
+
+  changes:
+    name: Detect formal spec changes
+    runs-on: ubuntu-latest
+    outputs:
+      formal: ${{ steps.filter.outputs.formal }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: filter
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if git diff --name-only "$BASE_SHA...$HEAD_SHA" | grep -E '^(specs|src/game)/'; then
+            echo "formal=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "formal=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  bounded:
+    name: Quint bounded search and TLC
+    needs: changes
+    if: needs.changes.outputs.formal == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - run: node specs/quint/check.mjs bounded
