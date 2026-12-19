@@ -25,9 +25,13 @@ description: 'Quintモデル（specs/quint）・不変条件（invariants.md）�
 1. **質問リスト**：モデル化・変更の前に、曖昧な箇所（境界条件、同時刻の扱い、例外、抽象化で落とす要素）を質問リストとして人間に出す。エージェントが判断して先へ進めず、質問→回答→モデル化の順にする。回答を待つ間はモデルを書かない。
 2. **不変条件の承認**：回答を反映して `invariants.md` を先に更新し、人間の承認を得る。承認前にモデル・実装へ進まない。
 3. **モデル化**：`info-separation.qnt` と `info-separation-test.qnt` を更新する。不変条件とQuintプロパティ・シナリオの1対1対応表（`specs/quint/README.md`）も更新する。新しい不変条件には、感度確認用の誤実装（失敗が期待される変種）を `specs/quint/check.mjs` に追加する。
-4. **検証**：`node specs/quint/check.mjs static` と `node specs/quint/check.mjs bounded` を実行する（Java 17以上が必要）。反例が出たら仕様かモデルのどちらが誤りかを判断し、仕様変更なら手順1〜2へ戻る。
+4. **検証**：`node specs/quint/check.mjs static` と `node specs/quint/check.mjs bounded` を実行する（Java 21以上が必要）。反例が出たら仕様かモデルのどちらが誤りかを判断し、仕様変更なら手順1〜2へ戻る。
 5. **判断記録の確認**：エージェントが置いた仮定・判断（例：不変条件5の公平性前提）は、`invariants.md` またはREADMEに「判断記録」として書き、PR本文に列挙して人間の承認を得る。承認のない判断を確定扱いにしない。
 6. **MBTトレース**（PR2または例外の同一PR）：`node specs/mbt/generate-traces.mjs` で再生成し、`npm test` を通す。`specs/mbt/README.md` の抽象化の対応表も更新する。
+
+## Issueのリンクと自動クローズ
+
+`commit-and-pr` のDevelopment欄リンクはマージ時にIssueを自動クローズする。PR1ではIssueが閉じてしまうため、Development欄でリンクせず、本文に `#番号` を書くだけにする（`Closes` 等も使わない）。Development欄のリンクはPR2（最終PR）だけで行う。
 
 ## PR本文に書くこと
 

@@ -72,6 +72,8 @@ description: 'このリポジトリの変更を確認し、Git コミットと G
 
 対応IssueがあるPRでは、本文にIssue番号を記載するだけでなく、PR作成直後にGitHubのPR画面右側にある「Development」欄から「Link an issue」を選び、対象Issueを手動で関連付ける。`gh pr create` や `gh pr edit` に手動リンク用のCLIオプションはないため、本文中の `#番号` 記載だけで紐づいたと判断しない。`Closes #番号` 等のキーワードはマージ時にIssueを自動クローズするため、リンクの代用として使用しない。
 
+ただし形式仕様の「1 issue・2 PR」運用の最初のPR（モデルPR）は、Issueを早期に閉じないためリンクしない。最終PRだけでリンクする（`.github/skills/formal-spec-maintenance/SKILL.md`）。
+
 リンク後は `gh pr view <番号> --repo <owner/repo> --json closingIssuesReferences` を取得し、対象Issueのリポジトリと番号が含まれていることを確認する。必要に応じてPRのDevelopment欄も確認する。関連付け操作や確認ができない場合はPR作成完了とせず、未完了として利用者に報告する。GitHubではリンクしたPRのマージ時にIssueが自動クローズされるため、別途依頼がない限りPRをマージしない。
 
 PR作成後は `gh pr view` で本文とIssue関連付けを再取得し、見出し・内容・対象IssueがGitHub上にも反映されていることを確認する。不足があれば修正して再確認する。実際に実行していない確認を成功として記載しない。push、認証、PR作成、Issue関連付けに失敗した場合は成功扱いにせず、完了済みの操作と未完了の操作を報告する。

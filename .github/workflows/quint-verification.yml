@@ -32,7 +32,7 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
-          if git diff --name-only "$BASE_SHA...$HEAD_SHA" | grep -E '^(specs|src/game)/'; then
+          if git diff --no-renames --name-only "$BASE_SHA...$HEAD_SHA" | grep -E '^(specs|src/game)/'; then
             echo "formal=true" >> "$GITHUB_OUTPUT"
           else
             echo "formal=false" >> "$GITHUB_OUTPUT"
@@ -51,5 +51,5 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: "21"
       - run: node specs/quint/check.mjs bounded

@@ -21,7 +21,7 @@
 
 ## 実行
 
-Node.js/npm が利用できる環境で、Quint CLI 0.35.0を一時実行する。依存関係やプロジェクトのpackage manifestは変更しない。TLCとApalacheにはJava 17以上が必要。
+Node.js/npm が利用できる環境で、Quint CLI 0.35.0を一時実行する。依存関係やプロジェクトのpackage manifestは変更しない。TLCとApalacheにはJava 21以上が必要。
 
 CIと同じ検証は次のコマンドで一括実行できる（`check.mjs`が以下の個別コマンドと同じ検査を行う）。`static`は型チェックとシナリオ、`bounded`は有界探索・TLC・下記の誤実装検出である。CIは`static`を全PRで、`bounded`を`specs/**`または`src/game/**`を変更したPRでのみ実行し、夜間実行はしない（`.github/workflows/quint-verification.yml`）。更新手順は`.github/skills/formal-spec-maintenance/SKILL.md`を参照。
 

@@ -19,7 +19,7 @@ const checks = {
   static: [
     { name: "型チェック（モデル）", cmd: quint("typecheck", MODEL) },
     { name: "型チェック（シナリオ）", cmd: quint("typecheck", TEST) },
-    { name: "シナリオ", cmd: quint("test", TEST) },
+    { name: "シナリオ", cmd: quint("test", "--backend", "typescript", TEST) },
   ],
   bounded: [
     { name: "有界探索 I1〜I4・I6", cmd: quint("verify", MODEL, "--invariants", SAFETY, "--max-steps=4") },
@@ -54,9 +54,10 @@ for (const { name, cmd, mustFail = false } of checks[mode]) {
   });
   if (error) {
     failures.push(`${name}: 実行できません (${error.message})`);
-  } else if (mustFail && !(status !== 0 && /found a counterexample|violat/i.test(`${stdout}${stderr}`))) {
+  } else if (mustFail && !(status !== 0 && /found a counterexample/i.test(`${stdout}${stderr}`))) {
     // 型エラーなど反例以外の理由で失敗した場合も、検出できたとは扱わない。
     failures.push(`${name}: 反例が検出されませんでした (終了コード ${status})`);
+    console.error(`${stdout}${stderr}`);
   } else if (!mustFail && status !== 0) {
     failures.push(`${name}: 失敗しました (終了コード ${status})`);
   } else {
