@@ -204,4 +204,21 @@ describe("Development欄の警告", () => {
     expect(workflow.jobs["check-link"].if).toBe("github.event.workflow_run.event == 'pull_request'");
     expect(workflow.jobs["check-link"].steps.map((step) => step.uses)).toEqual(["actions/github-script@v7"]);
   });
+
+  it("同じheadを使う複数のPRにそれぞれ警告する", async () => {
+    const listPulls = vi.fn();
+    const createComment = vi.fn();
+    const github = {
+      graphql: async () => ({ node: { closingIssuesReferences: { totalCount: 0 } } }),
+      paginate: async (method) => method === listPulls
+        ? [1, 2].map((number) => ({ number, node_id: `id${number}`, head: { sha: "sha", repo: { id: 2 } } }))
+        : [],
+      rest: { pulls: { list: listPulls }, issues: { listComments: vi.fn(), createComment } },
+    };
+    const context = { repo: { owner: "owner", repo: "repo" }, payload: {
+      workflow_run: { head_sha: "sha", head_branch: "branch", head_repository: { id: 2, owner: { login: "owner" } } },
+    } };
+    await run(github, context, { info: vi.fn() });
+    expect(createComment.mock.calls.map(([args]) => args.issue_number)).toEqual([1, 2]);
+  });
 });
