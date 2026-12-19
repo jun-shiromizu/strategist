@@ -110,6 +110,7 @@ describe("PR本文ガード", () => {
   it("フェンス内の見出し例とスラッシュを含むテスト名を受け入れる", () => {
     const example = `${body}\n\`\`\`markdown\n## 対応詳細\n\`\`\``;
     expect(validatePrBody(example.replace("開戦test", "移動/攻撃/防御の説明を表示する"), ["src/game.ts"])).toEqual([]);
+    expect(validatePrBody(body.replaceAll("## ", "   ## "), ["src/game.ts"])).toEqual([]);
     expect(validatePrBody(body.replace("## 背景", "背景") + "\n~~~\n## 背景\n~~~", ["src/game.ts"]).join()).toMatch(/見出しがありません: 背景/);
   });
   it("テスト名のないコマンドだけの記載を拒否する", () => {
