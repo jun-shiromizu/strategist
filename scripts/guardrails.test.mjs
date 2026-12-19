@@ -114,6 +114,8 @@ describe("PR本文ガード", () => {
   });
   it("テスト名のないコマンドだけの記載を拒否する", () => {
     expect(validatePrBody(body.replace("テスト名: `開戦test`", "`npm test`"), ["src/game.ts"]).join()).toMatch(/テスト名またはシナリオID/);
+    expect(validatePrBody(body.replace("テスト名: `開戦test`", "`package.json`"), ["src/game.ts"]).join()).toMatch(/テスト名またはシナリオID/);
+    expect(validatePrBody(body.replace("テスト名: `開戦test`", "`scenario-A-unreported-enemy`"), ["src/game.ts"])).toEqual([]);
   });
   it("CLIは正常な本文を受け入れ、見出し不足で失敗する", () => {
     const dir = mkdtempSync(join(tmpdir(), "guardrail-pr-"));
