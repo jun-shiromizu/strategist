@@ -35,7 +35,7 @@ export function validatePrBody(body, files) {
     if (!details.includes(`\`${file}\``)) errors.push(`対応詳細にファイルがありません: ${file}`);
   }
   const tests = sections.get("追加・変更したテスト") ?? "";
-  const names = [...tests.matchAll(/`([^`\n]+)`/g)].map((match) => match[1]);
+  const names = [...tests.matchAll(/テスト名\s*[:：]\s*`([^`\n]+)`/g)].map((match) => match[1]);
   if (!/\b[A-Z][A-Z0-9]*-\d+\b/.test(tests) &&
       !names.some((name) => !/\.(?:[cm]?[jt]sx?|ya?ml)$/.test(name)) &&
       !/(?:^|\n)\s*(?:[-*]\s*)?(?:なし(?:[（(].*)?|テスト(?:の)?(?:追加・変更|追加|変更|を追加・変更|を追加|を変更)(?:は)?(?:なし|していない).*)\s*(?=\n|$)/.test(tests)) {

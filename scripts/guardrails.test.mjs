@@ -20,7 +20,7 @@ const body = `## 背景
 ## 対応詳細
 - \`src/game.ts\`: 変更
 ## 追加・変更したテスト
-- \`開戦test\`: 確認
+- テスト名: \`開戦test\`: 確認
 ## Issueの受入条件との対応
 対応
 ## 検証結果
@@ -104,13 +104,16 @@ describe("PR本文ガード", () => {
   });
   it("テスト未変更の理由やなしを受け入れる", () => {
     for (const text of ["なし（文書のみの変更のため）", "テスト追加なし", "テストを追加・変更していない"]) {
-      expect(validatePrBody(body.replace("- `開戦test`: 確認", text), ["src/game.ts"])).toEqual([]);
+      expect(validatePrBody(body.replace("- テスト名: `開戦test`: 確認", text), ["src/game.ts"])).toEqual([]);
     }
   });
   it("フェンス内の見出し例とスラッシュを含むテスト名を受け入れる", () => {
     const example = `${body}\n\`\`\`markdown\n## 対応詳細\n\`\`\``;
     expect(validatePrBody(example.replace("開戦test", "移動/攻撃/防御の説明を表示する"), ["src/game.ts"])).toEqual([]);
     expect(validatePrBody(body.replace("## 背景", "背景") + "\n~~~\n## 背景\n~~~", ["src/game.ts"]).join()).toMatch(/見出しがありません: 背景/);
+  });
+  it("テスト名のないコマンドだけの記載を拒否する", () => {
+    expect(validatePrBody(body.replace("テスト名: `開戦test`", "`npm test`"), ["src/game.ts"]).join()).toMatch(/テスト名またはシナリオID/);
   });
   it("CLIは正常な本文を受け入れ、見出し不足で失敗する", () => {
     const dir = mkdtempSync(join(tmpdir(), "guardrail-pr-"));
