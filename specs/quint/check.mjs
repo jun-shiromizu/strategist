@@ -1,0 +1,72 @@
+// Quint検証の実行スクリプト。CIとローカルで同じコマンドを使う。
+// 使い方: node specs/quint/check.mjs <static|bounded>
+//   static : 型チェックとシナリオ（全PRで実行）
+//   bounded: 有界探索・TLC・意図的な誤実装の検出（specs/** または src/game/** の変更PRで実行）
+import { spawnSync } from "node:child_process";
+
+const QUINT = ["--yes", "@informalsystems/quint@0.35.0"];
+const MODEL = "specs/quint/info-separation.qnt";
+const TEST = "specs/quint/info-separation-test.qnt";
+const SAFETY =
+  "I1_unreportedEnemyHidden,I2_friendlyDisplayNotAheadOfReport,I3_staleReportsDoNotRollback,I4_orderWaitsForCourier,I6_scoutLimitAndUniqueTargets";
+const LIVENESS = ["--backend", "tlc", "--init", "courierLivenessInit", "--step", "step"];
+
+const quint = (...args) => ["npx", ...QUINT, ...args];
+const mutant = (step, invariant, maxSteps) =>
+  quint("verify", TEST, "--main", "info_separation_test", "--step", step, "--invariants", invariant, `--max-steps=${maxSteps}`);
+
+const checks = {
+  static: [
+    { name: "型チェック（モデル）", cmd: quint("typecheck", MODEL) },
+    { name: "型チェック（シナリオ）", cmd: quint("typecheck", TEST) },
+    { name: "シナリオ", cmd: quint("test", "--backend", "typescript", TEST) },
+  ],
+  bounded: [
+    { name: "有界探索 I1〜I4・I6", cmd: quint("verify", MODEL, "--invariants", SAFETY, "--max-steps=4") },
+    { name: "TLC I5", cmd: quint("verify", MODEL, ...LIVENESS, "--temporal", "I5_couriersEventuallyReturn") },
+    // 誤実装は反例が見つかって失敗しなければならない（検査が空虚でないことの確認）。
+    { name: "誤実装 leakStep → I1", cmd: mutant("leakStep", "I1_unreportedEnemyHidden", 1), mustFail: true },
+    { name: "誤実装 leakAfterReportStep → I1", cmd: mutant("leakAfterReportStep", "I1_unreportedEnemyHidden", 4), mustFail: true },
+    { name: "誤実装 buggyAllyDisplayStep → I2", cmd: mutant("buggyAllyDisplayStep", "I2_friendlyDisplayNotAheadOfReport", 4), mustFail: true },
+    { name: "誤実装 buggyRollbackStep → I3", cmd: mutant("buggyRollbackStep", "I3_staleReportsDoNotRollback", 7), mustFail: true },
+    { name: "誤実装 buggyOrderStep → I4", cmd: mutant("buggyOrderStep", "I4_orderWaitsForCourier", 1), mustFail: true },
+    {
+      name: "誤実装 buggyArrivalSkipStep → I5",
+      cmd: quint("verify", TEST, "--backend", "tlc", "--main", "info_separation_test", "--init", "courierLivenessInit", "--step", "buggyArrivalSkipStep", "--temporal", "I5_couriersEventuallyReturn"),
+      mustFail: true,
+    },
+  ],
+};
+
+const mode = process.argv[2];
+if (!checks[mode]) {
+  console.error("使い方: node specs/quint/check.mjs <static|bounded>");
+  process.exit(2);
+}
+
+const failures = [];
+for (const { name, cmd, mustFail = false } of checks[mode]) {
+  console.log(`\n=== ${name}${mustFail ? "（失敗が期待される）" : ""} ===`);
+  const [bin, ...args] = cmd;
+  const { status, error, stdout, stderr } = spawnSync(bin, args, {
+    stdio: mustFail ? "pipe" : "inherit",
+    encoding: "utf8",
+  });
+  if (error) {
+    failures.push(`${name}: 実行できません (${error.message})`);
+  } else if (mustFail && !(status !== 0 && /found a counterexample/i.test(`${stdout}${stderr}`))) {
+    // 型エラーなど反例以外の理由で失敗した場合も、検出できたとは扱わない。
+    failures.push(`${name}: 反例が検出されませんでした (終了コード ${status})`);
+    console.error(`${stdout}${stderr}`);
+  } else if (!mustFail && status !== 0) {
+    failures.push(`${name}: 失敗しました (終了コード ${status})`);
+  } else {
+    console.log("OK");
+  }
+}
+
+if (failures.length > 0) {
+  console.error(`\nQuint検証に失敗しました:\n- ${failures.join("\n- ")}`);
+  process.exit(1);
+}
+console.log(`\nQuint検証(${mode})がすべて成功しました。`);
