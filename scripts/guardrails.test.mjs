@@ -59,6 +59,14 @@ describe("決定論的ガードレール", () => {
     expect(aliasedInternalImports.filter((message) => message.ruleId === "no-restricted-imports"))
       .toHaveLength(3);
 
+    const repeatedSlashImports = lint(
+      'import { Unit } from "./game//model"; import { isFieldForceExhausted } from "./game//engine";',
+      "src/App.tsx",
+    );
+    expect(repeatedSlashImports
+      .filter((message) => message.messageId === "restrictedStaticImport"))
+      .toHaveLength(2);
+
     const typeAndDynamicImports = lint(
       'type Leak = import("./game/model").GameState; type View = import("./game/model").PlayerView; import("./game/./engine");',
       "src/App.tsx",
@@ -95,10 +103,24 @@ describe("決定論的ガードレール", () => {
       .toContain("dynamicUiImport");
 
     const globalApiChains = lint(
-      "globalThis.Math.random(); globalThis.Date.now(); window.performance.now();",
+      "globalThis.Math.random(); globalThis.Date.now(); window.performance.now(); global.Math.random(); global.Date.now();",
       "src/game/engine.ts",
     );
     expect(globalApiChains.filter((message) => message.ruleId === "repo/game-boundaries"))
+      .toHaveLength(5);
+
+    const assertedApiChains = lint(
+      '(globalThis.Math as Pick<Math, "random">).random(); (globalThis.Date as Pick<DateConstructor, "now">).now();',
+      "src/game/engine.ts",
+    );
+    expect(assertedApiChains.filter((message) => message.ruleId === "repo/game-boundaries"))
+      .toHaveLength(2);
+
+    const destructuredApis = lint(
+      "const { random: next } = globalThis.Math; const { now } = globalThis.Date; const { now: clock } = window.performance; next(); now(); clock();",
+      "src/game/engine.ts",
+    );
+    expect(destructuredApis.filter((message) => message.ruleId === "repo/game-boundaries"))
       .toHaveLength(3);
   }, 20_000);
 
