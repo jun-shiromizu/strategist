@@ -46,6 +46,29 @@ describe("hard mode scout limit", () => {
     expect(getPlayerView(state).scoutDispatch).toMatchObject({ active: 0, remaining: 2 });
   });
 
+  it.each(["hard", "easy"] as const)("斥候の報告作成通知は%sモードでどう出るか（例E）", (mode) => {
+    let state = started(mode);
+    const enemy = state.units.find((unit) => unit.faction === "enemy" && !unit.isCommander)!;
+    enemy.x = 5;
+    enemy.y = 6;
+    state = dispatchScout(state, { x: 2, y: 6 });
+    for (let i = 0; i < 20 && !state.messengers.some((messenger) => messenger.scoutId); i += 1) {
+      state = advance(state, 1);
+    }
+    const notice = (view: ReturnType<typeof getPlayerView>) =>
+      view.events.some((event) => event.text.includes("報告を作成し"));
+    const pending = state.messengers.find((messenger) => messenger.scoutId)!;
+    expect(pending.status).toBe("traveling");
+    expect(notice(getPlayerView(state))).toBe(mode === "easy");
+    for (let i = 0; i < 60 && pending.status === "traveling"; i += 1) {
+      state = advance(state, 1);
+      const current = state.messengers.find((messenger) => messenger.id === pending.id)!;
+      if (current.status !== "traveling") break;
+      expect(notice(getPlayerView(state))).toBe(mode === "easy");
+    }
+    expect(getPlayerView(state).events.some((event) => event.text.includes("斥候報告が本陣に到着"))).toBe(true);
+  });
+
   it("does not complete a scout at the destination when it discovers an enemy there", () => {
     let state = started("hard");
     const enemy = state.units.find((unit) => unit.faction === "enemy" && !unit.isCommander)!;

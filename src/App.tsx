@@ -587,8 +587,8 @@ function App() {
                 {combatArrows.some((arrow) => arrow.observedAt !== null) && <span>点線は過去の戦闘報告</span>}
               </>}
               {!frame && <span><i className="legend-dot reported" />報告された敵（過去）</span>}
-              {!frame && <span><i className="legend-dot scout" />斥候</span>}
-              {!frame && <span><i className="legend-dot courier" />伝令</span>}
+              {!frame && view.mode !== "hard" && <span><i className="legend-dot scout" />斥候</span>}
+              {!frame && view.mode !== "hard" && <span><i className="legend-dot courier" />伝令</span>}
               {!frame && <span><i className="legend-dot commander" aria-hidden="true">総</i><span>総大将</span></span>}
             </div>
           </div>
