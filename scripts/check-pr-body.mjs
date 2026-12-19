@@ -17,7 +17,7 @@ export function validatePrBody(body, files) {
       if (section) sections.set(section, `${sections.get(section)}\n${line}`);
       continue;
     }
-    const match = !fence && /^##\s+(.+?)\s*#*\s*$/.exec(line);
+    const match = !fence && /^ {0,3}##[ \t]+(.+?)\s*#*\s*$/.exec(line);
     if (match) {
       section = match[1];
       sections.set(section, "");
