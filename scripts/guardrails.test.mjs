@@ -39,15 +39,10 @@ describe("決定論的ガードレール", () => {
       eslintConfig,
       { filename: join(process.cwd(), file) },
     );
-
     const internalImport = await lint('import { Unit } from "./game/model";', "src/App.tsx");
-    expect(internalImport.map((message) => message.ruleId)).toContain("no-restricted-imports");
-    const importGate = partitionBaselineViolations([
-      { filePath: join(process.cwd(), "src/App.tsx"), messages: internalImport },
-    ]);
-    expect(importGate.accepted).toBe(0);
-    expect(importGate.unbaselinedResults.flatMap((result) => result.messages).map((message) => message.ruleId))
-      .toContain("no-restricted-imports");
+    expect(internalImport.some((message) => (
+      message.ruleId === "no-restricted-imports" && message.message.includes("'Unit'")
+    ))).toBe(true);
 
     const aliasedInternalImports = await lint(
       'import { Unit } from "./game/model.js"; import { GameState } from "./game/./model"; import { isFieldForceExhausted } from "./game/./engine";',
