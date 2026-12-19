@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { execFileSync, spawnSync } from "node:child_process";
 import { Linter } from "eslint";
 import { parse } from "yaml";
+import tseslint from "typescript-eslint";
 import eslintConfig from "../eslint.config.mjs";
 import { validateE2E } from "./check-e2e-sync.mjs";
 import { validatePrBody } from "./check-pr-body.mjs";
@@ -34,9 +35,16 @@ const body = `## 背景
 describe("決定論的ガードレール", () => {
   it("Appのゲーム内部importとゲーム内の非決定論・React/DOM importを拒否する", async () => {
     const linter = new Linter({ configType: "flat" });
+    const lintConfig = [
+      ...eslintConfig,
+      {
+        files: ["src/App.tsx", "src/game/**/*.{ts,tsx}"],
+        ...tseslint.configs.disableTypeChecked,
+      },
+    ];
     const lint = (code, file) => linter.verify(
       code,
-      eslintConfig,
+      lintConfig,
       { filename: join(process.cwd(), file) },
     );
     const internalImport = await lint('import { Unit } from "./game/model";', "src/App.tsx");
