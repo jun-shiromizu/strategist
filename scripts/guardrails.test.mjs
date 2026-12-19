@@ -110,11 +110,11 @@ describe("決定論的ガードレール", () => {
       .toHaveLength(5);
 
     const assertedApiChains = lint(
-      '(globalThis.Math as Pick<Math, "random">).random(); (globalThis.Date as Pick<DateConstructor, "now">).now();',
+      '(globalThis.Math as Pick<Math, "random">).random(); (globalThis.Date as Pick<DateConstructor, "now">).now(); (<Math>globalThis.Math).random(); (globalThis.Math satisfies Math).random();',
       "src/game/engine.ts",
     );
     expect(assertedApiChains.filter((message) => message.ruleId === "repo/game-boundaries"))
-      .toHaveLength(2);
+      .toHaveLength(4);
 
     const destructuredApis = lint(
       "const { random: next } = globalThis.Math; const { now } = globalThis.Date; const { now: clock } = window.performance; next(); now(); clock();",
@@ -143,6 +143,13 @@ describe("決定論的ガードレール", () => {
     );
     expect(result.accepted).toBe(1);
     expect(result.unbaselinedResults[0].messages).toEqual([newViolation]);
+
+    const repeated = partitionBaselineViolations(
+      [{ filePath, messages: [existing, { ...existing }] }],
+      { "src/App.tsx|no-restricted-imports|GameState@./game/model": 1 },
+    );
+    expect(repeated.accepted).toBe(1);
+    expect(repeated.unbaselinedResults[0].messages).toEqual([existing]);
   });
 });
 
