@@ -631,6 +631,16 @@ describe("battlefield interface", () => {
     }
   });
 
+  it("hides scout and courier legend entries in hard mode only", () => {
+    render(<App />);
+    const briefing = screen.getByRole("dialog", { name: "新しい軍議" });
+    fireEvent.click(within(briefing).getByRole("radio", { name: /ハード/ }));
+    fireEvent.click(within(briefing).getByRole("button", { name: /田字路の戦いを開始/ }));
+    expect(screen.queryByText("斥候", { selector: ".legend span" })).toBeNull();
+    expect(screen.queryByText("伝令", { selector: ".legend span" })).toBeNull();
+    expect(screen.getByText("味方", { selector: ".legend span" })).toBeTruthy();
+  });
+
   it("shows reported enemy freshness on the map in hard mode", () => {
     vi.useFakeTimers();
     try {

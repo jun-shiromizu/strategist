@@ -247,6 +247,14 @@ function replayTrace(trace: Trace): void {
     // 不変条件7：ハードでは斥候・伝令の現在位置が帰還報告まで既知状態に現れない。
     expect(view.scouts, "斥候の位置・引き返しは表示されない").toEqual([]);
     expect(view.messengers, "伝令の位置は表示されない").toEqual([]);
+    for (const messenger of state.messengers) {
+      if (messenger.faction === "player" && messenger.purpose === "report" && messenger.status === "traveling") {
+        expect(
+          view.events.some((event) => event.text.includes("報告を作成し")),
+          "報告未着の間は報告作成の通知が現れない",
+        ).toBe(false);
+      }
+    }
     for (const scout of state.scouts) {
       if (scoutReturning.get(scout.id)) expect(scout.returning).toBe(true);
       if (scoutCompleted.get(scout.id)) expect(scout.completed).toBe(true);
@@ -343,6 +351,7 @@ function replayTrace(trace: Trace): void {
       expect(getPlayerView(state).knownEnemies.some((enemy) =>
         enemy.unitId === courier?.report?.unitId,
       )).toBe(false);
+      expect(getPlayerView(state).events.some((event) => event.text.includes("報告を作成し"))).toBe(false);
       return;
     }
 

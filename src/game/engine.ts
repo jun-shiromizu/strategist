@@ -748,7 +748,8 @@ function dispatchReport(
   });
   scout.reportedUnitIds.push(enemy.id);
   scout.arrivalReport = undefined;
-  addEvent(state, "斥候が報告を作成し、本陣へ伝令を送りました。");
+  // ハードでは報告到着まで斥候の動きが推測できるため、到着時の報告に統合する。
+  addEvent(state, "斥候が報告を作成し、本陣へ伝令を送りました。", state.mode === "hard" ? "internal" : "player");
 }
 
 export function issueOrder(
