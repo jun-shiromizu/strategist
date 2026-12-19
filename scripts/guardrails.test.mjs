@@ -43,7 +43,8 @@ describe("決定論的ガードレール", () => {
     const importGate = partitionBaselineViolations([
       { filePath: join(process.cwd(), "src/App.tsx"), messages: internalImport },
     ]);
-    expect(importGate.unbaselinedResults[0].messages.map((message) => message.ruleId))
+    expect(importGate.accepted).toBe(0);
+    expect(importGate.unbaselinedResults.flatMap((result) => result.messages).map((message) => message.ruleId))
       .toContain("no-restricted-imports");
 
     const aliasedInternalImports = await lint(
