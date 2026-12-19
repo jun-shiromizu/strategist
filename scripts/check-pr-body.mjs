@@ -29,7 +29,7 @@ export function validatePrBody(body, files) {
   const names = [...tests.matchAll(/`([^`\n]+)`/g)].map((match) => match[1]);
   if (!/\b[A-Z][A-Z0-9]*-\d+\b/.test(tests) &&
       !names.some((name) => !name.includes("/") && !/\.(?:[cm]?[jt]sx?|ya?ml)$/.test(name)) &&
-      !/テスト(?:の追加|を追加|追加・変更)(?:は)?(?:なし|していない)/.test(tests)) {
+      !/(?:^|\n)\s*(?:[-*]\s*)?(?:なし(?:[（(].*)?|テスト(?:の)?(?:追加・変更|追加|変更|を追加・変更|を追加|を変更)(?:は)?(?:なし|していない).*)\s*(?=\n|$)/.test(tests)) {
     errors.push("追加・変更したテストにテスト名またはシナリオIDを記載してください");
   }
   return errors;

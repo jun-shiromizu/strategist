@@ -7,7 +7,7 @@ const nonempty = (value) => typeof value === "string" && value.trim().length > 0
 const object = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 const idPattern = /\b[A-Z][A-Z0-9]*-\d+\b/g;
 
-export function validateE2E(catalog, documents, titles) {
+export function validateE2E(catalog, documents, titles, skippedTitles = []) {
   const errors = [];
   const preconditions = new Set();
   if (!object(catalog) || !Array.isArray(catalog.preconditions)) {
@@ -55,8 +55,13 @@ export function validateE2E(catalog, documents, titles) {
     }
   }
   const testIds = new Set(titles.flatMap((title) => title.match(idPattern) ?? []));
+  for (const title of titles) {
+    if (!title.match(idPattern)) errors.push(`シナリオIDのないテスト: ${title}`);
+  }
+  const skippedIds = new Set(skippedTitles.flatMap((title) => title.match(idPattern) ?? []));
   for (const [id, status] of scenarios) {
     if (status === "implemented" && !testIds.has(id)) errors.push(`${id}: 対応するテストがありません`);
+    if (status === "implemented" && skippedIds.has(id)) errors.push(`${id}: テストがスキップされています`);
     if (status !== "implemented" && testIds.has(id)) errors.push(`${id}: テストが存在しますが implemented ではありません`);
   }
   for (const id of testIds) if (!scenarios.has(id)) errors.push(`${id}: 対応するシナリオがありません`);
@@ -74,7 +79,10 @@ async function yamlFiles(dir) {
 
 function collectTitles(suite) {
   return [
-    ...(suite.specs ?? []).map((spec) => spec.title),
+    ...(suite.specs ?? []).map((spec) => ({
+      title: spec.title,
+      skipped: spec.tests.some((test) => test.expectedStatus === "skipped"),
+    })),
     ...(suite.suites ?? []).flatMap(collectTitles),
   ];
 }
@@ -87,10 +95,10 @@ async function main() {
     [file, parse(await readFile(file, "utf8"), { uniqueKeys: true })]));
   const result = spawnSync("npx", ["playwright", "test", "--list", "--reporter=json"], { encoding: "utf8" });
   if (result.status !== 0) throw new Error(`Playwright 一覧取得に失敗しました: ${result.stderr || result.stdout}`);
-  const titles = JSON.parse(result.stdout).suites.flatMap(collectTitles);
-  const errors = validateE2E(catalog, documents, titles);
+  const tests = JSON.parse(result.stdout).suites.flatMap(collectTitles);
+  const errors = validateE2E(catalog, documents, tests.map((test) => test.title), tests.filter((test) => test.skipped).map((test) => test.title));
   if (errors.length) throw new Error(errors.join("\n"));
-  console.log(`E2E同期確認: ${documents.length}仕様ファイル、${titles.length}テスト`);
+  console.log(`E2E同期確認: ${documents.length}仕様ファイル、${tests.length}テスト`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

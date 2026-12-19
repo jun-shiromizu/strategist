@@ -47,6 +47,8 @@ describe("E2E同期ガード", () => {
     expect(validateE2E(catalog, document(), []).join()).toMatch(/テストがありません/);
     expect(validateE2E(catalog, document({ ...scenario, status: "planned" }), ["GAME-001"] ).join()).toMatch(/implemented ではありません/);
     expect(validateE2E(catalog, document(), ["GAME-001", "GAME-002"]).join()).toMatch(/シナリオがありません/);
+    expect(validateE2E(catalog, document(), ["GAME-001", "IDなし"]).join()).toMatch(/シナリオIDのないテスト/);
+    expect(validateE2E(catalog, document(), ["GAME-001"], ["GAME-001"]).join()).toMatch(/スキップされています/);
   });
 
   it("必須フィールドと配列の型を検証する", () => {
@@ -76,14 +78,18 @@ describe("E2E同期ガード", () => {
       expect(invalid.stderr).toContain("reason が必要です");
       expect(invalid.stderr).toContain("implemented ではありません");
       writeFileSync(join(dir, "tests/game.spec.js"), "import { test } from '@playwright/test'; test.skip('GAME-001: start', async () => {});\n");
+      writeFileSync(file, good);
+      expect(check().stderr).toContain("スキップされています");
       writeFileSync(file, good.replace("status: implemented", "status: blocked\n    reason: waiting"));
       expect(check().stderr).toContain("implemented ではありません");
+      writeFileSync(join(dir, "tests/game.spec.js"), "import { test } from '@playwright/test'; test('no ID', async () => {});\n");
+      expect(check().stderr).toContain("シナリオIDのないテスト");
       writeFileSync(file, "feature: [\n");
       expect(check().status).toBe(1);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
-  }, 15_000);
+  }, 20_000);
 });
 
 describe("PR本文ガード", () => {
@@ -95,6 +101,11 @@ describe("PR本文ガード", () => {
     expect(errors.join("\n")).toMatch(/見出しがありません: 背景/);
     expect(errors.join("\n")).toMatch(/src\/other.ts/);
     expect(errors.join("\n")).toMatch(/テスト名またはシナリオID/);
+  });
+  it("テスト未変更の理由やなしを受け入れる", () => {
+    for (const text of ["なし（文書のみの変更のため）", "テスト追加なし", "テストを追加・変更していない"]) {
+      expect(validatePrBody(body.replace("- `開戦test`: 確認", text), ["src/game.ts"])).toEqual([]);
+    }
   });
   it("CLIは正常な本文を受け入れ、見出し不足で失敗する", () => {
     const dir = mkdtempSync(join(tmpdir(), "guardrail-pr-"));
@@ -137,10 +148,15 @@ describe("Development欄の警告", () => {
     await run(github, context);
     expect(createComment).toHaveBeenCalledTimes(1);
     expect(comments[0].body).toContain("関連付けられていません");
+    comments.push({ ...comments[0], id: 2 });
     totalCount = 1;
     await run(github, context);
-    expect(deleteComment).toHaveBeenCalledTimes(1);
+    expect(deleteComment).toHaveBeenCalledTimes(2);
     await run(github, context);
     expect(createComment).toHaveBeenCalledTimes(1);
+    expect(workflow.jobs["check-link"].concurrency).toEqual({
+      group: "development-link-${{ github.event.pull_request.number }}",
+      "cancel-in-progress": false,
+    });
   });
 });
