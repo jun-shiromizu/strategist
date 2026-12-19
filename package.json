@@ -7,6 +7,8 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint . --max-warnings 0",
+    "check:e2e-sync": "node scripts/check-e2e-sync.mjs",
+    "check:pr-body": "node scripts/check-pr-body.mjs",
     "test": "vitest run --environment node",
     "test:coverage": "vitest run --environment node --coverage.enabled --coverage.reporter=json-summary",
     "test:e2e": "playwright test",
@@ -35,6 +37,7 @@
     "typescript": "~5.7.2",
     "typescript-eslint": "^8.74.0",
     "vite": "^6.0.5",
-    "vitest": "^4.1.12"
+    "vitest": "^4.1.12",
+    "yaml": "^2.9.1"
   }
 }
