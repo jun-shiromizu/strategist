@@ -4,6 +4,7 @@ import jsxA11y from "eslint-plugin-jsx-a11y-x";
 import reactHooks from "eslint-plugin-react-hooks";
 import globals from "globals";
 import tseslint from "typescript-eslint";
+import gameBoundaryPlugin from "./scripts/eslint-game-boundaries.mjs";
 
 export default tseslint.config(
   {
@@ -23,6 +24,13 @@ export default tseslint.config(
     },
   },
   {
+    files: ["src/App.tsx", "src/game/**/*.{ts,tsx}"],
+    plugins: { repo: gameBoundaryPlugin },
+    rules: {
+      "repo/game-boundaries": "error",
+    },
+  },
+  {
     files: ["src/App.tsx"],
     rules: {
       "no-restricted-imports": [
@@ -38,6 +46,7 @@ export default tseslint.config(
                 "MAP_HEIGHT",
                 "MAP_WIDTH",
                 "OrderKind",
+                "PlayerView",
                 "Position",
                 "Terrain",
               ],

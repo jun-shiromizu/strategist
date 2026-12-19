@@ -56,6 +56,15 @@ describe("決定論的ガードレール", () => {
     expect(aliasedInternalImports.filter((message) => message.ruleId === "no-restricted-imports"))
       .toHaveLength(3);
 
+    const typeAndDynamicImports = lint(
+      'type Leak = import("./game/model").GameState; type View = import("./game/model").PlayerView; import("./game/./engine");',
+      "src/App.tsx",
+    );
+    expect(typeAndDynamicImports
+      .filter((message) => message.ruleId === "repo/game-boundaries")
+      .map((message) => message.messageId))
+      .toEqual(expect.arrayContaining(["restrictedTypeImport", "dynamicGameImport"]));
+
     const nondeterministicApis = await lint(
       "Math.random(); Date.now(); performance.now(); setTimeout(() => {}, 1);",
       "src/game/engine.ts",
@@ -77,6 +86,17 @@ describe("決定論的ガードレール", () => {
 
     const jsxRuntimeImport = await lint('import { jsx } from "react/jsx-runtime";', "src/game/engine.ts");
     expect(jsxRuntimeImport.map((message) => message.ruleId)).toContain("no-restricted-imports");
+
+    const dynamicUiImport = lint('import("react/jsx-runtime");', "src/game/engine.ts");
+    expect(dynamicUiImport.map((message) => message.messageId))
+      .toContain("dynamicUiImport");
+
+    const globalApiChains = lint(
+      "globalThis.Math.random(); globalThis.Date.now(); window.performance.now();",
+      "src/game/engine.ts",
+    );
+    expect(globalApiChains.filter((message) => message.ruleId === "repo/game-boundaries"))
+      .toHaveLength(3);
   }, 20_000);
 
   it("既存違反は数まで許容し、同じ種類の超過分を新規違反として残す", () => {
