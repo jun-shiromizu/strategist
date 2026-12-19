@@ -97,6 +97,7 @@ module info_separation {
   var scoutActual: Scout -> ScoutBody
   var knownScouts: Scout -> ScoutView
   var knownOrderDelivered: bool
+  var knownOrderPositionShown: bool
 
   pure val EMPTY_SCOUT_BODY: ScoutBody = { zone: "base", turnedBack: false }
   pure val EMPTY_SCOUT_VIEW: ScoutView = {
@@ -111,7 +112,8 @@ module info_separation {
   action keepHardView: bool = all {
     scoutActual' = scoutActual,
     knownScouts' = knownScouts,
-    knownOrderDelivered' = knownOrderDelivered
+    knownOrderDelivered' = knownOrderDelivered,
+    knownOrderPositionShown' = knownOrderPositionShown
   }
 
   def reportArrivedFor(id: Scout): bool =
@@ -199,6 +201,7 @@ module info_separation {
     )
 
   action init: bool = all {
+    knownOrderPositionShown' = false,
     scoutActual' = EMPTY_SCOUT_BODIES,
     knownScouts' = EMPTY_SCOUT_VIEWS,
     knownOrderDelivered' = false,
@@ -224,6 +227,7 @@ module info_separation {
   }
 
   action courierLivenessInit: bool = all {
+    knownOrderPositionShown' = false,
     scoutActual' = EMPTY_SCOUT_BODIES,
     knownScouts' = EMPTY_SCOUT_VIEWS,
     knownOrderDelivered' = false,
@@ -362,6 +366,7 @@ module info_separation {
   }
 
   action dispatchScout(id: Scout, target: Zone): bool = all {
+    knownOrderPositionShown' = knownOrderPositionShown,
     scoutActual' = scoutActual.set(id, EMPTY_SCOUT_BODY),
     knownScouts' = knownScouts.set(id, EMPTY_SCOUT_VIEW),
     knownOrderDelivered' = knownOrderDelivered,
@@ -407,6 +412,7 @@ module info_separation {
         turnBackShown: scoutActual.get(id).turnedBack
       }),
       knownOrderDelivered' = knownOrderDelivered,
+      knownOrderPositionShown' = knownOrderPositionShown,
       id.in(SCOUTS),
       courier.phase == "outbound",
       courierLivenessMode' = courierLivenessMode,
@@ -503,6 +509,7 @@ module info_separation {
   }
 
   action issueOrder(target: Zone): bool = all {
+    knownOrderPositionShown' = false,
     scoutActual' = scoutActual,
     knownScouts' = knownScouts,
     knownOrderDelivered' = false,
@@ -579,6 +586,7 @@ module info_separation {
 
   // 帰還報告の到着で初めて命令到達を示せる
   action finishOrder: bool = all {
+    knownOrderPositionShown' = false,
     scoutActual' = scoutActual,
     knownScouts' = knownScouts,
     knownOrderDelivered' = true,
@@ -606,6 +614,7 @@ module info_separation {
 
   // 斥候の実際の移動。帰還報告が届くまで outbound の間だけ動かす。
   action moveScout(id: Scout, zone: Zone): bool = all {
+    knownOrderPositionShown' = knownOrderPositionShown,
     id.in(SCOUTS),
     zone.in(ZONES),
     scouts.get(id).phase == "outbound",
@@ -636,6 +645,7 @@ module info_separation {
 
   // 敵を発見した斥候が引き返す。実状態のみが変わり、既知状態は変わらない。
   action scoutTurnBack(id: Scout): bool = all {
+    knownOrderPositionShown' = knownOrderPositionShown,
     id.in(SCOUTS),
     scouts.get(id).phase == "outbound",
     not(scoutActual.get(id).turnedBack),
@@ -777,6 +787,7 @@ module info_separation {
       )
     )
     and (not(knownOrderDelivered) or orderPhase == "returned")
+    and (not(knownOrderPositionShown) or orderPhase == "returned")
 
   temporal I5_couriersEventuallyReturn =
     always(

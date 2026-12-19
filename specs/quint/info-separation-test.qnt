@@ -153,6 +153,7 @@ module info_separation_test {
         and activeOrder == "enemy"
         and orderPhase == "arrived"
         and not(knownOrderDelivered)
+        and not(knownOrderPositionShown)
         and I7_scoutAndOrderFactsWaitForReport
       ))
       .then(returnOrder)
@@ -370,6 +371,7 @@ module info_separation_test {
 
   // 派遣中の斥候の実位置または引き返しを、報告未着のまま既知状態へ出す漏れ
   action leakScoutView(position: bool, turnBack: bool): bool = all {
+    knownOrderPositionShown' = knownOrderPositionShown,
     scouts.get("one").phase == "outbound",
     scoutActual.get("one").turnedBack or not(turnBack),
     knownScouts' = knownScouts.set("one", {
@@ -412,6 +414,7 @@ module info_separation_test {
 
   // 命令伝令の部隊到着時点で到達を既知にする漏れ（到着バナー相当）
   action leakOrderArrival: bool = all {
+    knownOrderPositionShown' = knownOrderPositionShown,
     orderPhase == "outbound",
     knownOrderDelivered' = true,
     scoutActual' = scoutActual,
@@ -440,5 +443,38 @@ module info_separation_test {
   action leakOrderArrivalStep: bool = any {
     step,
     leakOrderArrival
+  }
+
+  // 帰還報告前に命令伝令の位置マーカーを出す漏れ
+  action leakOrderPosition: bool = all {
+    orderPhase == "outbound" or orderPhase == "arrived" or orderPhase == "returning",
+    knownOrderPositionShown' = true,
+    knownOrderDelivered' = knownOrderDelivered,
+    scoutActual' = scoutActual,
+    knownScouts' = knownScouts,
+    courierLivenessMode' = courierLivenessMode,
+    now' = now,
+    enemyPresent' = enemyPresent,
+    enemyZone' = enemyZone,
+    enemyStrength' = enemyStrength,
+    allyActualZones' = allyActualZones,
+    knownEnemy' = knownEnemy,
+    knownAllies' = knownAllies,
+    receivedReports' = receivedReports,
+    directSightHistory' = directSightHistory,
+    enemyReportArrived' = enemyReportArrived,
+    generalEverSawEnemy' = generalEverSawEnemy,
+    scouts' = scouts,
+    orderPhase' = orderPhase,
+    orderPreviousPhase' = orderPreviousPhase,
+    requestedOrder' = requestedOrder,
+    orderBeforeIssue' = orderBeforeIssue,
+    activeOrder' = activeOrder,
+    orderEffective' = orderEffective
+  }
+
+  action leakOrderPositionStep: bool = any {
+    step,
+    leakOrderPosition
   }
 }

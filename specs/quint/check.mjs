@@ -33,6 +33,7 @@ const checks = {
     { name: "誤実装 leakScoutPositionStep → I7", cmd: mutant("leakScoutPositionStep", "I7_scoutAndOrderFactsWaitForReport", 2), mustFail: true },
     { name: "誤実装 leakScoutTurnBackStep → I7", cmd: mutant("leakScoutTurnBackStep", "I7_scoutAndOrderFactsWaitForReport", 4), mustFail: true },
     { name: "誤実装 leakOrderArrivalStep → I7", cmd: mutant("leakOrderArrivalStep", "I7_scoutAndOrderFactsWaitForReport", 2), mustFail: true },
+    { name: "誤実装 leakOrderPositionStep → I7", cmd: mutant("leakOrderPositionStep", "I7_scoutAndOrderFactsWaitForReport", 2), mustFail: true },
     {
       name: "誤実装 buggyArrivalSkipStep → I5",
       cmd: quint("verify", TEST, "--backend", "tlc", "--main", "info_separation_test", "--init", "courierLivenessInit", "--step", "buggyArrivalSkipStep", "--temporal", "I5_couriersEventuallyReturn"),
