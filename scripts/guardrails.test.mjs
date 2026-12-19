@@ -3,8 +3,9 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSyn
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { execFileSync, spawnSync } from "node:child_process";
-import { ESLint } from "eslint";
+import { Linter } from "eslint";
 import { parse } from "yaml";
+import eslintConfig from "../eslint.config.mjs";
 import { validateE2E } from "./check-e2e-sync.mjs";
 import { validatePrBody } from "./check-pr-body.mjs";
 import { partitionBaselineViolations } from "./check-deterministic-guardrails.mjs";
@@ -32,11 +33,12 @@ const body = `## 背景
 
 describe("決定論的ガードレール", () => {
   it("Appのゲーム内部importとゲーム内の非決定論・React/DOM importを拒否する", async () => {
-    const eslint = new ESLint();
-    const lint = async (code, file) => {
-      const [result] = await eslint.lintText(code, { filePath: join(process.cwd(), file) });
-      return result.messages;
-    };
+    const linter = new Linter({ configType: "flat" });
+    const lint = (code, file) => linter.verify(
+      code,
+      eslintConfig,
+      { filename: join(process.cwd(), file) },
+    );
 
     const internalImport = await lint('import { Unit } from "./game/model";', "src/App.tsx");
     expect(internalImport.map((message) => message.ruleId)).toContain("no-restricted-imports");
