@@ -3,9 +3,11 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSyn
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { execFileSync, spawnSync } from "node:child_process";
+import { ESLint } from "eslint";
 import { parse } from "yaml";
 import { validateE2E } from "./check-e2e-sync.mjs";
 import { validatePrBody } from "./check-pr-body.mjs";
+import { partitionBaselineViolations } from "./check-deterministic-guardrails.mjs";
 
 const catalog = { preconditions: [{ id: "fresh", description: "初期状態", status: "implemented" }] };
 const scenario = {
@@ -27,6 +29,64 @@ const body = `## 背景
 成功
 ## 補足
 なし`;
+
+describe("決定論的ガードレール", () => {
+  it("Appのゲーム内部importとゲーム内の非決定論・React/DOM importを拒否する", async () => {
+    const eslint = new ESLint();
+    const lint = async (code, file) => {
+      const [result] = await eslint.lintText(code, { filePath: join(process.cwd(), file) });
+      return result.messages;
+    };
+
+    const internalImport = await lint('import { Unit } from "./game/model";', "src/App.tsx");
+    expect(internalImport.map((message) => message.ruleId)).toContain("no-restricted-imports");
+    const importGate = partitionBaselineViolations([
+      { filePath: join(process.cwd(), "src/App.tsx"), messages: internalImport },
+    ]);
+    expect(importGate.unbaselinedResults[0].messages.map((message) => message.ruleId))
+      .toContain("no-restricted-imports");
+
+    const nondeterministicApis = await lint(
+      "Math.random(); Date.now(); performance.now(); setTimeout(() => {}, 1);",
+      "src/game/engine.ts",
+    );
+    expect(nondeterministicApis.map((message) => message.ruleId)).toEqual(expect.arrayContaining([
+      "no-restricted-properties",
+      "no-restricted-globals",
+    ]));
+    expect(partitionBaselineViolations([
+      { filePath: join(process.cwd(), "src/game/engine.ts"), messages: nondeterministicApis },
+    ]).unbaselinedResults[0].messages).toHaveLength(4);
+
+    const reactImport = await lint('import React from "react";', "src/game/engine.ts");
+    expect(reactImport.map((message) => message.ruleId)).toContain("no-restricted-imports");
+    expect(partitionBaselineViolations([
+      { filePath: join(process.cwd(), "src/game/engine.ts"), messages: reactImport },
+    ]).unbaselinedResults[0].messages.map((message) => message.ruleId))
+      .toContain("no-restricted-imports");
+  }, 20_000);
+
+  it("既存違反は数まで許容し、同じ種類の超過分を新規違反として残す", () => {
+    const filePath = join(process.cwd(), "src/App.tsx");
+    const existing = {
+      ruleId: "no-restricted-imports",
+      message: "'GameState' import from './game/model' is restricted",
+      severity: 2,
+    };
+    const newViolation = {
+      ruleId: "no-restricted-imports",
+      message: "'Unit' import from './game/model' is restricted",
+      severity: 2,
+    };
+
+    const result = partitionBaselineViolations(
+      [{ filePath, messages: [existing, newViolation] }],
+      { "src/App.tsx|no-restricted-imports|GameState@./game/model": 1 },
+    );
+    expect(result.accepted).toBe(1);
+    expect(result.unbaselinedResults[0].messages).toEqual([newViolation]);
+  });
+});
 
 describe("E2E同期ガード", () => {
   it("正常な仕様とテストを受け入れる", () => {
