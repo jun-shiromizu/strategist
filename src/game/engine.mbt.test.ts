@@ -43,6 +43,9 @@ function replayTrace(trace: Trace): void {
   const scoutReports = new Map<string, Extract<GameState["reports"][number], { kind?: "enemy" }>>();
   let scenarioCNewerKnowledge: EnemyFact | undefined;
   const orderMessengerIds = new Map<string, string>();
+  const arrivalRecordBaselines = new Map<string, number>();
+  const countArrivalRecords = () =>
+    getPlayerView(state).events.filter((event) => event.text.includes("命令が到着")).length;
   const authorizedEnemyFacts = new Map<string, Map<string, number>>();
   const expectedKnownEnemyFacts = new Map<string, EnemyFact>();
   const authorizedEnemyTimes = new Map<string, number>();
@@ -241,7 +244,10 @@ function replayTrace(trace: Trace): void {
       }
     }
 
-    for (const scout of view.scouts) {
+    // 不変条件7：ハードでは斥候・伝令の現在位置が帰還報告まで既知状態に現れない。
+    expect(view.scouts, "斥候の位置・引き返しは表示されない").toEqual([]);
+    expect(view.messengers, "伝令の位置は表示されない").toEqual([]);
+    for (const scout of state.scouts) {
       if (scoutReturning.get(scout.id)) expect(scout.returning).toBe(true);
       if (scoutCompleted.get(scout.id)) expect(scout.completed).toBe(true);
       if (scout.completed) {
@@ -251,6 +257,37 @@ function replayTrace(trace: Trace): void {
       }
       scoutReturning.set(scout.id, scout.returning);
       scoutCompleted.set(scout.id, scout.completed);
+    }
+    // 不変条件7：命令が部隊に到達した事実は、帰還報告の到着まで戦況記録にも命令一覧にも現れない。
+    // 本陣に到着した帰還報告の履歴全体から、確認済みの命令IDを求める。
+    const reportedOrderIds = new Set<string>();
+    const ackedOrderIds = new Set<string>();
+    for (const courier of state.messengers) {
+      if (courier.faction !== "player" || courier.purpose !== "status" || courier.status !== "arrived") continue;
+      if (courier.unitReport?.ackedOrderId) {
+        reportedOrderIds.add(courier.unitReport.ackedOrderId);
+        ackedOrderIds.add(courier.unitReport.ackedOrderId);
+      }
+      if (courier.unitReport?.failedOrderId) reportedOrderIds.add(courier.unitReport.failedOrderId);
+    }
+    for (const messenger of state.messengers) {
+      if (messenger.faction !== "player" || messenger.purpose !== "command" || !messenger.order) continue;
+      if (reportedOrderIds.has(messenger.order.id)) continue;
+      expect(
+        view.units.find((unit) => unit.id === messenger.targetUnitId)?.latestArrivedPlayerOrderId,
+        `命令 ${messenger.order.id} の到達確認は帰還報告まで公開されない`,
+      ).not.toBe(messenger.order.id);
+      const unitName = state.units.find((unit) => unit.id === messenger.targetUnitId)?.name ?? "";
+      const arrivalRecords = view.events.filter((event) => event.text.includes(`${unitName}に命令が到着`)).length;
+      const ackedOrders = state.messengers.filter((candidate) =>
+        candidate.faction === "player" && candidate.purpose === "command" &&
+        candidate.targetUnitId === messenger.targetUnitId && candidate.order &&
+        ackedOrderIds.has(candidate.order.id),
+      ).length;
+      expect(arrivalRecords, `命令 ${messenger.order.id} の到達記録は帰還報告まで出ない`).toBeLessThanOrEqual(ackedOrders);
+      const pending = view.pendingOrders.find((order) => order.unitId === messenger.targetUnitId);
+      expect(pending, `命令 ${messenger.order.id} は帰還報告まで命令一覧に残る`).toBeDefined();
+      expect(pending).not.toHaveProperty("awaitingReport");
     }
     expect(view.scoutDispatch.active).toBeLessThanOrEqual(2);
     const occupiedTargets = view.scoutDispatch.occupiedTargets.map(({ x, y }) => `${x},${y}`);
@@ -363,7 +400,7 @@ function replayTrace(trace: Trace): void {
       }
     } else {
       waitFor(
-        () => getPlayerView(state).scouts.find((item) => item.id === actualId)?.completed === true,
+        () => state.scouts.find((item) => item.id === actualId)?.completed === true,
         `斥候 ${modelId} の帰還`,
       );
     }
@@ -387,6 +424,14 @@ function replayTrace(trace: Trace): void {
         },
         `命令 ${orderId} が実部隊に到着`,
       );
+      const delivered = getPlayerView(state);
+      expect(
+        countArrivalRecords(),
+        "帰還報告の前に今回の命令の到着が戦況記録へ出ない",
+      ).toBe(arrivalRecordBaselines.get(orderId));
+      expect(delivered.pendingOrders.some((order) => order.unitId === targetUnitId)).toBe(true);
+      expect(delivered.units.find((unit) => unit.id === targetUnitId)?.latestArrivedPlayerOrderId)
+        .not.toBe(orderId);
     } else {
       waitFor(
         () => {
@@ -403,6 +448,9 @@ function replayTrace(trace: Trace): void {
         },
         `命令 ${orderId} の帰還報告が本陣に到着`,
       );
+      const reported = getPlayerView(state);
+      expect(countArrivalRecords()).toBe((arrivalRecordBaselines.get(orderId) ?? 0) + 1);
+      expect(reported.pendingOrders.some((order) => order.unitId === targetUnitId)).toBe(false);
     }
   };
 
@@ -428,6 +476,7 @@ function replayTrace(trace: Trace): void {
           throw new Error(`Trace ${trace.id} で命令伝令を特定できません`);
         }
         orderMessengerIds.set(messenger.order.id, messenger.id);
+        arrivalRecordBaselines.set(messenger.order.id, countArrivalRecords());
         expect(state.units.find((unit) => unit.id === "p1")?.order?.id ?? null).toBe(previousOrderId);
         expect(getPlayerView(state).pendingOrders.find((order) => order.unitId === "p1")?.order.target)
           .toEqual(zonePosition(action.zone));
@@ -451,7 +500,7 @@ function replayTrace(trace: Trace): void {
 };
 
 describe("Quint-generated model-based traces", () => {
-  it.each(traceData.traces)("$id keeps player-known state within invariants 1–6", (trace) => {
+  it.each(traceData.traces)("$id keeps player-known state within invariants 1–7", (trace) => {
     replayTrace(trace);
   });
 });

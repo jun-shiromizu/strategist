@@ -131,6 +131,8 @@ export interface Messenger {
   targetUnitId?: string;
   order?: Order;
   deliveryFailed?: boolean;
+  // ハードの命令一覧に出す見込みの基準。発令時点で報告済みの部隊位置までの距離で、実位置には依存しない。
+  displayLegTiles?: number;
   report?: EnemyObservation;
   scoutId?: string;
   scoutContext?: ScoutReportContext;
@@ -275,7 +277,6 @@ export interface PlayerView {
     unitId: string;
     order: Pick<Order, "kind" | "issuedAt"> & { target: Position | null };
     arrivalEstimateSeconds: number | null;
-    awaitingReport: boolean;
   }>;
   officers: Officer[];
   playerCommanderOfficer: Officer;

@@ -1625,6 +1625,17 @@ describe("hard mode messenger reports", () => {
     expect(moved("easy")).toMatchObject({ x: 9, reportedAt: null });
   });
 
+  it("hides scout positions and report couriers in hard while keeping the dispatch fact, and shows them in easy", () => {
+    const hard = advance(dispatchScout(hardDuel("hard"), { x: 8, y: 4 }), 5);
+    const hardView = getPlayerView(hard);
+    expect(hardView.scouts).toEqual([]);
+    expect(hardView.messengers).toEqual([]);
+    expect(hardView.scoutDispatch).toMatchObject({ active: 1, occupiedTargets: [{ x: 8, y: 4 }] });
+
+    const easyView = getPlayerView(advance(dispatchScout(hardDuel("easy"), { x: 8, y: 4 }), 5));
+    expect(easyView.scouts).toHaveLength(1);
+  });
+
   it("hides hard-mode command couriers without exposing their coordinates while retaining the arrival estimate", () => {
     const hard = issueOrder(hardDuel("hard"), "p1", "move", { x: 7, y: 4 });
     const easy = issueOrder(hardDuel("easy"), "p1", "move", { x: 7, y: 4 });
@@ -1643,9 +1654,11 @@ describe("hard mode messenger reports", () => {
     expect(view.units.find((unit) => unit.id === "p1")?.x).toBe(3);
     expect(command.destination.x).toBe(5);
     expect(view.messengers.some((messenger) => messenger.id === command.id)).toBe(false);
-    expect(view.messengers.some((messenger) => messenger.id === "scout-report")).toBe(true);
+    expect(view.messengers).toEqual([]);
+    expect(getPlayerView(easy).messengers.some((messenger) => messenger.id === "scout-report")).toBe(false);
     expect(view.pendingOrders[0]).toMatchObject({
-      unitId: "p1", order: { kind: "move", target: { x: 7, y: 4 } }, arrivalEstimateSeconds: 12,
+      unitId: "p1", order: { kind: "move", target: { x: 7, y: 4 } },
+      arrivalEstimateSeconds: command.displayLegTiles! * 4,
     });
     expect(view.pendingOrders[0]).not.toHaveProperty("courier");
     expect(getPlayerView(easy).messengers.some((messenger) => messenger.purpose === "command")).toBe(true);
@@ -1680,7 +1693,8 @@ describe("hard mode messenger reports", () => {
     expect(delivered).toBe(true);
     let view = getPlayerView(state);
     expect(view.events.some((event) => event.text.includes("命令が到着"))).toBe(false);
-    expect(view.pendingOrders[0]).toMatchObject({ unitId: "p1", awaitingReport: true });
+    expect(view.pendingOrders[0]).toMatchObject({ unitId: "p1" });
+    expect(view.pendingOrders[0]).not.toHaveProperty("awaitingReport");
     expect(view.units[0].latestArrivedPlayerOrderId).toBeNull();
 
     state = advance(state, 30);
@@ -1691,7 +1705,33 @@ describe("hard mode messenger reports", () => {
     expect(view.units[0].latestArrivedPlayerOrderId).toBe(view.units[0].order?.id);
   });
 
-  it("uses the report carrying the issued order for the return estimate, not an earlier sighting report", () => {
+  it("does not let the hard report estimate depend on the unreported actual position of the unit", () => {
+    const a = hardDuel("hard");
+    const b = hardDuel("hard");
+    Object.assign(b.units.find((unit) => unit.id === "p1")!, { x: 12, y: 8 });
+    const estimate = (state: typeof a) =>
+      getPlayerView(issueOrder(state, "p1", "move", { x: 7, y: 4 })).pendingOrders[0].arrivalEstimateSeconds;
+    expect(estimate(b)).toBe(estimate(a));
+  });
+
+  it("keeps the hard report estimate non-increasing when re-ordering a moving unit until the report arrives", () => {
+    let state = hardDuel("hard");
+    state.units.find((unit) => unit.id === "e1")!.troops = 0;
+    state = issueOrder(state, "p1", "move", { x: 9, y: 4 });
+    state = advance(state, 3);
+    state = issueOrder(state, "p1", "move", { x: 5, y: 8 });
+    let previous = Infinity;
+    for (let i = 0; i < 80; i += 1) {
+      state = tick(state);
+      const pending = getPlayerView(state).pendingOrders[0];
+      if (!pending) break;
+      expect(pending.arrivalEstimateSeconds!).toBeLessThanOrEqual(previous);
+      previous = pending.arrivalEstimateSeconds!;
+    }
+    expect(getPlayerView(state).pendingOrders).toEqual([]);
+  });
+
+  it("derives the hard report estimate from the issued order alone, ignoring return couriers", () => {
     let state = issueOrder(hardDuel("hard"), "p1", "wait", { x: 5, y: 4 });
     for (let i = 0; i < 60 && !state.messengers.some((messenger) =>
       messenger.purpose === "command" && messenger.status === "arrived"); i += 1) {
@@ -1711,8 +1751,7 @@ describe("hard mode messenger reports", () => {
     state.messengers.splice(state.messengers.indexOf(matching), 0, earlier);
 
     expect(getPlayerView(state).pendingOrders[0].arrivalEstimateSeconds).toBe(
-      Math.max(1, (Math.abs(matching.x - matching.destination.x) +
-        Math.abs(matching.y - matching.destination.y)) * 2),
+      Math.max(1, command.displayLegTiles! * 4 - (state.time - command.order!.issuedAt)),
     );
     expect(getPlayerView(state).messengers.map((messenger) => messenger.id)).not.toContain(earlier.id);
   });
@@ -1755,7 +1794,7 @@ describe("hard mode messenger reports", () => {
     expect(before.units[0].troops).toBeGreaterThan(0);
     expect(before.units[0].latestArrivedPlayerOrderId).toBeNull();
     expect(before.events.some((event) => event.text.includes("命令を届けられません"))).toBe(false);
-    expect(before.pendingOrders[0]).toMatchObject({ awaitingReport: true });
+    expect(before.pendingOrders[0]).toMatchObject({ unitId: "p1" });
 
     state = advance(state, 30);
     const after = getPlayerView(state);

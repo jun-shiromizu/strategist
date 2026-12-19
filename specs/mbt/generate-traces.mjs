@@ -48,6 +48,11 @@ function scenarioActions(testName, states) {
     for (const id of Object.keys(newScouts)) {
       const previous = oldScouts[id];
       const current = newScouts[id];
+      const previousBody = unwrap(before.scoutActual)?.[id];
+      const currentBody = unwrap(after.scoutActual)?.[id];
+      if (!previousBody?.turnedBack && currentBody?.turnedBack) {
+        actions.push({ kind: "waitScout", id, phase: "unreported" });
+      }
       if (previous.phase === current.phase) continue;
       if (current.phase === "outbound") {
         actions.push({ kind: "dispatchScout", id, zone: current.target });
@@ -110,6 +115,8 @@ function randomActions(states) {
       case "returnOrder":
       case "finishOrder":
         return { kind: "waitOrder", phase: "returned" };
+      case "moveScout":
+      case "scoutTurnBack":
       case "moveEnemy":
       case "moveAlly":
       case "selfObserveEnemy":

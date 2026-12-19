@@ -801,9 +801,12 @@ export function issueOrder(
     addEvent(state, `${unit.name}へ初期軍令を申し合わせました。`);
     return state;
   }
+  const knownPosition = state.mode === "hard" ? state.allyReports[unit.id] ?? unit : unit;
+  const playerBase = BATTLES[state.battleId].bases.player;
   state.messengers.push({
     id: nextId(state, "messenger"),
     faction: "player",
+    displayLegTiles: Math.abs(playerBase.x - knownPosition.x) + Math.abs(playerBase.y - knownPosition.y),
     x: BATTLES[state.battleId].bases.player.x,
     y: BATTLES[state.battleId].bases.player.y,
     destination: { x: unit.x, y: unit.y },
@@ -1576,19 +1579,19 @@ export function getPlayerView(state: GameState): PlayerView {
         };
       }),
     pendingOrders: state.messengers.flatMap((messenger) => {
-      const awaitingReport = hardBattle && messenger.status === "arrived" &&
+      // ハードでは到達済みでも帰還報告が届くまで保留し、到達の事実を表示から読み取れないようにする。
+      const delivered = hardBattle && messenger.status === "arrived" &&
         messenger.targetUnitId !== undefined && messenger.order !== undefined &&
         state.allyReports[messenger.targetUnitId]?.ackedOrderId !== messenger.order.id &&
         state.allyReports[messenger.targetUnitId]?.failedOrderId !== messenger.order.id;
-      const courier = awaitingReport
-        ? state.messengers.find((candidate) =>
-          candidate.purpose === "status" && candidate.status === "traveling" &&
-          candidate.targetUnitId === messenger.targetUnitId &&
-          (candidate.unitReport?.ackedOrderId === messenger.order?.id ||
-           candidate.unitReport?.failedOrderId === messenger.order?.id))
-        : messenger;
+      // ハードの見込みは発令時点で報告済みの位置までの往復距離と経過時間だけから求める。
+      // 部隊の実位置や到達の有無に依存させず、到達前後で値が跳ばないようにする。
+      const estimateSeconds = messenger.order && hardBattle && messenger.displayLegTiles !== undefined
+        ? Math.max(1, messenger.displayLegTiles * 4 - (state.time - messenger.order.issuedAt))
+        : Math.max(1, (Math.abs(messenger.x - messenger.destination.x) +
+          Math.abs(messenger.y - messenger.destination.y)) * 2);
       return messenger.faction === "player" &&
-      (messenger.status === "traveling" || awaitingReport) &&
+      (messenger.status === "traveling" || delivered) &&
       messenger.purpose === "command" &&
       messenger.targetUnitId &&
       messenger.order &&
@@ -1602,11 +1605,7 @@ export function getPlayerView(state: GameState): PlayerView {
               : structuredClone(messenger.order.target),
             issuedAt: messenger.order.issuedAt,
           },
-          arrivalEstimateSeconds: courier
-            ? Math.max(1, (Math.abs(courier.x - courier.destination.x) +
-              Math.abs(courier.y - courier.destination.y)) * 2)
-            : null,
-          awaitingReport,
+          arrivalEstimateSeconds: estimateSeconds,
         }]
         : [];
     }),
@@ -1644,7 +1643,8 @@ export function getPlayerView(state: GameState): PlayerView {
         troops: unit.troops,
         maxTroops: unit.maxTroops,
       })),
-    scouts: state.scouts.map(
+    // ハードでは斥候の現在位置や引き返しが帰還報告の前に推測できてしまうため表示しない。
+    scouts: hardBattle ? [] : state.scouts.map(
       ({ id, x, y, target, returning, completed }) => ({
         id,
         x,
@@ -1666,11 +1666,7 @@ export function getPlayerView(state: GameState): PlayerView {
       };
     })(),
     messengers: state.messengers
-      .filter(
-        (messenger) =>
-          messenger.faction === "player" && messenger.status === "traveling" &&
-          !(hardBattle && (messenger.purpose === "status" || messenger.purpose === "command")),
-      )
+      .filter((messenger) => !hardBattle && messenger.faction === "player" && messenger.status === "traveling")
       .map(({ id, x, y, purpose }) => ({ id, x, y, purpose })),
     reports: state.reports.map((report) => structuredClone(report)),
     knownEnemies: state.knownEnemies.player.map((enemy) =>

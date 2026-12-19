@@ -1070,8 +1070,8 @@ function App() {
                       : "命令到着時の現在地"}</p>
                     <p>{commandMarker.pending
                       ? commandMarker.pending.arrivalEstimateSeconds !== null
-                        ? commandMarker.pending.awaitingReport
-                          ? `伝令は到着済み：帰還報告まであと約${commandMarker.pending.arrivalEstimateSeconds}秒`
+                        ? view.mode === "hard"
+                          ? `帰還報告の到着見込み：あと約${commandMarker.pending.arrivalEstimateSeconds}秒`
                           : `伝令の到着見込み：あと約${commandMarker.pending.arrivalEstimateSeconds}秒`
                         : "帰還報告の到着見込みは不明"
                       : "命令の到着見込み：到着済み"}</p>
