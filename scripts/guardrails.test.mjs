@@ -154,32 +154,54 @@ describe("PR本文ガード", () => {
 describe("Development欄の警告", () => {
   const workflow = parse(readFileSync(".github/workflows/development-link-warning.yml", "utf8"));
   const script = workflow.jobs["check-link"].steps[0].with.script;
-  const run = new Function("github", "context", `return (async () => { ${script} })()`); // GitHub Script の実行環境を再現する
+  const run = new Function("github", "context", "core", `return (async () => { ${script} })()`); // GitHub Script の実行環境を再現する
 
   it("未関連付けで警告を一度だけ作成し、関連付け後に削除する", async () => {
     const comments = [];
     const createComment = vi.fn(async ({ body }) => { comments.push({ id: 1, user: { login: "github-actions[bot]" }, body }); });
     const deleteComment = vi.fn(async () => { comments.pop(); });
     let totalCount = 0;
+    let headSha = "sha";
+    let headRepo = 2;
+    const listPulls = vi.fn();
+    const listComments = vi.fn();
     const github = {
       graphql: async () => ({ node: { closingIssuesReferences: { totalCount } } }),
-      paginate: async () => comments,
-      rest: { issues: { listComments: vi.fn(), createComment, deleteComment } },
+      paginate: async (method) => method === listPulls
+        ? [{ number: 1, node_id: "id", head: { sha: headSha, repo: { id: headRepo } } }]
+        : comments,
+      rest: { pulls: { list: listPulls }, issues: { listComments, createComment, deleteComment } },
     };
-    const context = { repo: { owner: "owner", repo: "repo" }, issue: { number: 1 }, payload: { pull_request: { node_id: "id" } } };
-    await run(github, context);
-    await run(github, context);
+    const context = { repo: { owner: "owner", repo: "repo" }, payload: {
+      workflow_run: { head_sha: "sha", head_branch: "branch", head_repository: { id: 2, owner: { login: "owner" } } },
+    } };
+    const core = { info: vi.fn() };
+    await run(github, context, core);
+    await run(github, context, core);
     expect(createComment).toHaveBeenCalledTimes(1);
     expect(comments[0].body).toContain("関連付けられていません");
     comments.push({ ...comments[0], id: 2 });
     totalCount = 1;
-    await run(github, context);
+    await run(github, context, core);
     expect(deleteComment).toHaveBeenCalledTimes(2);
-    await run(github, context);
+    await run(github, context, core);
+    expect(createComment).toHaveBeenCalledTimes(1);
+    headSha = "stale";
+    await run(github, context, core);
+    expect(core.info).toHaveBeenCalledTimes(1);
+    expect(createComment).toHaveBeenCalledTimes(1);
+    expect(deleteComment).toHaveBeenCalledTimes(2);
+    headSha = "sha";
+    headRepo = 3;
+    await run(github, context, core);
+    expect(core.info).toHaveBeenCalledTimes(2);
     expect(createComment).toHaveBeenCalledTimes(1);
     expect(workflow.jobs["check-link"].concurrency).toEqual({
-      group: "development-link-${{ github.event.pull_request.number }}",
+      group: "development-link-${{ github.event.workflow_run.head_repository.id }}-${{ github.event.workflow_run.head_branch }}",
       "cancel-in-progress": false,
     });
+    expect(workflow.on.workflow_run).toEqual({ workflows: ["Deterministic guardrails"], types: ["completed"] });
+    expect(workflow.jobs["check-link"].if).toBe("github.event.workflow_run.event == 'pull_request'");
+    expect(workflow.jobs["check-link"].steps.map((step) => step.uses)).toEqual(["actions/github-script@v7"]);
   });
 });

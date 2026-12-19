@@ -1,8 +1,9 @@
 name: Development link warning
 
 on:
-  pull_request_target:
-    types: [opened, reopened, synchronize, edited, ready_for_review]
+  workflow_run:
+    workflows: ["Deterministic guardrails"]
+    types: [completed]
 
 permissions:
   pull-requests: read
@@ -10,16 +11,29 @@ permissions:
 
 jobs:
   check-link:
+    if: github.event.workflow_run.event == 'pull_request'
     runs-on: ubuntu-latest
     concurrency:
-      group: development-link-${{ github.event.pull_request.number }}
+      group: development-link-${{ github.event.workflow_run.head_repository.id }}-${{ github.event.workflow_run.head_branch }}
       cancel-in-progress: false
     steps:
       - uses: actions/github-script@v7
         with:
           script: |
             const { owner, repo } = context.repo;
-            const issue_number = context.issue.number;
+            const run = context.payload.workflow_run;
+            const head = `${run.head_repository.owner.login}:${run.head_branch}`;
+            const prs = await github.paginate(github.rest.pulls.list, {
+              owner, repo, state: 'open', head, per_page: 100,
+            });
+            const pr = prs.find((candidate) =>
+              candidate.head.sha === run.head_sha &&
+              candidate.head.repo?.id === run.head_repository.id);
+            if (!pr) {
+              core.info('対応する最新のオープンPRがないため警告を更新しません');
+              return;
+            }
+            const issue_number = pr.number;
             const marker = '<!-- development-link-warning -->';
             const result = await github.graphql(`
               query($id: ID!) {
@@ -29,7 +43,7 @@ jobs:
                   }
                 }
               }
-            `, { id: context.payload.pull_request.node_id });
+            `, { id: pr.node_id });
             if (!result.node?.closingIssuesReferences) {
               throw new Error('Development欄の関連付けを取得できませんでした');
             }
