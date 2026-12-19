@@ -201,6 +201,7 @@ describe("Development欄の警告", () => {
       "cancel-in-progress": false,
     });
     expect(workflow.on.workflow_run).toEqual({ workflows: ["Deterministic guardrails"], types: ["completed"] });
+    expect(workflow.permissions).toEqual({ "pull-requests": "write" });
     expect(workflow.jobs["check-link"].if).toBe("github.event.workflow_run.event == 'pull_request'");
     expect(workflow.jobs["check-link"].steps.map((step) => step.uses)).toEqual(["actions/github-script@v7"]);
   });
