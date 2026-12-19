@@ -33,6 +33,6 @@ git diff --exit-code -- specs/mbt/traces.generated.ts
 | Quintの抽象 | 実ゲームへの対応 |
 | --- | --- |
 | `knownScouts` の位置・引き返し、`knownOrderPositionShown` | ハードの `getPlayerView().scouts` と `messengers` が常に空であること。各状態で検査する。 |
-| 具体例E（`scoutTurnBack`、報告未着） | 斥候を敵地へ派遣し、報告伝令が本陣へ向かっている間（`waitScout unreported`）も斥候・伝令の位置が表示されないこと。 |
+| 具体例E（`scoutTurnBack`、報告未着） | 斥候を敵地へ派遣し、報告伝令が本陣へ向かっている間（`waitScout unreported`）も斥候・伝令の位置が表示されず、「報告を作成し、伝令を送りました」の通知も戦況記録・ティッカーに現れないこと。 |
 | 具体例F・`knownOrderDelivered` | 命令が実部隊へ到着した時点（`waitOrder delivered`）では戦況記録に「命令が到着」が出ず、命令一覧に残ること。帰還報告の到着時点（`waitOrder returned`）で記録され、一覧から消えること。 |
 | `moveScout` / `scoutTurnBack`（ランダムトレース） | 実装の斥候は自律的に動くため、環境選択（`environment`）として扱う。 |
