@@ -261,6 +261,18 @@ function replayTrace(trace: Trace): void {
       const acked = state.allyReports[messenger.targetUnitId ?? ""]?.ackedOrderId === messenger.order.id ||
         state.allyReports[messenger.targetUnitId ?? ""]?.failedOrderId === messenger.order.id;
       if (acked) continue;
+      expect(
+        view.units.find((unit) => unit.id === messenger.targetUnitId)?.latestArrivedPlayerOrderId,
+        `命令 ${messenger.order.id} の到達確認は帰還報告まで公開されない`,
+      ).not.toBe(messenger.order.id);
+      const unitName = state.units.find((unit) => unit.id === messenger.targetUnitId)?.name ?? "";
+      const arrivalRecords = view.events.filter((event) => event.text.includes(`${unitName}に命令が到着`)).length;
+      const ackedOrders = state.messengers.filter((candidate) =>
+        candidate.faction === "player" && candidate.purpose === "command" &&
+        candidate.targetUnitId === messenger.targetUnitId && candidate.order &&
+        state.allyReports[messenger.targetUnitId ?? ""]?.ackedOrderId === candidate.order.id,
+      ).length;
+      expect(arrivalRecords, `命令 ${messenger.order.id} の到達記録は帰還報告まで出ない`).toBeLessThanOrEqual(ackedOrders);
       const pending = view.pendingOrders.find((order) => order.unitId === messenger.targetUnitId);
       expect(pending, `命令 ${messenger.order.id} は帰還報告まで命令一覧に残る`).toBeDefined();
       expect(pending).not.toHaveProperty("awaitingReport");

@@ -1581,21 +1581,13 @@ export function getPlayerView(state: GameState): PlayerView {
         messenger.targetUnitId !== undefined && messenger.order !== undefined &&
         state.allyReports[messenger.targetUnitId]?.ackedOrderId !== messenger.order.id &&
         state.allyReports[messenger.targetUnitId]?.failedOrderId !== messenger.order.id;
-      const returnCourier = delivered
-        ? state.messengers.find((candidate) =>
-          candidate.purpose === "status" && candidate.status === "traveling" &&
-          candidate.targetUnitId === messenger.targetUnitId &&
-          (candidate.unitReport?.ackedOrderId === messenger.order?.id ||
-           candidate.unitReport?.failedOrderId === messenger.order?.id))
-        : undefined;
-      const courier = delivered ? returnCourier : messenger;
       const home = BATTLES[state.battleId].bases.player;
       const legTiles = (from: Position, to: Position) => Math.abs(from.x - to.x) + Math.abs(from.y - to.y);
-      // ハードの見込みは帰還報告の到着まで。往路の途中は残りの往路と帰路を合算する。
-      const remainingTiles = courier
-        ? legTiles(courier, courier.destination) +
-          (hardBattle && !delivered ? legTiles(courier.destination, home) : 0)
-        : 0;
+      // ハードの見込みは発令時点で既知の往復距離と経過時間だけから求める。
+      // 部隊の実位置や到達の有無に依存させず、到達前後で値が跳ばないようにする。
+      const estimateSeconds = messenger.order && hardBattle
+        ? Math.max(1, legTiles(home, messenger.destination) * 4 - (state.time - messenger.order.issuedAt))
+        : Math.max(1, legTiles(messenger, messenger.destination) * 2);
       return messenger.faction === "player" &&
       (messenger.status === "traveling" || delivered) &&
       messenger.purpose === "command" &&
@@ -1611,7 +1603,7 @@ export function getPlayerView(state: GameState): PlayerView {
               : structuredClone(messenger.order.target),
             issuedAt: messenger.order.issuedAt,
           },
-          arrivalEstimateSeconds: courier ? Math.max(1, remainingTiles * 2) : null,
+          arrivalEstimateSeconds: estimateSeconds,
         }]
         : [];
     }),

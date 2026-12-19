@@ -1708,7 +1708,24 @@ describe("hard mode messenger reports", () => {
     expect(view.units[0].latestArrivedPlayerOrderId).toBe(view.units[0].order?.id);
   });
 
-  it("uses the report carrying the issued order for the return estimate, not an earlier sighting report", () => {
+  it("keeps the hard report estimate non-increasing when re-ordering a moving unit until the report arrives", () => {
+    let state = hardDuel("hard");
+    state.units.find((unit) => unit.id === "e1")!.troops = 0;
+    state = issueOrder(state, "p1", "move", { x: 9, y: 4 });
+    state = advance(state, 3);
+    state = issueOrder(state, "p1", "move", { x: 5, y: 8 });
+    let previous = Infinity;
+    for (let i = 0; i < 80; i += 1) {
+      state = tick(state);
+      const pending = getPlayerView(state).pendingOrders[0];
+      if (!pending) break;
+      expect(pending.arrivalEstimateSeconds!).toBeLessThanOrEqual(previous);
+      previous = pending.arrivalEstimateSeconds!;
+    }
+    expect(getPlayerView(state).pendingOrders).toEqual([]);
+  });
+
+  it("derives the hard report estimate from the issued order alone, ignoring return couriers", () => {
     let state = issueOrder(hardDuel("hard"), "p1", "wait", { x: 5, y: 4 });
     for (let i = 0; i < 60 && !state.messengers.some((messenger) =>
       messenger.purpose === "command" && messenger.status === "arrived"); i += 1) {
@@ -1727,9 +1744,10 @@ describe("hard mode messenger reports", () => {
     };
     state.messengers.splice(state.messengers.indexOf(matching), 0, earlier);
 
+    const home = BATTLES[state.battleId].bases.player;
+    const roundTrip = (Math.abs(home.x - command.destination.x) + Math.abs(home.y - command.destination.y)) * 4;
     expect(getPlayerView(state).pendingOrders[0].arrivalEstimateSeconds).toBe(
-      Math.max(1, (Math.abs(matching.x - matching.destination.x) +
-        Math.abs(matching.y - matching.destination.y)) * 2),
+      Math.max(1, roundTrip - (state.time - command.order!.issuedAt)),
     );
     expect(getPlayerView(state).messengers.map((messenger) => messenger.id)).not.toContain(earlier.id);
   });
