@@ -8,7 +8,7 @@ const QUINT = ["--yes", "@informalsystems/quint@0.35.0"];
 const MODEL = "specs/quint/info-separation.qnt";
 const TEST = "specs/quint/info-separation-test.qnt";
 const SAFETY =
-  "I1_unreportedEnemyHidden,I2_friendlyDisplayNotAheadOfReport,I3_staleReportsDoNotRollback,I4_orderWaitsForCourier,I6_scoutLimitAndUniqueTargets";
+  "I1_unreportedEnemyHidden,I2_friendlyDisplayNotAheadOfReport,I3_staleReportsDoNotRollback,I4_orderWaitsForCourier,I6_scoutLimitAndUniqueTargets,I7_scoutAndOrderFactsWaitForReport";
 const LIVENESS = ["--backend", "tlc", "--init", "courierLivenessInit", "--step", "step"];
 
 const quint = (...args) => ["npx", ...QUINT, ...args];
@@ -22,7 +22,7 @@ const checks = {
     { name: "シナリオ", cmd: quint("test", "--backend", "typescript", TEST) },
   ],
   bounded: [
-    { name: "有界探索 I1〜I4・I6", cmd: quint("verify", MODEL, "--invariants", SAFETY, "--max-steps=4") },
+    { name: "有界探索 I1〜I4・I6・I7", cmd: quint("verify", MODEL, "--invariants", SAFETY, "--max-steps=5") },
     { name: "TLC I5", cmd: quint("verify", MODEL, ...LIVENESS, "--temporal", "I5_couriersEventuallyReturn") },
     // 誤実装は反例が見つかって失敗しなければならない（検査が空虚でないことの確認）。
     { name: "誤実装 leakStep → I1", cmd: mutant("leakStep", "I1_unreportedEnemyHidden", 1), mustFail: true },
@@ -30,6 +30,9 @@ const checks = {
     { name: "誤実装 buggyAllyDisplayStep → I2", cmd: mutant("buggyAllyDisplayStep", "I2_friendlyDisplayNotAheadOfReport", 4), mustFail: true },
     { name: "誤実装 buggyRollbackStep → I3", cmd: mutant("buggyRollbackStep", "I3_staleReportsDoNotRollback", 7), mustFail: true },
     { name: "誤実装 buggyOrderStep → I4", cmd: mutant("buggyOrderStep", "I4_orderWaitsForCourier", 1), mustFail: true },
+    { name: "誤実装 leakScoutPositionStep → I7", cmd: mutant("leakScoutPositionStep", "I7_scoutAndOrderFactsWaitForReport", 2), mustFail: true },
+    { name: "誤実装 leakScoutTurnBackStep → I7", cmd: mutant("leakScoutTurnBackStep", "I7_scoutAndOrderFactsWaitForReport", 4), mustFail: true },
+    { name: "誤実装 leakOrderArrivalStep → I7", cmd: mutant("leakOrderArrivalStep", "I7_scoutAndOrderFactsWaitForReport", 2), mustFail: true },
     {
       name: "誤実装 buggyArrivalSkipStep → I5",
       cmd: quint("verify", TEST, "--backend", "tlc", "--main", "info_separation_test", "--init", "courierLivenessInit", "--step", "buggyArrivalSkipStep", "--temporal", "I5_couriersEventuallyReturn"),

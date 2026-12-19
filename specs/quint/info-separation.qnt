@@ -21,6 +21,19 @@ module info_separation {
     allies: Ally -> AllyInfo
   }
 
+  // 斥候の実際の位置と引き返し（プレイヤーには未知の実状態）
+  type ScoutBody = {
+    zone: Zone,
+    turnedBack: bool
+  }
+
+  // ハードモードでプレイヤーに見せている斥候の情報（派遣と到着見込みは常に表示してよいため含めない）
+  type ScoutView = {
+    positionShown: bool,
+    positionZone: Zone,
+    turnBackShown: bool
+  }
+
   type Courier = {
     phase: Phase,
     previousPhase: Phase,
@@ -81,6 +94,30 @@ module info_separation {
   var orderBeforeIssue: Zone
   var activeOrder: Zone
   var orderEffective: bool
+  var scoutActual: Scout -> ScoutBody
+  var knownScouts: Scout -> ScoutView
+  var knownOrderDelivered: bool
+
+  pure val EMPTY_SCOUT_BODY: ScoutBody = { zone: "base", turnedBack: false }
+  pure val EMPTY_SCOUT_VIEW: ScoutView = {
+    positionShown: false,
+    positionZone: "base",
+    turnBackShown: false
+  }
+  pure val EMPTY_SCOUT_BODIES: Scout -> ScoutBody = SCOUTS.mapBy(s => EMPTY_SCOUT_BODY)
+  pure val EMPTY_SCOUT_VIEWS: Scout -> ScoutView = SCOUTS.mapBy(s => EMPTY_SCOUT_VIEW)
+
+  // 斥候・伝令の表示状態を変更しない遷移用の共通枠
+  action keepHardView: bool = all {
+    scoutActual' = scoutActual,
+    knownScouts' = knownScouts,
+    knownOrderDelivered' = knownOrderDelivered
+  }
+
+  def reportArrivedFor(id: Scout): bool =
+    scouts.get(id).phase == "arrived"
+    or scouts.get(id).phase == "returning"
+    or scouts.get(id).phase == "returned"
 
   val scoutCount = SCOUTS
     .filter(s => ACTIVE_PHASES.contains(scouts.get(s).phase))
@@ -162,6 +199,9 @@ module info_separation {
     )
 
   action init: bool = all {
+    scoutActual' = EMPTY_SCOUT_BODIES,
+    knownScouts' = EMPTY_SCOUT_VIEWS,
+    knownOrderDelivered' = false,
     courierLivenessMode' = false,
     now' = 0,
     enemyPresent' = true,
@@ -184,6 +224,9 @@ module info_separation {
   }
 
   action courierLivenessInit: bool = all {
+    scoutActual' = EMPTY_SCOUT_BODIES,
+    knownScouts' = EMPTY_SCOUT_VIEWS,
+    knownOrderDelivered' = false,
     courierLivenessMode' = true,
     now' = 0,
     enemyPresent' = true,
@@ -211,6 +254,7 @@ module info_separation {
   }
 
   action advanceTime: bool = all {
+    keepHardView,
     now < 4,
     courierLivenessMode' = courierLivenessMode,
     now' = now + 1,
@@ -234,6 +278,7 @@ module info_separation {
   }
 
   action moveEnemy(present: bool, zone: Zone, strength: int): bool = all {
+    keepHardView,
     zone.in(ZONES),
     0 <= strength,
     courierLivenessMode' = courierLivenessMode,
@@ -258,6 +303,7 @@ module info_separation {
   }
 
   action moveAlly(id: Ally, zone: Zone): bool = all {
+    keepHardView,
     id.in(ALLIES),
     zone.in(ZONES),
     courierLivenessMode' = courierLivenessMode,
@@ -282,6 +328,7 @@ module info_separation {
   }
 
   action selfObserveEnemy: bool = all {
+    keepHardView,
     enemyPresent,
     courierLivenessMode' = courierLivenessMode,
     now' = now,
@@ -315,6 +362,9 @@ module info_separation {
   }
 
   action dispatchScout(id: Scout, target: Zone): bool = all {
+    scoutActual' = scoutActual.set(id, EMPTY_SCOUT_BODY),
+    knownScouts' = knownScouts.set(id, EMPTY_SCOUT_VIEW),
+    knownOrderDelivered' = knownOrderDelivered,
     id.in(SCOUTS),
     target.in(ZONES),
     scoutAvailable(id),
@@ -349,6 +399,14 @@ module info_separation {
   action deliverScout(id: Scout): bool = {
     val courier = scouts.get(id)
     all {
+      scoutActual' = scoutActual,
+      // 帰還報告の到着で初めて引き返した事実を示せる。位置マーカーはハードでは出さない。
+      knownScouts' = knownScouts.set(id, {
+        positionShown: false,
+        positionZone: "base",
+        turnBackShown: scoutActual.get(id).turnedBack
+      }),
+      knownOrderDelivered' = knownOrderDelivered,
       id.in(SCOUTS),
       courier.phase == "outbound",
       courierLivenessMode' = courierLivenessMode,
@@ -381,6 +439,7 @@ module info_separation {
   action returnScout(id: Scout): bool = {
     val courier = scouts.get(id)
     all {
+      keepHardView,
       id.in(SCOUTS),
       courier.phase == "arrived",
       courierLivenessMode' = courierLivenessMode,
@@ -413,6 +472,7 @@ module info_separation {
   action finishScout(id: Scout): bool = {
     val courier = scouts.get(id)
     all {
+      keepHardView,
       id.in(SCOUTS),
       courier.phase == "returning",
       courierLivenessMode' = courierLivenessMode,
@@ -443,6 +503,9 @@ module info_separation {
   }
 
   action issueOrder(target: Zone): bool = all {
+    scoutActual' = scoutActual,
+    knownScouts' = knownScouts,
+    knownOrderDelivered' = false,
     target.in(ZONES),
     orderPhase == "idle" or orderPhase == "returned",
     courierLivenessMode' = courierLivenessMode,
@@ -467,6 +530,7 @@ module info_separation {
   }
 
   action deliverOrder: bool = all {
+    keepHardView,
     orderPhase == "outbound",
     courierLivenessMode' = courierLivenessMode,
     now' = now,
@@ -490,6 +554,7 @@ module info_separation {
   }
 
   action returnOrder: bool = all {
+    keepHardView,
     orderPhase == "arrived",
     courierLivenessMode' = courierLivenessMode,
     now' = now,
@@ -512,7 +577,11 @@ module info_separation {
     orderEffective' = orderEffective
   }
 
+  // 帰還報告の到着で初めて命令到達を示せる
   action finishOrder: bool = all {
+    scoutActual' = scoutActual,
+    knownScouts' = knownScouts,
+    knownOrderDelivered' = true,
     orderPhase == "returning",
     courierLivenessMode' = courierLivenessMode,
     now' = now,
@@ -529,6 +598,67 @@ module info_separation {
     scouts' = scouts,
     orderPhase' = "returned",
     orderPreviousPhase' = orderPhase,
+    requestedOrder' = requestedOrder,
+    orderBeforeIssue' = orderBeforeIssue,
+    activeOrder' = activeOrder,
+    orderEffective' = orderEffective
+  }
+
+  // 斥候の実際の移動。帰還報告が届くまで outbound の間だけ動かす。
+  action moveScout(id: Scout, zone: Zone): bool = all {
+    id.in(SCOUTS),
+    zone.in(ZONES),
+    scouts.get(id).phase == "outbound",
+    not(scoutActual.get(id).turnedBack),
+    scoutActual' = scoutActual.set(id, { zone: zone, turnedBack: false }),
+    knownScouts' = knownScouts,
+    knownOrderDelivered' = knownOrderDelivered,
+    courierLivenessMode' = courierLivenessMode,
+    now' = now,
+    enemyPresent' = enemyPresent,
+    enemyZone' = enemyZone,
+    enemyStrength' = enemyStrength,
+    allyActualZones' = allyActualZones,
+    knownEnemy' = knownEnemy,
+    knownAllies' = knownAllies,
+    receivedReports' = receivedReports,
+    directSightHistory' = directSightHistory,
+    enemyReportArrived' = enemyReportArrived,
+    generalEverSawEnemy' = generalEverSawEnemy,
+    scouts' = scouts,
+    orderPhase' = orderPhase,
+    orderPreviousPhase' = orderPreviousPhase,
+    requestedOrder' = requestedOrder,
+    orderBeforeIssue' = orderBeforeIssue,
+    activeOrder' = activeOrder,
+    orderEffective' = orderEffective
+  }
+
+  // 敵を発見した斥候が引き返す。実状態のみが変わり、既知状態は変わらない。
+  action scoutTurnBack(id: Scout): bool = all {
+    id.in(SCOUTS),
+    scouts.get(id).phase == "outbound",
+    not(scoutActual.get(id).turnedBack),
+    enemyPresent,
+    scoutActual.get(id).zone == enemyZone,
+    scoutActual' = scoutActual.set(id, { zone: scoutActual.get(id).zone, turnedBack: true }),
+    knownScouts' = knownScouts,
+    knownOrderDelivered' = knownOrderDelivered,
+    courierLivenessMode' = courierLivenessMode,
+    now' = now,
+    enemyPresent' = enemyPresent,
+    enemyZone' = enemyZone,
+    enemyStrength' = enemyStrength,
+    allyActualZones' = allyActualZones,
+    knownEnemy' = knownEnemy,
+    knownAllies' = knownAllies,
+    receivedReports' = receivedReports,
+    directSightHistory' = directSightHistory,
+    enemyReportArrived' = enemyReportArrived,
+    generalEverSawEnemy' = generalEverSawEnemy,
+    scouts' = scouts,
+    orderPhase' = orderPhase,
+    orderPreviousPhase' = orderPreviousPhase,
     requestedOrder' = requestedOrder,
     orderBeforeIssue' = orderBeforeIssue,
     activeOrder' = activeOrder,
@@ -571,6 +701,15 @@ module info_separation {
       nondet id = oneOf(SCOUTS)
       nondet target = oneOf(ZONES)
       dispatchScout(id, target)
+    },
+    {
+      nondet id = oneOf(SCOUTS)
+      nondet zone = oneOf(ZONES)
+      moveScout(id, zone)
+    },
+    {
+      nondet id = oneOf(SCOUTS)
+      scoutTurnBack(id)
     },
     {
       nondet id = oneOf(SCOUTS)
@@ -627,6 +766,17 @@ module info_separation {
       )
       or scouts.get(s).target != scouts.get(other).target
     ))
+
+  // 斥候の位置・引き返しと命令の到達は、帰還報告が本陣に届くまで既知状態に現れない。
+  val I7_scoutAndOrderFactsWaitForReport =
+    SCOUTS.forall(s =>
+      (not(knownScouts.get(s).positionShown) or reportArrivedFor(s))
+      and (
+        not(knownScouts.get(s).turnBackShown)
+        or (reportArrivedFor(s) and scoutActual.get(s).turnedBack)
+      )
+    )
+    and (not(knownOrderDelivered) or orderPhase == "returned")
 
   temporal I5_couriersEventuallyReturn =
     always(
