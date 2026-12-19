@@ -1656,12 +1656,9 @@ describe("hard mode messenger reports", () => {
     expect(view.messengers.some((messenger) => messenger.id === command.id)).toBe(false);
     expect(view.messengers).toEqual([]);
     expect(getPlayerView(easy).messengers.some((messenger) => messenger.id === "scout-report")).toBe(false);
-    const outboundTiles = Math.abs(command.x - command.destination.x) + Math.abs(command.y - command.destination.y);
-    const home = BATTLES[hard.battleId].bases.player;
-    const returnTiles = Math.abs(command.destination.x - home.x) + Math.abs(command.destination.y - home.y);
     expect(view.pendingOrders[0]).toMatchObject({
       unitId: "p1", order: { kind: "move", target: { x: 7, y: 4 } },
-      arrivalEstimateSeconds: (outboundTiles + returnTiles) * 2,
+      arrivalEstimateSeconds: command.displayLegTiles! * 4,
     });
     expect(view.pendingOrders[0]).not.toHaveProperty("courier");
     expect(getPlayerView(easy).messengers.some((messenger) => messenger.purpose === "command")).toBe(true);
@@ -1708,6 +1705,15 @@ describe("hard mode messenger reports", () => {
     expect(view.units[0].latestArrivedPlayerOrderId).toBe(view.units[0].order?.id);
   });
 
+  it("does not let the hard report estimate depend on the unreported actual position of the unit", () => {
+    const a = hardDuel("hard");
+    const b = hardDuel("hard");
+    Object.assign(b.units.find((unit) => unit.id === "p1")!, { x: 12, y: 8 });
+    const estimate = (state: typeof a) =>
+      getPlayerView(issueOrder(state, "p1", "move", { x: 7, y: 4 })).pendingOrders[0].arrivalEstimateSeconds;
+    expect(estimate(b)).toBe(estimate(a));
+  });
+
   it("keeps the hard report estimate non-increasing when re-ordering a moving unit until the report arrives", () => {
     let state = hardDuel("hard");
     state.units.find((unit) => unit.id === "e1")!.troops = 0;
@@ -1744,10 +1750,8 @@ describe("hard mode messenger reports", () => {
     };
     state.messengers.splice(state.messengers.indexOf(matching), 0, earlier);
 
-    const home = BATTLES[state.battleId].bases.player;
-    const roundTrip = (Math.abs(home.x - command.destination.x) + Math.abs(home.y - command.destination.y)) * 4;
     expect(getPlayerView(state).pendingOrders[0].arrivalEstimateSeconds).toBe(
-      Math.max(1, roundTrip - (state.time - command.order!.issuedAt)),
+      Math.max(1, command.displayLegTiles! * 4 - (state.time - command.order!.issuedAt)),
     );
     expect(getPlayerView(state).messengers.map((messenger) => messenger.id)).not.toContain(earlier.id);
   });

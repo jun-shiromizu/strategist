@@ -43,6 +43,9 @@ function replayTrace(trace: Trace): void {
   const scoutReports = new Map<string, Extract<GameState["reports"][number], { kind?: "enemy" }>>();
   let scenarioCNewerKnowledge: EnemyFact | undefined;
   const orderMessengerIds = new Map<string, string>();
+  const arrivalRecordBaselines = new Map<string, number>();
+  const countArrivalRecords = () =>
+    getPlayerView(state).events.filter((event) => event.text.includes("命令が到着")).length;
   const authorizedEnemyFacts = new Map<string, Map<string, number>>();
   const expectedKnownEnemyFacts = new Map<string, EnemyFact>();
   const authorizedEnemyTimes = new Map<string, number>();
@@ -256,11 +259,20 @@ function replayTrace(trace: Trace): void {
       scoutCompleted.set(scout.id, scout.completed);
     }
     // 不変条件7：命令が部隊に到達した事実は、帰還報告の到着まで戦況記録にも命令一覧にも現れない。
+    // 本陣に到着した帰還報告の履歴全体から、確認済みの命令IDを求める。
+    const reportedOrderIds = new Set<string>();
+    const ackedOrderIds = new Set<string>();
+    for (const courier of state.messengers) {
+      if (courier.faction !== "player" || courier.purpose !== "status" || courier.status !== "arrived") continue;
+      if (courier.unitReport?.ackedOrderId) {
+        reportedOrderIds.add(courier.unitReport.ackedOrderId);
+        ackedOrderIds.add(courier.unitReport.ackedOrderId);
+      }
+      if (courier.unitReport?.failedOrderId) reportedOrderIds.add(courier.unitReport.failedOrderId);
+    }
     for (const messenger of state.messengers) {
       if (messenger.faction !== "player" || messenger.purpose !== "command" || !messenger.order) continue;
-      const acked = state.allyReports[messenger.targetUnitId ?? ""]?.ackedOrderId === messenger.order.id ||
-        state.allyReports[messenger.targetUnitId ?? ""]?.failedOrderId === messenger.order.id;
-      if (acked) continue;
+      if (reportedOrderIds.has(messenger.order.id)) continue;
       expect(
         view.units.find((unit) => unit.id === messenger.targetUnitId)?.latestArrivedPlayerOrderId,
         `命令 ${messenger.order.id} の到達確認は帰還報告まで公開されない`,
@@ -270,7 +282,7 @@ function replayTrace(trace: Trace): void {
       const ackedOrders = state.messengers.filter((candidate) =>
         candidate.faction === "player" && candidate.purpose === "command" &&
         candidate.targetUnitId === messenger.targetUnitId && candidate.order &&
-        state.allyReports[messenger.targetUnitId ?? ""]?.ackedOrderId === candidate.order.id,
+        ackedOrderIds.has(candidate.order.id),
       ).length;
       expect(arrivalRecords, `命令 ${messenger.order.id} の到達記録は帰還報告まで出ない`).toBeLessThanOrEqual(ackedOrders);
       const pending = view.pendingOrders.find((order) => order.unitId === messenger.targetUnitId);
@@ -414,9 +426,9 @@ function replayTrace(trace: Trace): void {
       );
       const delivered = getPlayerView(state);
       expect(
-        delivered.events.some((event) => event.text.includes("命令が到着")),
-        "帰還報告の前に命令到着が戦況記録へ出ない",
-      ).toBe(false);
+        countArrivalRecords(),
+        "帰還報告の前に今回の命令の到着が戦況記録へ出ない",
+      ).toBe(arrivalRecordBaselines.get(orderId));
       expect(delivered.pendingOrders.some((order) => order.unitId === targetUnitId)).toBe(true);
       expect(delivered.units.find((unit) => unit.id === targetUnitId)?.latestArrivedPlayerOrderId)
         .not.toBe(orderId);
@@ -437,7 +449,7 @@ function replayTrace(trace: Trace): void {
         `命令 ${orderId} の帰還報告が本陣に到着`,
       );
       const reported = getPlayerView(state);
-      expect(reported.events.some((event) => event.text.includes("命令が到着"))).toBe(true);
+      expect(countArrivalRecords()).toBe((arrivalRecordBaselines.get(orderId) ?? 0) + 1);
       expect(reported.pendingOrders.some((order) => order.unitId === targetUnitId)).toBe(false);
     }
   };
@@ -464,6 +476,7 @@ function replayTrace(trace: Trace): void {
           throw new Error(`Trace ${trace.id} で命令伝令を特定できません`);
         }
         orderMessengerIds.set(messenger.order.id, messenger.id);
+        arrivalRecordBaselines.set(messenger.order.id, countArrivalRecords());
         expect(state.units.find((unit) => unit.id === "p1")?.order?.id ?? null).toBe(previousOrderId);
         expect(getPlayerView(state).pendingOrders.find((order) => order.unitId === "p1")?.order.target)
           .toEqual(zonePosition(action.zone));

@@ -801,9 +801,12 @@ export function issueOrder(
     addEvent(state, `${unit.name}へ初期軍令を申し合わせました。`);
     return state;
   }
+  const knownPosition = state.mode === "hard" ? state.allyReports[unit.id] ?? unit : unit;
+  const playerBase = BATTLES[state.battleId].bases.player;
   state.messengers.push({
     id: nextId(state, "messenger"),
     faction: "player",
+    displayLegTiles: Math.abs(playerBase.x - knownPosition.x) + Math.abs(playerBase.y - knownPosition.y),
     x: BATTLES[state.battleId].bases.player.x,
     y: BATTLES[state.battleId].bases.player.y,
     destination: { x: unit.x, y: unit.y },
@@ -1581,13 +1584,12 @@ export function getPlayerView(state: GameState): PlayerView {
         messenger.targetUnitId !== undefined && messenger.order !== undefined &&
         state.allyReports[messenger.targetUnitId]?.ackedOrderId !== messenger.order.id &&
         state.allyReports[messenger.targetUnitId]?.failedOrderId !== messenger.order.id;
-      const home = BATTLES[state.battleId].bases.player;
-      const legTiles = (from: Position, to: Position) => Math.abs(from.x - to.x) + Math.abs(from.y - to.y);
-      // ハードの見込みは発令時点で既知の往復距離と経過時間だけから求める。
+      // ハードの見込みは発令時点で報告済みの位置までの往復距離と経過時間だけから求める。
       // 部隊の実位置や到達の有無に依存させず、到達前後で値が跳ばないようにする。
-      const estimateSeconds = messenger.order && hardBattle
-        ? Math.max(1, legTiles(home, messenger.destination) * 4 - (state.time - messenger.order.issuedAt))
-        : Math.max(1, legTiles(messenger, messenger.destination) * 2);
+      const estimateSeconds = messenger.order && hardBattle && messenger.displayLegTiles !== undefined
+        ? Math.max(1, messenger.displayLegTiles * 4 - (state.time - messenger.order.issuedAt))
+        : Math.max(1, (Math.abs(messenger.x - messenger.destination.x) +
+          Math.abs(messenger.y - messenger.destination.y)) * 2);
       return messenger.faction === "player" &&
       (messenger.status === "traveling" || delivered) &&
       messenger.purpose === "command" &&
