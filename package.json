@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "lint": "eslint . --max-warnings 0",
+    "lint": "node scripts/check-deterministic-guardrails.mjs",
     "check:e2e-sync": "node scripts/check-e2e-sync.mjs",
     "check:pr-body": "node scripts/check-pr-body.mjs",
     "test": "vitest run --environment node",

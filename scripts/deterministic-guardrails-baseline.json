@@ -1,0 +1,5 @@
+{
+  "src/App.tsx|no-restricted-imports|BattleBanner@./game/model": 1,
+  "src/App.tsx|no-restricted-imports|GameState@./game/model": 1,
+  "src/App.tsx|no-restricted-imports|Officer@./game/model": 1
+}

@@ -3,9 +3,13 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSyn
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { execFileSync, spawnSync } from "node:child_process";
+import { Linter } from "eslint";
 import { parse } from "yaml";
+import tseslint from "typescript-eslint";
+import eslintConfig from "../eslint.config.mjs";
 import { validateE2E } from "./check-e2e-sync.mjs";
 import { validatePrBody } from "./check-pr-body.mjs";
+import { partitionBaselineViolations } from "./check-deterministic-guardrails.mjs";
 
 const catalog = { preconditions: [{ id: "fresh", description: "初期状態", status: "implemented" }] };
 const scenario = {
@@ -27,6 +31,127 @@ const body = `## 背景
 成功
 ## 補足
 なし`;
+
+describe("決定論的ガードレール", () => {
+  it("Appのゲーム内部importとゲーム内の非決定論・React/DOM importを拒否する", async () => {
+    const linter = new Linter({ configType: "flat" });
+    const lintConfig = [
+      ...eslintConfig,
+      {
+        files: ["src/App.tsx", "src/game/**/*.{ts,tsx}"],
+        ...tseslint.configs.disableTypeChecked,
+      },
+    ];
+    const lint = (code, file) => linter.verify(
+      code,
+      lintConfig,
+      { filename: join(process.cwd(), file) },
+    );
+    const internalImport = await lint('import { Unit } from "./game/model";', "src/App.tsx");
+    expect(internalImport.some((message) => (
+      message.ruleId === "no-restricted-imports" && message.message.includes("'Unit'")
+    ))).toBe(true);
+
+    const aliasedInternalImports = await lint(
+      'import { Unit } from "./game/model.js"; import { GameState } from "./game/./model"; import { isFieldForceExhausted } from "./game/./engine";',
+      "src/App.tsx",
+    );
+    expect(aliasedInternalImports.filter((message) => message.ruleId === "no-restricted-imports"))
+      .toHaveLength(3);
+
+    const repeatedSlashImports = lint(
+      'import { Unit } from "./game//model"; import { isFieldForceExhausted } from "./game//engine";',
+      "src/App.tsx",
+    );
+    expect(repeatedSlashImports
+      .filter((message) => message.messageId === "restrictedStaticImport"))
+      .toHaveLength(2);
+
+    const typeAndDynamicImports = lint(
+      'type Leak = import("./game/model").GameState; type View = import("./game/model").PlayerView; import("./game/./engine");',
+      "src/App.tsx",
+    );
+    expect(typeAndDynamicImports
+      .filter((message) => message.ruleId === "repo/game-boundaries")
+      .map((message) => message.messageId))
+      .toEqual(expect.arrayContaining(["restrictedTypeImport", "dynamicGameImport"]));
+
+    const nondeterministicApis = await lint(
+      "Math.random(); Date.now(); performance.now(); setTimeout(() => {}, 1);",
+      "src/game/engine.ts",
+    );
+    expect(nondeterministicApis.map((message) => message.ruleId)).toEqual(expect.arrayContaining([
+      "no-restricted-properties",
+      "no-restricted-globals",
+    ]));
+    expect(partitionBaselineViolations([
+      { filePath: join(process.cwd(), "src/game/engine.ts"), messages: nondeterministicApis },
+    ]).unbaselinedResults[0].messages).toHaveLength(4);
+
+    const reactImport = await lint('import React from "react";', "src/game/engine.ts");
+    expect(reactImport.map((message) => message.ruleId)).toContain("no-restricted-imports");
+    expect(partitionBaselineViolations([
+      { filePath: join(process.cwd(), "src/game/engine.ts"), messages: reactImport },
+    ]).unbaselinedResults[0].messages.map((message) => message.ruleId))
+      .toContain("no-restricted-imports");
+
+    const jsxRuntimeImport = await lint('import { jsx } from "react/jsx-runtime";', "src/game/engine.ts");
+    expect(jsxRuntimeImport.map((message) => message.ruleId)).toContain("no-restricted-imports");
+
+    const dynamicUiImport = lint('import("react/jsx-runtime");', "src/game/engine.ts");
+    expect(dynamicUiImport.map((message) => message.messageId))
+      .toContain("dynamicUiImport");
+
+    const globalApiChains = lint(
+      "globalThis.Math.random(); globalThis.Date.now(); window.performance.now(); global.Math.random(); global.Date.now();",
+      "src/game/engine.ts",
+    );
+    expect(globalApiChains.filter((message) => message.ruleId === "repo/game-boundaries"))
+      .toHaveLength(5);
+
+    const assertedApiChains = lint(
+      '(globalThis.Math as Pick<Math, "random">).random(); (globalThis.Date as Pick<DateConstructor, "now">).now(); (<Math>globalThis.Math).random(); (globalThis.Math satisfies Math).random();',
+      "src/game/engine.ts",
+    );
+    expect(assertedApiChains.filter((message) => message.ruleId === "repo/game-boundaries"))
+      .toHaveLength(4);
+
+    const destructuredApis = lint(
+      "const { random: next } = globalThis.Math; const { now } = globalThis.Date; const { now: clock } = window.performance; next(); now(); clock();",
+      "src/game/engine.ts",
+    );
+    expect(destructuredApis.filter((message) => message.ruleId === "repo/game-boundaries"))
+      .toHaveLength(3);
+  }, 20_000);
+
+  it("既存違反は数まで許容し、同じ種類の超過分を新規違反として残す", () => {
+    const filePath = join(process.cwd(), "src/App.tsx");
+    const existing = {
+      ruleId: "no-restricted-imports",
+      message: "'GameState' import from './game/model' is restricted",
+      severity: 2,
+    };
+    const newViolation = {
+      ruleId: "no-restricted-imports",
+      message: "'Unit' import from './game/model' is restricted",
+      severity: 2,
+    };
+
+    const result = partitionBaselineViolations(
+      [{ filePath, messages: [existing, newViolation] }],
+      { "src/App.tsx|no-restricted-imports|GameState@./game/model": 1 },
+    );
+    expect(result.accepted).toBe(1);
+    expect(result.unbaselinedResults[0].messages).toEqual([newViolation]);
+
+    const repeated = partitionBaselineViolations(
+      [{ filePath, messages: [existing, { ...existing }] }],
+      { "src/App.tsx|no-restricted-imports|GameState@./game/model": 1 },
+    );
+    expect(repeated.accepted).toBe(1);
+    expect(repeated.unbaselinedResults[0].messages).toEqual([existing]);
+  });
+});
 
 describe("E2E同期ガード", () => {
   it("正常な仕様とテストを受け入れる", () => {
