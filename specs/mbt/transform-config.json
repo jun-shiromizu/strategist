@@ -12,7 +12,9 @@
     "scenarioATest": "scenario-A-unreported-enemy",
     "scenarioBTest": "scenario-B-order-delay",
     "scenarioCTest": "scenario-C-reversed-reports",
-    "scenarioDLimitTest": "scenario-D-scout-limit"
+    "scenarioDLimitTest": "scenario-D-scout-limit",
+    "scenarioETest": "scenario-E-scout-turnback-unreported",
+    "scenarioFTest": "scenario-F-order-reached-unreported"
   },
   "scenarioAdapters": {
     "scenarioATest": {

@@ -262,8 +262,29 @@ export const traceData = {
       ]
     },
     {
-      "id": "random-seed-51",
-      "source": "specs/quint/info-separation.qnt:step (seed 51)",
+      "id": "scenario-E-scout-turnback-unreported",
+      "source": "specs/quint/info-separation-test.qnt:scenarioETest",
+      "actions": [
+        {
+          "kind": "dispatchScout",
+          "id": "one",
+          "zone": "enemy"
+        },
+        {
+          "kind": "waitScout",
+          "id": "one",
+          "phase": "unreported"
+        },
+        {
+          "kind": "waitScout",
+          "id": "one",
+          "phase": "report"
+        }
+      ]
+    },
+    {
+      "id": "scenario-F-order-reached-unreported",
+      "source": "specs/quint/info-separation-test.qnt:scenarioFTest",
       "actions": [
         {
           "kind": "issueOrder",
@@ -274,38 +295,21 @@ export const traceData = {
           "phase": "delivered"
         },
         {
-          "kind": "environment"
-        },
-        {
-          "kind": "dispatchScout",
-          "id": "one",
-          "zone": "base"
-        },
-        {
-          "kind": "waitScout",
-          "id": "one",
-          "phase": "report"
-        },
-        {
-          "kind": "environment"
-        },
-        {
-          "kind": "waitScout",
-          "id": "one",
+          "kind": "waitOrder",
           "phase": "returned"
         },
         {
-          "kind": "environment"
+          "kind": "waitOrder",
+          "phase": "returned"
         }
       ]
     },
     {
-      "id": "random-seed-52",
-      "source": "specs/quint/info-separation.qnt:step (seed 52)",
+      "id": "random-seed-51",
+      "source": "specs/quint/info-separation.qnt:step (seed 51)",
       "actions": [
         {
-          "kind": "issueOrder",
-          "zone": "middle"
+          "kind": "environment"
         },
         {
           "kind": "environment"
@@ -323,20 +327,20 @@ export const traceData = {
           "kind": "environment"
         },
         {
-          "kind": "environment"
+          "kind": "issueOrder",
+          "zone": "middle"
         },
         {
-          "kind": "environment"
+          "kind": "dispatchScout",
+          "id": "one",
+          "zone": "base"
         }
       ]
     },
     {
-      "id": "random-seed-53",
-      "source": "specs/quint/info-separation.qnt:step (seed 53)",
+      "id": "random-seed-52",
+      "source": "specs/quint/info-separation.qnt:step (seed 52)",
       "actions": [
-        {
-          "kind": "environment"
-        },
         {
           "kind": "environment"
         },
@@ -348,10 +352,50 @@ export const traceData = {
           "kind": "environment"
         },
         {
+          "kind": "tick"
+        },
+        {
           "kind": "environment"
         },
         {
           "kind": "environment"
+        },
+        {
+          "kind": "environment"
+        },
+        {
+          "kind": "dispatchScout",
+          "id": "one",
+          "zone": "base"
+        }
+      ]
+    },
+    {
+      "id": "random-seed-53",
+      "source": "specs/quint/info-separation.qnt:step (seed 53)",
+      "actions": [
+        {
+          "kind": "issueOrder",
+          "zone": "middle"
+        },
+        {
+          "kind": "environment"
+        },
+        {
+          "kind": "dispatchScout",
+          "id": "two",
+          "zone": "base"
+        },
+        {
+          "kind": "environment"
+        },
+        {
+          "kind": "environment"
+        },
+        {
+          "kind": "waitScout",
+          "id": "two",
+          "phase": "report"
         },
         {
           "kind": "environment"

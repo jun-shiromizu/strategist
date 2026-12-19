@@ -275,7 +275,6 @@ export interface PlayerView {
     unitId: string;
     order: Pick<Order, "kind" | "issuedAt"> & { target: Position | null };
     arrivalEstimateSeconds: number | null;
-    awaitingReport: boolean;
   }>;
   officers: Officer[];
   playerCommanderOfficer: Officer;

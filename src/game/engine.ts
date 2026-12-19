@@ -1576,19 +1576,28 @@ export function getPlayerView(state: GameState): PlayerView {
         };
       }),
     pendingOrders: state.messengers.flatMap((messenger) => {
-      const awaitingReport = hardBattle && messenger.status === "arrived" &&
+      // ハードでは到達済みでも帰還報告が届くまで保留し、到達の事実を表示から読み取れないようにする。
+      const delivered = hardBattle && messenger.status === "arrived" &&
         messenger.targetUnitId !== undefined && messenger.order !== undefined &&
         state.allyReports[messenger.targetUnitId]?.ackedOrderId !== messenger.order.id &&
         state.allyReports[messenger.targetUnitId]?.failedOrderId !== messenger.order.id;
-      const courier = awaitingReport
+      const returnCourier = delivered
         ? state.messengers.find((candidate) =>
           candidate.purpose === "status" && candidate.status === "traveling" &&
           candidate.targetUnitId === messenger.targetUnitId &&
           (candidate.unitReport?.ackedOrderId === messenger.order?.id ||
            candidate.unitReport?.failedOrderId === messenger.order?.id))
-        : messenger;
+        : undefined;
+      const courier = delivered ? returnCourier : messenger;
+      const home = BATTLES[state.battleId].bases.player;
+      const legTiles = (from: Position, to: Position) => Math.abs(from.x - to.x) + Math.abs(from.y - to.y);
+      // ハードの見込みは帰還報告の到着まで。往路の途中は残りの往路と帰路を合算する。
+      const remainingTiles = courier
+        ? legTiles(courier, courier.destination) +
+          (hardBattle && !delivered ? legTiles(courier.destination, home) : 0)
+        : 0;
       return messenger.faction === "player" &&
-      (messenger.status === "traveling" || awaitingReport) &&
+      (messenger.status === "traveling" || delivered) &&
       messenger.purpose === "command" &&
       messenger.targetUnitId &&
       messenger.order &&
@@ -1602,11 +1611,7 @@ export function getPlayerView(state: GameState): PlayerView {
               : structuredClone(messenger.order.target),
             issuedAt: messenger.order.issuedAt,
           },
-          arrivalEstimateSeconds: courier
-            ? Math.max(1, (Math.abs(courier.x - courier.destination.x) +
-              Math.abs(courier.y - courier.destination.y)) * 2)
-            : null,
-          awaitingReport,
+          arrivalEstimateSeconds: courier ? Math.max(1, remainingTiles * 2) : null,
         }]
         : [];
     }),
@@ -1644,7 +1649,8 @@ export function getPlayerView(state: GameState): PlayerView {
         troops: unit.troops,
         maxTroops: unit.maxTroops,
       })),
-    scouts: state.scouts.map(
+    // ハードでは斥候の現在位置や引き返しが帰還報告の前に推測できてしまうため表示しない。
+    scouts: hardBattle ? [] : state.scouts.map(
       ({ id, x, y, target, returning, completed }) => ({
         id,
         x,
@@ -1666,11 +1672,7 @@ export function getPlayerView(state: GameState): PlayerView {
       };
     })(),
     messengers: state.messengers
-      .filter(
-        (messenger) =>
-          messenger.faction === "player" && messenger.status === "traveling" &&
-          !(hardBattle && (messenger.purpose === "status" || messenger.purpose === "command")),
-      )
+      .filter((messenger) => !hardBattle && messenger.faction === "player" && messenger.status === "traveling")
       .map(({ id, x, y, purpose }) => ({ id, x, y, purpose })),
     reports: state.reports.map((report) => structuredClone(report)),
     knownEnemies: state.knownEnemies.player.map((enemy) =>
