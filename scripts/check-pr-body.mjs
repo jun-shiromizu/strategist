@@ -7,8 +7,17 @@ const headings = ["背景", "変更概要", "対応詳細", "追加・変更し�
 export function validatePrBody(body, files) {
   const sections = new Map();
   let section;
+  let fence;
   for (const line of (body ?? "").split(/\r?\n/)) {
-    const match = /^##\s+(.+?)\s*#*\s*$/.exec(line);
+    const fenceMatch = /^ {0,3}(`{3,}|~{3,})/.exec(line);
+    if (fenceMatch) {
+      const marker = fenceMatch[1];
+      if (!fence) fence = marker;
+      else if (marker[0] === fence[0] && marker.length >= fence.length && /^ {0,3}(?:`+|~+)\s*$/.test(line)) fence = undefined;
+      if (section) sections.set(section, `${sections.get(section)}\n${line}`);
+      continue;
+    }
+    const match = !fence && /^##\s+(.+?)\s*#*\s*$/.exec(line);
     if (match) {
       section = match[1];
       sections.set(section, "");
@@ -28,7 +37,7 @@ export function validatePrBody(body, files) {
   const tests = sections.get("追加・変更したテスト") ?? "";
   const names = [...tests.matchAll(/`([^`\n]+)`/g)].map((match) => match[1]);
   if (!/\b[A-Z][A-Z0-9]*-\d+\b/.test(tests) &&
-      !names.some((name) => !name.includes("/") && !/\.(?:[cm]?[jt]sx?|ya?ml)$/.test(name)) &&
+      !names.some((name) => !/\.(?:[cm]?[jt]sx?|ya?ml)$/.test(name)) &&
       !/(?:^|\n)\s*(?:[-*]\s*)?(?:なし(?:[（(].*)?|テスト(?:の)?(?:追加・変更|追加|変更|を追加・変更|を追加|を変更)(?:は)?(?:なし|していない).*)\s*(?=\n|$)/.test(tests)) {
     errors.push("追加・変更したテストにテスト名またはシナリオIDを記載してください");
   }

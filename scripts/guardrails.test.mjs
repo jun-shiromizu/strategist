@@ -64,7 +64,7 @@ describe("E2E同期ガード", () => {
     try {
       mkdirSync(join(dir, "specs/e2e"), { recursive: true });
       mkdirSync(join(dir, "tests"));
-      symlinkSync(join(process.cwd(), "node_modules"), join(dir, "node_modules"));
+      symlinkSync(join(process.cwd(), "node_modules"), join(dir, "node_modules"), "junction");
       writeFileSync(join(dir, "specs/e2e/_preconditions.yaml"), "preconditions: []\n");
       writeFileSync(join(dir, "tests/game.spec.js"), "import { test } from '@playwright/test'; test('GAME-001: start', async () => {});\n");
       const file = join(dir, "specs/e2e/game.yaml");
@@ -107,21 +107,38 @@ describe("PR本文ガード", () => {
       expect(validatePrBody(body.replace("- `開戦test`: 確認", text), ["src/game.ts"])).toEqual([]);
     }
   });
+  it("フェンス内の見出し例とスラッシュを含むテスト名を受け入れる", () => {
+    const example = `${body}\n\`\`\`markdown\n## 対応詳細\n\`\`\``;
+    expect(validatePrBody(example.replace("開戦test", "移動/攻撃/防御の説明を表示する"), ["src/game.ts"])).toEqual([]);
+    expect(validatePrBody(body.replace("## 背景", "背景") + "\n~~~\n## 背景\n~~~", ["src/game.ts"]).join()).toMatch(/見出しがありません: 背景/);
+  });
   it("CLIは正常な本文を受け入れ、見出し不足で失敗する", () => {
     const dir = mkdtempSync(join(tmpdir(), "guardrail-pr-"));
     try {
       const eventPath = join(dir, "event.json");
-      const sha = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
+      const git = (...args) => execFileSync("git", args, { cwd: dir, encoding: "utf8" });
+      git("init", "--quiet");
+      const trailer = "Co-authored-by: copilot-swe-agent[bot] <198982749+Copilot@users.noreply.github.com>";
+      git("-c", "user.name=Test", "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false", "commit", "--quiet", "--allow-empty", "-m", "base", "-m", trailer);
+      const base = git("rev-parse", "HEAD").trim();
+      mkdirSync(join(dir, "src"));
+      writeFileSync(join(dir, "src/game.ts"), "export {};\n");
+      git("add", "src/game.ts");
+      git("-c", "user.name=Test", "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false", "commit", "--quiet", "-m", "head", "-m", trailer);
+      const head = git("rev-parse", "HEAD").trim();
       const check = (text) => {
-        writeFileSync(eventPath, JSON.stringify({ pull_request: { body: text, base: { sha }, head: { sha } } }));
-        return spawnSync(process.execPath, ["scripts/check-pr-body.mjs"], {
-          encoding: "utf8", env: { ...process.env, GITHUB_EVENT_PATH: eventPath },
+        writeFileSync(eventPath, JSON.stringify({ pull_request: { body: text, base: { sha: base }, head: { sha: head } } }));
+        return spawnSync(process.execPath, [join(process.cwd(), "scripts/check-pr-body.mjs")], {
+          cwd: dir, encoding: "utf8", env: { ...process.env, GITHUB_EVENT_PATH: eventPath },
         });
       };
       expect(check(body).status).toBe(0);
       const invalid = check(body.replace("## 背景", "背景"));
       expect(invalid.status).toBe(1);
       expect(invalid.stderr).toContain("見出しがありません: 背景");
+      const missingFile = check(body.replace("`src/game.ts`", "ゲーム"));
+      expect(missingFile.status).toBe(1);
+      expect(missingFile.stderr).toContain("対応詳細にファイルがありません: src/game.ts");
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

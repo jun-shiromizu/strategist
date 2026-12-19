@@ -1,5 +1,6 @@
 import { readdir, readFile } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
+import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
 import { parse } from "yaml";
 
@@ -93,7 +94,8 @@ async function main() {
   const catalog = parse(await readFile(catalogFile, "utf8"), { uniqueKeys: true });
   const documents = await Promise.all(files.filter((file) => file !== catalogFile).map(async (file) =>
     [file, parse(await readFile(file, "utf8"), { uniqueKeys: true })]));
-  const result = spawnSync("npx", ["playwright", "test", "--list", "--reporter=json"], { encoding: "utf8" });
+  const cli = createRequire(import.meta.url).resolve("@playwright/test/cli");
+  const result = spawnSync(process.execPath, [cli, "test", "--list", "--reporter=json"], { encoding: "utf8" });
   if (result.status !== 0) throw new Error(`Playwright 一覧取得に失敗しました: ${result.stderr || result.stdout}`);
   const tests = JSON.parse(result.stdout).suites.flatMap(collectTitles);
   const errors = validateE2E(catalog, documents, tests.map((test) => test.title), tests.filter((test) => test.skipped).map((test) => test.title));
