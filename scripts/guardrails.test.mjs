@@ -46,6 +46,13 @@ describe("決定論的ガードレール", () => {
     expect(importGate.unbaselinedResults[0].messages.map((message) => message.ruleId))
       .toContain("no-restricted-imports");
 
+    const aliasedInternalImports = await lint(
+      'import { Unit } from "./game/model.js"; import { GameState } from "./game/./model"; import { isFieldForceExhausted } from "./game/./engine";',
+      "src/App.tsx",
+    );
+    expect(aliasedInternalImports.filter((message) => message.ruleId === "no-restricted-imports"))
+      .toHaveLength(3);
+
     const nondeterministicApis = await lint(
       "Math.random(); Date.now(); performance.now(); setTimeout(() => {}, 1);",
       "src/game/engine.ts",
@@ -64,6 +71,9 @@ describe("決定論的ガードレール", () => {
       { filePath: join(process.cwd(), "src/game/engine.ts"), messages: reactImport },
     ]).unbaselinedResults[0].messages.map((message) => message.ruleId))
       .toContain("no-restricted-imports");
+
+    const jsxRuntimeImport = await lint('import { jsx } from "react/jsx-runtime";', "src/game/engine.ts");
+    expect(jsxRuntimeImport.map((message) => message.ruleId)).toContain("no-restricted-imports");
   }, 20_000);
 
   it("既存違反は数まで許容し、同じ種類の超過分を新規違反として残す", () => {

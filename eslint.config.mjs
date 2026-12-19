@@ -28,9 +28,9 @@ export default tseslint.config(
       "no-restricted-imports": [
         "error",
         {
-          paths: [
+          patterns: [
             {
-              name: "./game/model",
+              regex: "(?:^|/)game/(?:[^/]+/)*(?:\\.\\./)*(?:model)(?:\\.[cm]?[jt]sx?)?$",
               allowImportNames: [
                 "BattleId",
                 "EncounterPolicy",
@@ -44,7 +44,7 @@ export default tseslint.config(
               message: "画面は許可された入力型・定数または Player View のデータを使用してください。",
             },
             {
-              name: "./game/engine",
+              regex: "(?:^|/)game/(?:[^/]+/)*(?:\\.\\./)*(?:engine)(?:\\.[cm]?[jt]sx?)?$",
               allowImportNames: [
                 "createInitialState",
                 "dispatchScout",
@@ -74,7 +74,7 @@ export default tseslint.config(
         {
           patterns: [
             {
-              group: ["react", "react-dom", "react-dom/**", "jsdom", "@testing-library/**"],
+              group: ["react", "react/**", "react-dom", "react-dom/**", "jsdom", "@testing-library/**"],
               message: "ゲームロジックから React・DOM を import しないでください。",
             },
           ],
