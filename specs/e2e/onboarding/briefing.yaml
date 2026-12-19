@@ -2,7 +2,7 @@ feature: 初回案内と操作ヘルプ
 scenarios:
   - id: GUIDE-001
     title: 初回案内から戦場を選んで対局を始める
-    category: normal
+    category: intentional-invalid
     status: implemented
     preconditions: [first-visit]
     steps:
