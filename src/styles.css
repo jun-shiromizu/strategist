@@ -441,6 +441,10 @@ h1 span {
   gap: 5px;
 }
 
+.legend .legend-placeholder {
+  visibility: hidden;
+}
+
 .legend-dot {
   display: inline-block;
   width: 8px;
@@ -710,13 +714,33 @@ h1 span {
   stroke-dasharray: 2 5;
 }
 
-.combat-report-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 16px;
+.combat-reports {
+  position: relative;
+  flex: none;
   margin-top: 6px;
   color: #f1d27e;
   font-size: 12px;
+}
+
+.combat-reports summary {
+  cursor: pointer;
+}
+
+.combat-report-list {
+  position: absolute;
+  z-index: 6;
+  bottom: 100%;
+  left: 0;
+  width: min(100%, 480px);
+  max-height: min(80px, 30dvh);
+  overflow: auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: #1b2821;
 }
 
 .friendly-attack-arrowhead {

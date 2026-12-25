@@ -149,6 +149,7 @@ function RouteGroup({ events }: { events: ReturnType<typeof getPlayerView>["even
 
 function App() {
   const [game, setGame] = useState<GameState>(() => createInitialState(undefined, "river-three", "easy", "preparation"));
+  const [battleSession, setBattleSession] = useState(0);
   const [selectedMode, setSelectedMode] = useState<GameMode>("easy");
   const [paused, setPaused] = useState(true);
   const [speed, setSpeed] = useState(1);
@@ -458,6 +459,7 @@ function App() {
 
   function resetGame(battleId: BattleId) {
     setGame(createInitialState(undefined, battleId, selectedMode, "preparation"));
+    setBattleSession((current) => current + 1);
     setPaused(true);
     setSpeed(1);
     setSelectedUnitId(null);
@@ -601,11 +603,9 @@ function App() {
               <span><i className="legend-dot friendly" />味方</span>
               <span><i className="legend-dot hostile" />{frame ? "敵" : "視認中の敵"}</span>
               {!frame && <span><i className="legend-dot command-destination" />命令の目的地</span>}
-              {combatArrows.length > 0 && <>
-                <span><i className="combat-legend-arrow friendly" />味方の攻撃方向</span>
-                <span><i className="combat-legend-arrow hostile" />敵の攻撃方向</span>
-                {combatArrows.some((arrow) => arrow.observedAt !== null) && <span>点線は過去の戦闘報告</span>}
-              </>}
+              <span className={combatArrows.length === 0 ? "legend-placeholder" : undefined} aria-hidden={combatArrows.length === 0}><i className="combat-legend-arrow friendly" />味方の攻撃方向</span>
+              <span className={combatArrows.length === 0 ? "legend-placeholder" : undefined} aria-hidden={combatArrows.length === 0}><i className="combat-legend-arrow hostile" />敵の攻撃方向</span>
+              <span className={!combatArrows.some((arrow) => arrow.observedAt !== null) ? "legend-placeholder" : undefined} aria-hidden={!combatArrows.some((arrow) => arrow.observedAt !== null)}>点線は過去の戦闘報告</span>
               {!frame && <span><i className="legend-dot reported" />報告された敵（過去）</span>}
               {!frame && view.mode !== "hard" && <span><i className="legend-dot scout" />斥候</span>}
               {!frame && view.mode !== "hard" && <span><i className="legend-dot courier" />伝令</span>}
@@ -941,14 +941,18 @@ function App() {
               {bannerQueue[0].text}
             </div>
           )}
-          {!frame && view.reportedAttacks.length > 0 && (
-            <div className="combat-report-list" aria-label="過去の戦闘報告">
-              {view.reportedAttacks.map((attack) => (
-                <span key={`${attack.attackerUnitId}-${attack.targetUnitId}`}>
-                  {attack.attackerName} ({attack.attackerPosition.x + 1}, {attack.attackerPosition.y + 1}) → {attack.targetName} ({attack.targetPosition.x + 1}, {attack.targetPosition.y + 1}) · {formatElapsedTime(view.time - attack.observedAt)}
-                </span>
-              ))}
-            </div>
+          {!frame && view.mode === "hard" && (
+            <details key={battleSession} className="combat-reports">
+              <summary>過去の戦闘報告（{view.reportedAttacks.length}件）</summary>
+              {/* eslint-disable-next-line jsx-a11y-x/no-noninteractive-tabindex */}
+              <div className="combat-report-list" role="region" aria-label="過去の戦闘報告" tabIndex={0}>
+                {view.reportedAttacks.map((attack) => (
+                  <span key={`${attack.attackerUnitId}-${attack.targetUnitId}`}>
+                    {attack.attackerName} ({attack.attackerPosition.x + 1}, {attack.attackerPosition.y + 1}) → {attack.targetName} ({attack.targetPosition.x + 1}, {attack.targetPosition.y + 1}) · {formatElapsedTime(view.time - attack.observedAt)}
+                  </span>
+                ))}
+              </div>
+            </details>
           )}
           <div className="map-footer">
             <span>{battle.id === "crossroads-seven" ? "暗い地形は通行できません。　" : ""}{frame ? "両軍の実際の位置と兵力を表示しています。" : view.mode === "hard" ? "実線は本陣が視認中の敵（兵力は推定）、破線は過去の斥候・伝令報告です。" : "実線は味方部隊が視認中の敵（兵力は推定）、破線は過去の斥候報告です。"}</span>
