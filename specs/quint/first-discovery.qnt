@@ -14,6 +14,7 @@ module first_discovery {
   var now: int
   var actualEnemyIds: Set[str]
   var knownEnemyIds: Set[str]
+  var directSightHistory: Set[str]
   var pendingReports: Set[DiscoveryReport]
   var arrivedReports: Set[DiscoveryReport]
   var importantEvents: Set[FirstDiscoveryEvent]
@@ -40,10 +41,16 @@ module first_discovery {
       observedAt: report.observedAt
     })
 
+  def validArrivalTime(arrivalTime: int): bool =
+    arrivalTime >= now
+    and pendingReports.exists(report => report.arrivedAt == arrivalTime)
+    and pendingReports.forall(report => arrivalTime <= report.arrivedAt)
+
   action init: bool = all {
     now' = 0,
     actualEnemyIds' = Set("enemy-a", "enemy-b"),
     knownEnemyIds' = Set(),
+    directSightHistory' = Set(),
     pendingReports' = Set(),
     arrivedReports' = Set(),
     importantEvents' = Set(),
@@ -64,6 +71,7 @@ module first_discovery {
     now' = now,
     actualEnemyIds' = actualEnemyIds,
     knownEnemyIds' = knownEnemyIds,
+    directSightHistory' = directSightHistory,
     pendingReports' = pendingReports.union(Set({
       enemyId: enemyId,
       reportId: reportId,
@@ -77,13 +85,14 @@ module first_discovery {
 
   action arriveReports(arrivalTime: int): bool = {
     val batch = pendingReports.filter(report => report.arrivedAt == arrivalTime)
-    val newEvents = firstDiscoveryEvents(batch, knownEnemyIds)
+    val knownFromSources = arrivedReports.map(report => report.enemyId).union(directSightHistory)
+    val newEvents = firstDiscoveryEvents(batch, knownFromSources)
     all {
-      batch.size() > 0,
-      arrivalTime >= now,
+      validArrivalTime(arrivalTime),
       now' = arrivalTime,
       actualEnemyIds' = actualEnemyIds,
       knownEnemyIds' = knownEnemyIds.union(batch.map(report => report.enemyId)),
+      directSightHistory' = directSightHistory,
       pendingReports' = pendingReports.filter(report => not(batch.contains(report))),
       arrivedReports' = arrivedReports.union(batch),
       importantEvents' = importantEvents.union(newEvents),
@@ -96,6 +105,7 @@ module first_discovery {
     now' = now,
     actualEnemyIds' = actualEnemyIds,
     knownEnemyIds' = knownEnemyIds.union(Set(enemyId)),
+    directSightHistory' = directSightHistory.union(Set(enemyId)),
     pendingReports' = pendingReports,
     arrivedReports' = arrivedReports,
     importantEvents' = importantEvents,
@@ -103,6 +113,8 @@ module first_discovery {
   }
 
   val I8_firstDiscoveryUsesArrivedInformation =
+    knownEnemyIds == arrivedReports.map(report => report.enemyId).union(directSightHistory)
+    and
     importantEvents == expectedEvents
     and importantEvents.forall(event =>
       arrivedReports.exists(report =>
@@ -113,7 +125,8 @@ module first_discovery {
 
   action step: bool = any {
     queueReport("enemy-a", 1, 0, 1),
-    queueReport("enemy-a", 2, 1, 2),
+    queueReport("enemy-a", 2, 1, 1),
+    queueReport("enemy-a", 4, 0, 1),
     queueReport("enemy-b", 3, 2, 2),
     arriveReports(1),
     arriveReports(2),
@@ -122,19 +135,20 @@ module first_discovery {
 
   action buggyActualStateArrival(arrivalTime: int): bool = {
     val batch = pendingReports.filter(report => report.arrivedAt == arrivalTime)
+    val knownFromSources = arrivedReports.map(report => report.enemyId).union(directSightHistory)
     all {
-      batch.size() > 0,
-      arrivalTime >= now,
+      validArrivalTime(arrivalTime),
       now' = arrivalTime,
       actualEnemyIds' = actualEnemyIds,
-      knownEnemyIds' = knownEnemyIds.union(batch.map(report => report.enemyId)),
+      knownEnemyIds' = knownEnemyIds.union(batch.map(report => report.enemyId)).union(actualEnemyIds),
+      directSightHistory' = directSightHistory,
       pendingReports' = pendingReports.filter(report => not(batch.contains(report))),
       arrivedReports' = arrivedReports.union(batch),
       importantEvents' = importantEvents.union(
-        firstDiscoveryEvents(batch, knownEnemyIds.union(actualEnemyIds))
+        firstDiscoveryEvents(batch, knownFromSources.union(actualEnemyIds))
       ),
       expectedEvents' = expectedEvents.union(
-        firstDiscoveryEvents(batch, knownEnemyIds)
+        firstDiscoveryEvents(batch, knownFromSources)
       )
     }
   }

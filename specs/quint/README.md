@@ -17,7 +17,7 @@
 | 5. 各派遣の味方伝令は段階を飛ばさず到着・帰還する | `I5_couriersEventuallyReturn` | `scoutReturnTest`, `skipThenRedispatchTest` |
 | 6. 斥候は最大2隊、派遣先重複なし | `I6_scoutLimitAndUniqueTargets` | `scenarioDLimitTest`, `duplicateScoutTargetTest` |
 | 7. 斥候・伝令の位置と命令到達は帰還報告まで既知状態に現れない | `I7_scoutAndOrderFactsWaitForReport` | `scenarioETest`, `scenarioFTest`, `redispatchClearsScoutViewTest` |
-| 8. 敵の初発見イベントは到着済み情報だけで判定する | `I8_firstDiscoveryUsesArrivedInformation`（`first-discovery.qnt`） | `scenarioGTest`, `scenarioHTest`, `scenarioDirectSightTest`, `scenarioITest`（`first-discovery-test.qnt`） |
+| 8. 敵の初発見イベントは到着済み情報だけで判定する | `I8_firstDiscoveryUsesArrivedInformation`（`first-discovery.qnt`） | `scenarioGTest`, `scenarioHTest`, `scenarioDirectSightTest`, `scenarioITest`, `scenarioNoSkippingPendingReportsTest`（`first-discovery-test.qnt`） |
 
 不変条件1の例外は、自総大将の直接視認だけである。イージー固有の味方視認共有、敵伝令、斥候の捕獲、実際の経路移動はこの段階の対象外。具体例Cの09:55／10:00は順序関係を検査するための離散時刻0／1に対応する。
 
@@ -32,7 +32,7 @@ node specs/quint/check.mjs static
 node specs/quint/check.mjs bounded
 ```
 
-不変条件8は、敵ごとの既知状態、未到着／到着済み報告、初発見イベントを分けた `first-discovery.qnt` で検査する。到着した報告の同時バッチ内では敵ごとに最も早い観測時刻を選び、同時刻の同一敵報告は同じ一つの初発見イベントへ集約する。実状態の敵集合は意図的にモデルに置くが、I8の判定式では参照しない。`first-discovery-test.qnt` のGは既知敵の再通知抑止と別敵の初発見、Hは未到着報告を除外した初発見、`scenarioDirectSightTest` は総大将の直接視認による既知状態、Iは同時到着中の最早観測選択を検査する。`check.mjs bounded` には、実状態を既知集合へ混ぜて初発見を抑止する誤実装の反例検出も含む。
+不変条件8は、敵ごとの既知状態、未到着／到着済み報告、初発見イベントを分けた `first-discovery.qnt` で検査する。既知集合は到着済み報告と直接視認履歴から独立に導出し、I8がその出自と初発見イベントの期待集合を検証する。到着した報告の同時バッチ内では敵ごとに最も早い観測時刻を選び、同時刻の同一敵報告は同じ一つの初発見イベントへ集約する。到着時刻を飛ばして後着報告を先に処理することも禁止する。実状態の敵集合は意図的にモデルに置くが、I8の判定式では参照しない。`first-discovery-test.qnt` のGは既知敵の再通知抑止と別敵の初発見、Hは未到着報告を除外した初発見、`scenarioDirectSightTest` は総大将の直接視認による既知状態、Iは同時到着中の最早観測選択を検査する。`check.mjs bounded` には、実状態を既知集合に混ぜて初発見を抑止する誤実装の反例検出も含む。
 
 ```sh
 npx --yes @informalsystems/quint@0.35.0 typecheck specs/quint/info-separation-test.qnt

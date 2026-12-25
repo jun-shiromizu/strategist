@@ -6,6 +6,7 @@ module first_discovery_test {
     now' = now,
     actualEnemyIds' = actualEnemyIds,
     knownEnemyIds' = knownEnemyIds,
+    directSightHistory' = directSightHistory,
     pendingReports' = pendingReports,
     arrivedReports' = arrivedReports,
     importantEvents' = importantEvents,
@@ -60,10 +61,24 @@ module first_discovery_test {
     init
       .then(queueReport("enemy-a", 1, 2, 1))
       .then(queueReport("enemy-a", 2, 1, 1))
+      .then(queueReport("enemy-a", 3, 1, 1))
       .then(arriveReports(1))
       .then(assertState(
         importantEvents == Set({ enemyId: "enemy-a", observedAt: 1 })
-        and arrivedReports.size() == 2
+        and arrivedReports.size() == 3
+        and I8_firstDiscoveryUsesArrivedInformation
+      ))
+  }
+
+  run scenarioNoSkippingPendingReportsTest = {
+    init
+      .then(queueReport("enemy-a", 1, 0, 1))
+      .then(queueReport("enemy-b", 2, 1, 2))
+      .then(assertState(not(validArrivalTime(2))))
+      .then(arriveReports(1))
+      .then(assertState(
+        knownEnemyIds == Set("enemy-a")
+        and pendingReports.size() == 1
         and I8_firstDiscoveryUsesArrivedInformation
       ))
   }
