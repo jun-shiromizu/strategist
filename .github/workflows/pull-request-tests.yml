@@ -9,9 +9,14 @@ permissions:
 
 jobs:
   test:
+    concurrency:
+      group: pull-request-tests-${{ github.event.pull_request.number }}
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -87,7 +92,13 @@ jobs:
               runId: context.runId,
               runUrl: `${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`,
             });
-            await upsertEvidenceComment({ github, context, body });
+            const updated = await upsertEvidenceComment({
+              github,
+              context,
+              body,
+              headSha: context.payload.pull_request.head.sha,
+            });
+            if (!updated) core.info('PRのheadが進んでいるため古い実行の証拠コメントは更新しません。');
       - run: npm run test:types
       - run: npm run build
       - run: npx playwright install --with-deps chromium

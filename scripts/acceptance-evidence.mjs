@@ -65,16 +65,20 @@ export function buildEvidenceComment({ results, headSha, runId, runUrl }) {
   return lines.join("\n");
 }
 
-export async function upsertEvidenceComment({ github, context, body }) {
+export async function upsertEvidenceComment({ github, context, body, headSha }) {
   const { owner, repo } = context.repo;
   const issue_number = context.issue.number;
+  const pullRequest = await github.rest.pulls.get({ owner, repo, pull_number: issue_number });
+  if (pullRequest.data.head.sha !== headSha) return false;
+
   const comments = await github.paginate(github.rest.issues.listComments, {
     owner,
     repo,
     issue_number,
     per_page: 100,
   });
-  const existing = comments.find((comment) => comment.body?.includes(ACCEPTANCE_EVIDENCE_MARKER));
+  const existing = comments.find((comment) =>
+    comment.user?.login === "github-actions[bot]" && comment.body?.includes(ACCEPTANCE_EVIDENCE_MARKER));
 
   if (existing) {
     await github.rest.issues.updateComment({
@@ -86,4 +90,5 @@ export async function upsertEvidenceComment({ github, context, body }) {
   } else {
     await github.rest.issues.createComment({ owner, repo, issue_number, body });
   }
+  return true;
 }

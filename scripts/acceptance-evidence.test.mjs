@@ -32,6 +32,9 @@ describe("acceptance test evidence", () => {
     const github = {
       paginate: vi.fn().mockResolvedValue([]),
       rest: {
+        pulls: {
+          get: vi.fn().mockResolvedValue({ data: { head: { sha: "abc123" } } }),
+        },
         issues: {
           listComments: vi.fn(),
           updateComment: vi.fn(),
@@ -49,7 +52,7 @@ describe("acceptance test evidence", () => {
 
     expect(body).toContain("Head SHA: `abc123`");
     expect(body).toContain("[12](https://github.com/example/repo/actions/runs/12)");
-    await upsertEvidenceComment({ github, context, body });
+    await upsertEvidenceComment({ github, context, body, headSha: "abc123" });
     expect(createComment).toHaveBeenCalledWith({
       owner: "example",
       repo: "repo",
@@ -63,9 +66,16 @@ describe("acceptance test evidence", () => {
     const createComment = vi.fn();
     const github = {
       paginate: vi.fn().mockResolvedValue([
-        { id: 34, body: `${ACCEPTANCE_EVIDENCE_MARKER}\nHead SHA: old-sha` },
+        {
+          id: 34,
+          body: `${ACCEPTANCE_EVIDENCE_MARKER}\nHead SHA: old-sha`,
+          user: { login: "github-actions[bot]" },
+        },
       ]),
       rest: {
+        pulls: {
+          get: vi.fn().mockResolvedValue({ data: { head: { sha: "new-sha" } } }),
+        },
         issues: {
           listComments: vi.fn(),
           updateComment,
@@ -81,7 +91,7 @@ describe("acceptance test evidence", () => {
       runUrl: "https://github.com/example/repo/actions/runs/13",
     });
 
-    await upsertEvidenceComment({ github, context, body });
+    await upsertEvidenceComment({ github, context, body, headSha: "new-sha" });
 
     expect(updateComment).toHaveBeenCalledWith({
       owner: "example",
@@ -90,6 +100,74 @@ describe("acceptance test evidence", () => {
       body: expect.stringContaining("Head SHA: `new-sha`"),
     });
     expect(createComment).not.toHaveBeenCalled();
+  });
+
+  it("#45-3 古い実行は最新headの証拠コメントを更新しない", async () => {
+    const github = {
+      paginate: vi.fn(),
+      rest: {
+        pulls: {
+          get: vi.fn().mockResolvedValue({ data: { head: { sha: "new-sha" } } }),
+        },
+        issues: {
+          listComments: vi.fn(),
+          updateComment: vi.fn(),
+          createComment: vi.fn(),
+        },
+      },
+    };
+    const context = { repo: { owner: "example", repo: "repo" }, issue: { number: 9 } };
+
+    await upsertEvidenceComment({
+      github,
+      context,
+      body: "stale evidence",
+      headSha: "old-sha",
+    });
+
+    expect(github.paginate).not.toHaveBeenCalled();
+    expect(github.rest.issues.updateComment).not.toHaveBeenCalled();
+    expect(github.rest.issues.createComment).not.toHaveBeenCalled();
+  });
+
+  it("#45-3 人間の同一マーカーコメントは更新せずCI用コメントを作成する", async () => {
+    const createComment = vi.fn();
+    const updateComment = vi.fn();
+    const github = {
+      paginate: vi.fn().mockResolvedValue([
+        {
+          id: 34,
+          body: ACCEPTANCE_EVIDENCE_MARKER,
+          user: { login: "jun-shiromizu" },
+        },
+      ]),
+      rest: {
+        pulls: {
+          get: vi.fn().mockResolvedValue({ data: { head: { sha: "current-sha" } } }),
+        },
+        issues: {
+          listComments: vi.fn(),
+          updateComment,
+          createComment,
+        },
+      },
+    };
+    const context = { repo: { owner: "example", repo: "repo" }, issue: { number: 9 } };
+
+    await upsertEvidenceComment({
+      github,
+      context,
+      body: "new evidence",
+      headSha: "current-sha",
+    });
+
+    expect(updateComment).not.toHaveBeenCalled();
+    expect(createComment).toHaveBeenCalledWith({
+      owner: "example",
+      repo: "repo",
+      issue_number: 9,
+      body: "new evidence",
+    });
   });
 
   it("#45-4 条件ID付きテストがない場合は明示する", () => {
