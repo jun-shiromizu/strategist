@@ -1,0 +1,119 @@
+import { describe, expect, it, vi } from "vitest";
+import {
+  ACCEPTANCE_EVIDENCE_MARKER,
+  buildEvidenceComment,
+  upsertEvidenceComment,
+} from "./acceptance-evidence.mjs";
+
+function report(assertions) {
+  return {
+    testResults: [{ assertionResults: assertions }],
+  };
+}
+
+function assertion(title, status) {
+  return { fullName: title, title, status };
+}
+
+describe("acceptance test evidence", () => {
+  it("#45-1 条件IDごとの合否を表にする", () => {
+    const body = buildEvidenceComment({
+      results: report([assertion("#45-1 条件別表を作る", "passed")]),
+      headSha: "abc123",
+      runId: 12,
+      runUrl: "https://github.com/example/repo/actions/runs/12",
+    });
+
+    expect(body).toContain("| #45-1 | 合格 | #45-1 条件別表を作る |");
+  });
+
+  it("#45-2 head SHAと実行IDを含む証拠をPRコメントに投稿する", async () => {
+    const createComment = vi.fn();
+    const github = {
+      paginate: vi.fn().mockResolvedValue([]),
+      rest: {
+        issues: {
+          listComments: vi.fn(),
+          updateComment: vi.fn(),
+          createComment,
+        },
+      },
+    };
+    const context = { repo: { owner: "example", repo: "repo" }, issue: { number: 9 } };
+    const body = buildEvidenceComment({
+      results: report([]),
+      headSha: "abc123",
+      runId: 12,
+      runUrl: "https://github.com/example/repo/actions/runs/12",
+    });
+
+    expect(body).toContain("Head SHA: `abc123`");
+    expect(body).toContain("[12](https://github.com/example/repo/actions/runs/12)");
+    await upsertEvidenceComment({ github, context, body });
+    expect(createComment).toHaveBeenCalledWith({
+      owner: "example",
+      repo: "repo",
+      issue_number: 9,
+      body,
+    });
+  });
+
+  it("#45-3 新しいhead SHAで既存の証拠コメントを更新する", async () => {
+    const updateComment = vi.fn();
+    const createComment = vi.fn();
+    const github = {
+      paginate: vi.fn().mockResolvedValue([
+        { id: 34, body: `${ACCEPTANCE_EVIDENCE_MARKER}\nHead SHA: old-sha` },
+      ]),
+      rest: {
+        issues: {
+          listComments: vi.fn(),
+          updateComment,
+          createComment,
+        },
+      },
+    };
+    const context = { repo: { owner: "example", repo: "repo" }, issue: { number: 9 } };
+    const body = buildEvidenceComment({
+      results: report([]),
+      headSha: "new-sha",
+      runId: 13,
+      runUrl: "https://github.com/example/repo/actions/runs/13",
+    });
+
+    await upsertEvidenceComment({ github, context, body });
+
+    expect(updateComment).toHaveBeenCalledWith({
+      owner: "example",
+      repo: "repo",
+      comment_id: 34,
+      body: expect.stringContaining("Head SHA: `new-sha`"),
+    });
+    expect(createComment).not.toHaveBeenCalled();
+  });
+
+  it("#45-4 条件ID付きテストがない場合は明示する", () => {
+    const body = buildEvidenceComment({
+      results: report([assertion("通常のテスト", "passed")]),
+      headSha: "abc123",
+      runId: 12,
+      runUrl: "https://github.com/example/repo/actions/runs/12",
+    });
+
+    expect(body).toContain("このPRには条件ID付きテストがありません。");
+  });
+
+  it("#45-5 条件ID付きの失敗テストを不合格として表示する", () => {
+    const body = buildEvidenceComment({
+      results: report([
+        assertion("#45-5 通過したケース", "passed"),
+        assertion("#45-5 意図的に失敗したケース", "failed"),
+      ]),
+      headSha: "abc123",
+      runId: 12,
+      runUrl: "https://github.com/example/repo/actions/runs/12",
+    });
+
+    expect(body).toContain("| #45-5 | 不合格 | #45-5 通過したケース<br>#45-5 意図的に失敗したケース |");
+  });
+});

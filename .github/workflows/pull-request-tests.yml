@@ -18,7 +18,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run lint
-      - run: npm run test:coverage
+      - id: unit-tests
+        run: npm run test:coverage -- --reporter=json --outputFile=test-results/vitest.json
       - name: Comment unit test coverage
         if: always() && hashFiles('coverage/coverage-summary.json') != ''
         uses: actions/github-script@v7
@@ -64,6 +65,29 @@ jobs:
             } else {
               await github.rest.issues.createComment({ owner, repo, issue_number, body });
             }
+      - name: Comment acceptance test evidence
+        if: always()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const path = require('path');
+            const { pathToFileURL } = require('url');
+            const { buildEvidenceComment, upsertEvidenceComment } = await import(
+              pathToFileURL(path.join(process.env.GITHUB_WORKSPACE, 'scripts/acceptance-evidence.mjs')).href,
+            );
+            const reportPath = path.join(process.env.GITHUB_WORKSPACE, 'test-results/vitest.json');
+            const results = fs.existsSync(reportPath)
+              ? JSON.parse(fs.readFileSync(reportPath, 'utf8'))
+              : null;
+            const { owner, repo } = context.repo;
+            const body = buildEvidenceComment({
+              results,
+              headSha: context.payload.pull_request.head.sha,
+              runId: context.runId,
+              runUrl: `${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`,
+            });
+            await upsertEvidenceComment({ github, context, body });
       - run: npm run test:types
       - run: npm run build
       - run: npx playwright install --with-deps chromium
