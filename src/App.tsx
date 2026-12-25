@@ -130,6 +130,23 @@ function formatElapsedTime(seconds: number): string {
   return `${remainingSeconds}秒前`;
 }
 
+function RouteGroup({ events }: { events: ReturnType<typeof getPlayerView>["events"] }) {
+  const [open, setOpen] = useState(false);
+  return <li className="route-group">
+    <details onToggle={(event) => setOpen(event.currentTarget.open)}>
+      <summary>経路観測 {events.length}件</summary>
+      {open && <>
+        {/* スクロール領域をキーボードから操作可能にする。 */}
+        {/* eslint-disable-next-line jsx-a11y-x/no-noninteractive-tabindex */}
+        <div className="route-list" role="region" aria-label="経路観測の報告一覧" tabIndex={0}>
+          <ul className="event-list">{[...events].reverse().map((route) =>
+            <li key={route.id}><time>{formatTime(route.time)}</time><span>{route.text}</span></li>)}</ul>
+        </div>
+      </>}
+    </details>
+  </li>;
+}
+
 function App() {
   const [game, setGame] = useState<GameState>(() => createInitialState(undefined, "river-three", "easy", "preparation"));
   const [selectedMode, setSelectedMode] = useState<GameMode>("easy");
@@ -1116,17 +1133,7 @@ function App() {
             )}
             {infoPanel === "log" && <ul className="event-list">{[...view.events].reverse().map((event) => {
               if (event.kind === "route" && !event.firstDiscoveries?.length) {
-                return event.id === latestRouteId ? <li className="route-group" key="route-group">
-                  <details>
-                    <summary>経路観測 {routeEvents.length}件</summary>
-                    {/* スクロール領域をキーボードから操作可能にする。 */}
-                    {/* eslint-disable-next-line jsx-a11y-x/no-noninteractive-tabindex */}
-                    <div className="route-list" role="region" aria-label="経路観測の報告一覧" tabIndex={0}>
-                      <ul className="event-list">{[...routeEvents].reverse().map((route) =>
-                        <li key={route.id}><time>{formatTime(route.time)}</time><span>{route.text}</span></li>)}</ul>
-                    </div>
-                  </details>
-                </li> : null;
+                return event.id === latestRouteId ? <RouteGroup key="route-group" events={routeEvents} /> : null;
               }
               return <li key={event.id}><time>{formatTime(event.time)}</time><span>{event.text}</span></li>;
             })}</ul>}

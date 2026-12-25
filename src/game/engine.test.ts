@@ -643,7 +643,7 @@ describe("simulation", () => {
 
   it("announces the scout destination without issuing an order to a unit", () => {
     const state = dispatchScout(createInitialState(23), { x: 15, y: 4 });
-    expect(state.events.at(-1)?.text).toBe("本陣から斥候を地点 (16, 5) へ派遣しました。");
+    expect(state.events.at(-1)?.text).toBe("本陣から斥候を地点 (16, 5) へ派遣しました。（斥候第1隊）");
     expect(state.units.filter((unit) => unit.faction === "player").every((unit) => unit.order === null)).toBe(true);
     expect(state.messengers).toHaveLength(0);
   });
@@ -1331,7 +1331,6 @@ describe("hard mode route observations", () => {
     const promoted = routes.filter((event) => event.firstDiscoveries?.includes("敵先鋒"));
     expect(routes).toHaveLength(3);
     expect(promoted).toHaveLength(1);
-    expect(promoted[0].text).toContain("伝令 earlier");
     expect(promoted[0].text).toContain("夏侯明（先鋒隊）");
     expect(promoted[0].text).toContain("観測 06:00:02〜06:00:06 · 到着 06:00:06");
     expect(view.banners.some((banner) => routes.some((event) => event.id === banner.id))).toBe(false);
@@ -1354,7 +1353,10 @@ describe("hard mode route observations", () => {
     state.time = 3;
     const view = getPlayerView(tick(state));
     expect(view.reports.some((report) => "unitId" in report && report.unitId === "e1")).toBe(true);
-    const routeEvent = view.events.find((event) => event.text.includes("伝令 route"));
+    expect(view.events.filter((event) => event.firstDiscoveries?.includes("敵先鋒"))).toHaveLength(1);
+    expect(view.events.find((event) => event.kind !== "route" && event.firstDiscoveries?.includes("敵先鋒"))?.text)
+      .toContain("初発見：敵先鋒");
+    const routeEvent = view.events.find((event) => event.kind === "route");
     expect(routeEvent).toBeDefined();
     expect(routeEvent?.firstDiscoveries).toBeUndefined();
   });
@@ -1377,10 +1379,10 @@ describe("hard mode route observations", () => {
     const view = getPlayerView(tick(state));
     const events = view.events.filter((event) => event.text.includes("初発見：敵先鋒"));
     expect(events).toHaveLength(1);
-    expect(events[0].text).toContain("夏侯明（先鋒隊）の伝令 sighting");
+    expect(events[0].text).toContain("夏侯明（先鋒隊）の伝令");
     expect(events[0].text).toContain("観測 06:00:01 · 到着 06:00:04");
     expect(events[0].banner).toBeUndefined();
-    const routeEvent = view.events.find((event) => event.text.includes("伝令 route"));
+    const routeEvent = view.events.find((event) => event.kind === "route");
     expect(routeEvent).toBeDefined();
     expect(routeEvent?.firstDiscoveries).toBeUndefined();
   });
@@ -1415,6 +1417,19 @@ describe("hard mode route observations", () => {
     expect(view.events.some((event) => event.kind === "route")).toBe(true);
   });
 
+  it("非公開イベントの採番に左右されず斥候の発信元を表示する", () => {
+    const labels = [0, 100].map((offset) => {
+      let state = quietBattle();
+      state.nextId += offset;
+      state = dispatchScout(state, { x: 3, y: 6 });
+      state = advance(state, 9);
+      return getPlayerView(state).events.map((event) => event.text)
+        .filter((text) => text.includes("斥候第1隊"));
+    });
+    expect(labels[0]).toEqual(labels[1]);
+    expect(labels[0].some((text) => text.includes("経路報告"))).toBe(true);
+  });
+
   it("帰還した斥候の経路と斜め隣を到着時に反映し、古い敵影を消す", () => {
     let state = quietBattle();
     Object.assign(state.units.find((unit) => unit.id === "p1")!, { x: 4, y: 7 });
@@ -1423,7 +1438,6 @@ describe("hard mode route observations", () => {
       observedAt: 0, confidence: 85, estimatedRange: [425, 575],
     }];
     state = dispatchScout(state, { x: 3, y: 6 });
-    const scoutId = state.scouts[0].id;
     state = advance(state, 4);
     expect(getPlayerView(state).knownEnemies).toHaveLength(1);
     expect(getPlayerView(state).units.find((unit) => unit.id === "p1")).toMatchObject({ x: 3, y: 4, reportedAt: 0 });
@@ -1434,7 +1448,7 @@ describe("hard mode route observations", () => {
     expect(view.units.find((unit) => unit.id === "p1")!.reportedAt).toBeGreaterThan(0);
     expect(view.events.some((event) => event.text.includes("経路報告") && event.text.includes("敵影なし"))).toBe(true);
     expect(view.events.some((event) =>
-      event.kind === "route" && event.text.includes(`斥候 ${scoutId}`) && event.text.includes(" · 到着 "))).toBe(true);
+      event.kind === "route" && event.text.includes("斥候第1隊") && event.text.includes(" · 到着 "))).toBe(true);
   });
 
   it("現況伝令が見た敵と戦闘を本陣到着まで隠し、観測位置と時刻で表示する", () => {

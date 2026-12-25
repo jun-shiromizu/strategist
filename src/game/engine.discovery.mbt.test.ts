@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { traceData } from "../../specs/mbt/traces.generated";
 import { BATTLES } from "./battles";
 import { createInitialState, getPlayerView, tick } from "./engine";
+import { formatTime } from "./reportText";
 import type { EnemyObservation, Messenger } from "./model";
 
 type DiscoveryTrace = typeof traceData.discoveryTraces[number];
@@ -32,6 +33,7 @@ function replayDiscoveryTrace(trace: DiscoveryTrace): void {
   const home = BATTLES[state.battleId].bases.player;
   for (const action of trace.actions) {
     if (action.kind === "queueDiscovery") {
+      const previousEvents = getPlayerView(state).events.map((event) => event.text);
       const report = action.report;
       reports.set(report.reportId, report);
       const enemy = observation(report);
@@ -64,8 +66,7 @@ function replayDiscoveryTrace(trace: DiscoveryTrace): void {
           }),
       };
       state.messengers.push(messenger);
-      expect(getPlayerView(state).events.some((event) =>
-        event.kind === "route" && event.text.includes(messenger.id))).toBe(false);
+      expect(getPlayerView(state).events.map((event) => event.text)).toEqual(previousEvents);
     } else {
       while (state.time < action.time) {
         for (const [id, report] of reports) {
@@ -78,6 +79,7 @@ function replayDiscoveryTrace(trace: DiscoveryTrace): void {
       }
       const view = getPlayerView(state);
       const promoted = view.events.filter((event) => event.kind === "route" && event.firstDiscoveries?.length);
+      const allDiscoveries = view.events.flatMap((event) => event.firstDiscoveries ?? []).sort();
       const expectedRoutes = action.expected.filter((event) => ![...scoutReportIds].some((id) => {
         const report = reports.get(id);
         return report?.enemyId === event.enemyId && report.observedAt === event.observedAt;
@@ -88,12 +90,13 @@ function replayDiscoveryTrace(trace: DiscoveryTrace): void {
           report.enemyId === expected.enemyId && report.observedAt === expected.observedAt &&
           !scoutReportIds.has(report.reportId));
         expect(promoted.some((event) => candidates.some((report) =>
-          event.text.includes(`model-report-${report.reportId}`) &&
+          event.text.includes(`観測 ${formatTime(report.observedAt)}〜`) &&
           event.firstDiscoveries?.includes(observation(report).name)))).toBe(true);
       }
       expect(promoted.flatMap((event) => event.firstDiscoveries ?? []).sort()).toEqual(
         expectedRoutes.map((event) => enemyName(event.enemyId)).sort(),
       );
+      expect(allDiscoveries).toEqual(action.expected.map((event) => enemyName(event.enemyId)).sort());
       expect(view.banners.some((banner) => banner.text.includes("経路報告"))).toBe(false);
     }
   }

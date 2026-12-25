@@ -385,7 +385,7 @@ test("BATTLE-021: ハードで斥候の経路観測を帰還後に地図へ反�
   await expect(group).not.toHaveAttribute("open", "");
   await summary.click();
   await expect(group).toHaveAttribute("open", "");
-  await expect(group).toContainText(/経路報告：斥候 scout-\d+。\d+地点を観測、うち\d+地点は異常なし（敵影なし）。観測 06:00:\d{2}〜06:00:\d{2} · 到着 06:00:09/);
+  await expect(group).toContainText(/経路報告：斥候第1隊。\d+地点を観測、うち\d+地点は異常なし（敵影なし）。観測 06:00:\d{2}〜06:00:\d{2} · 到着 06:00:09/);
   await summary.press("Tab");
   await expect(group.getByRole("region", { name: "経路観測の報告一覧" })).toBeFocused();
   await summary.focus();

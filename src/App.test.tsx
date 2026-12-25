@@ -305,6 +305,7 @@ describe("battlefield interface", () => {
     const summary = within(dialog).getByText("経路観測 2件");
     const details = summary.closest("details")!;
     expect(details.open).toBe(false);
+    expect(within(details).queryByRole("region", { name: "経路観測の報告一覧" })).toBeNull();
     expect(within(dialog).getByText("先鋒隊が撃破されました。")).toBeTruthy();
     expect(within(dialog).getByText("経路報告：初発見：敵先鋒。")).toBeTruthy();
     await user.click(summary);

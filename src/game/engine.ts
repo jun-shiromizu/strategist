@@ -298,7 +298,7 @@ function addEvent(
   audience: GameEvent["audience"] = "player",
   banner?: string,
   source?: Unit,
-): void {
+): GameEvent {
   const event: GameEvent = {
     id: nextId(state, "event"),
     time: state.time,
@@ -309,9 +309,10 @@ function addEvent(
   state.replay.events.push(event);
   if (audience === "player" && source && isReportedUnit(state, source)) {
     outboxFor(state, source.id).events.push({ text, ...(banner ? { banner } : {}) });
-    return;
+    return event;
   }
   if (audience !== "internal") publishEvent(state, event);
+  return event;
 }
 
 function publishEvent(state: GameState, event: GameEvent): void {
@@ -550,7 +551,7 @@ function receiveEnemyObservation(state: GameState, observation: EnemyObservation
   ];
 }
 
-type ArrivedDiscovery = { observation: EnemyObservation; routeEvent?: GameEvent; statusSource?: string };
+type ArrivedDiscovery = { observation: EnemyObservation; routeEvent?: GameEvent; scoutEvent?: GameEvent; statusSource?: string };
 
 function receiveRoute(
   state: GameState,
@@ -625,12 +626,13 @@ function receiveRoute(
 function recordArrivedDiscoveries(state: GameState, discoveries: ArrivedDiscovery[]): void {
   const known = new Set(state.discoveredEnemyIds);
   discoveries.sort((a, b) => a.observation.observedAt - b.observation.observedAt);
-  for (const { observation, routeEvent, statusSource } of discoveries) {
+  for (const { observation, routeEvent, scoutEvent, statusSource } of discoveries) {
     if (known.has(observation.unitId)) continue;
     known.add(observation.unitId);
-    if (routeEvent) {
-      (routeEvent.firstDiscoveries ??= []).push(observation.name);
-      routeEvent.text += `初発見：${observation.name}。`;
+    const reportEvent = routeEvent ?? scoutEvent;
+    if (reportEvent) {
+      (reportEvent.firstDiscoveries ??= []).push(observation.name);
+      reportEvent.text += `初発見：${observation.name}。`;
     } else if (statusSource) {
       addEvent(state, `初発見：${observation.name}。発信元：${statusSource}。観測 ${formatTime(observation.observedAt)} · 到着 ${formatTime(state.time)}。`);
     }
@@ -901,8 +903,13 @@ export function dispatchScout(
     reportedUnitIds: [],
   };
   state.scouts.push(scout);
-  addEvent(state, `本陣から斥候を地点 (${target.x + 1}, ${target.y + 1}) へ派遣しました。`);
+  addEvent(state, `本陣から斥候を地点 (${target.x + 1}, ${target.y + 1}) へ派遣しました。（斥候第${state.scouts.length}隊）`);
   return state;
+}
+
+function scoutSource(state: GameState, scoutId: string | undefined): string {
+  const index = state.scouts.findIndex((scout) => scout.id === scoutId);
+  return index < 0 ? "斥候（発信元不明）" : `斥候第${index + 1}隊`;
 }
 
 function moveScouts(state: GameState, discoveries: ArrivedDiscovery[]): void {
@@ -944,7 +951,7 @@ function moveScouts(state: GameState, discoveries: ArrivedDiscovery[]): void {
     }
     if (arrived && scout.returning && ((state.mode !== "hard" && !scout.arrivalReport) || wasReturning)) {
       scout.completed = true;
-      receiveRoute(state, scout.routeObservations, `斥候 ${scout.id}`, discoveries);
+      receiveRoute(state, scout.routeObservations, scoutSource(state, scout.id), discoveries);
       addEvent(state, "斥候が本陣へ帰還しました。");
       if (scout.arrivalReport) {
         const report = { ...scout.arrivalReport, arrivedAt: state.time };
@@ -987,15 +994,15 @@ function moveMessengers(state: GameState, discoveries: ArrivedDiscovery[]): void
       receiveStatusReport(state, messenger);
       const sourceUnit = state.units.find((unit) => unit.id === messenger.targetUnitId);
       const source = sourceUnit
-        ? `${getOfficer(state, sourceUnit.officerId).name}（${sourceUnit.name}）の伝令 ${messenger.id}`
-        : `現況伝令 ${messenger.id}`;
+        ? `${getOfficer(state, sourceUnit.officerId).name}（${sourceUnit.name}）の伝令`
+        : "現況伝令（発信元不明）";
       for (const observation of messenger.observations ?? []) discoveries.push({ observation, statusSource: source });
       receiveRoute(state, messenger.routeObservations, source, discoveries);
       continue;
     }
 
     if (messenger.purpose === "report" && messenger.report) {
-      receiveRoute(state, messenger.routeObservations, `斥候 ${messenger.scoutId ?? "不明"}の伝令 ${messenger.id}`, discoveries);
+      receiveRoute(state, messenger.routeObservations, `${scoutSource(state, messenger.scoutId)}の伝令`, discoveries);
       const report: EnemyIntelligenceReport = {
         ...messenger.report,
         scoutContext: messenger.scoutContext,
@@ -1004,9 +1011,9 @@ function moveMessengers(state: GameState, discoveries: ArrivedDiscovery[]): void
       };
       state.reports.push(report);
       receiveEnemyObservation(state, report);
-      discoveries.push({ observation: report });
       messenger.status = "arrived";
-      addEvent(state, formatScoutReport(report));
+      const scoutEvent = addEvent(state, formatScoutReport(report));
+      discoveries.push({ observation: report, scoutEvent });
       continue;
     }
 
