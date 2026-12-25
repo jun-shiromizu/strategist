@@ -1104,10 +1104,15 @@ select {
   color: #d3d8c8;
 }
 
-.route-group details > .event-list {
+.route-list {
+  max-height: 120px;
+  overflow: auto;
+  margin-top: 8px;
+}
+
+.route-list .event-list {
   max-height: none;
   overflow: visible;
-  margin-top: 8px;
 }
 
 @media (max-width: 1000px) {

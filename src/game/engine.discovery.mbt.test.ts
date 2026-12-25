@@ -7,11 +7,15 @@ import type { EnemyObservation, Messenger } from "./model";
 type DiscoveryTrace = typeof traceData.discoveryTraces[number];
 type Report = Extract<DiscoveryTrace["actions"][number], { kind: "queueDiscovery" }>["report"];
 
+function enemyName(enemyId: string): string {
+  return enemyId === "enemy-a" ? "敵先鋒" : "敵中軍";
+}
+
 function observation(report: Report): EnemyObservation {
   const first = report.enemyId === "enemy-a";
   return {
     unitId: first ? "e1" : "e2",
-    name: first ? "敵先鋒" : "敵中軍",
+    name: enemyName(report.enemyId),
     x: 8,
     y: 1,
     estimatedTroops: 500,
@@ -84,8 +88,12 @@ function replayDiscoveryTrace(trace: DiscoveryTrace): void {
           report.enemyId === expected.enemyId && report.observedAt === expected.observedAt &&
           !scoutReportIds.has(report.reportId));
         expect(promoted.some((event) => candidates.some((report) =>
-          event.text.includes(`model-report-${report.reportId}`)))).toBe(true);
+          event.text.includes(`model-report-${report.reportId}`) &&
+          event.firstDiscoveries?.includes(observation(report).name)))).toBe(true);
       }
+      expect(promoted.flatMap((event) => event.firstDiscoveries ?? []).sort()).toEqual(
+        expectedRoutes.map((event) => enemyName(event.enemyId)).sort(),
+      );
       expect(view.banners.some((banner) => banner.text.includes("経路報告"))).toBe(false);
     }
   }

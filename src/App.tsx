@@ -362,7 +362,7 @@ function App() {
     }
     if (event.key !== "Tab") return;
     const focusableElements = Array.from(
-      event.currentTarget.querySelectorAll<HTMLElement>("button:not(:disabled), summary"),
+      event.currentTarget.querySelectorAll<HTMLElement>("button:not(:disabled), summary, details[open] > .route-list"),
     );
     const first = focusableElements[0];
     const last = focusableElements[focusableElements.length - 1];
@@ -1116,11 +1116,15 @@ function App() {
             )}
             {infoPanel === "log" && <ul className="event-list">{[...view.events].reverse().map((event) => {
               if (event.kind === "route" && !event.firstDiscoveries?.length) {
-                return event.id === latestRouteId ? <li className="route-group" key={event.id}>
+                return event.id === latestRouteId ? <li className="route-group" key="route-group">
                   <details>
                     <summary>経路観測 {routeEvents.length}件</summary>
-                    <ul className="event-list">{[...routeEvents].reverse().map((route) =>
-                      <li key={route.id}><time>{formatTime(route.time)}</time><span>{route.text}</span></li>)}</ul>
+                    {/* スクロール領域をキーボードから操作可能にする。 */}
+                    {/* eslint-disable-next-line jsx-a11y-x/no-noninteractive-tabindex */}
+                    <div className="route-list" role="region" aria-label="経路観測の報告一覧" tabIndex={0}>
+                      <ul className="event-list">{[...routeEvents].reverse().map((route) =>
+                        <li key={route.id}><time>{formatTime(route.time)}</time><span>{route.text}</span></li>)}</ul>
+                    </div>
                   </details>
                 </li> : null;
               }

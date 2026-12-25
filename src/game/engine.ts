@@ -550,7 +550,7 @@ function receiveEnemyObservation(state: GameState, observation: EnemyObservation
   ];
 }
 
-type ArrivedDiscovery = { observation: EnemyObservation; routeEvent?: GameEvent };
+type ArrivedDiscovery = { observation: EnemyObservation; routeEvent?: GameEvent; statusSource?: string };
 
 function receiveRoute(
   state: GameState,
@@ -625,12 +625,14 @@ function receiveRoute(
 function recordArrivedDiscoveries(state: GameState, discoveries: ArrivedDiscovery[]): void {
   const known = new Set(state.discoveredEnemyIds);
   discoveries.sort((a, b) => a.observation.observedAt - b.observation.observedAt);
-  for (const { observation, routeEvent } of discoveries) {
+  for (const { observation, routeEvent, statusSource } of discoveries) {
     if (known.has(observation.unitId)) continue;
     known.add(observation.unitId);
     if (routeEvent) {
       (routeEvent.firstDiscoveries ??= []).push(observation.name);
       routeEvent.text += `初発見：${observation.name}。`;
+    } else if (statusSource) {
+      addEvent(state, `初発見：${observation.name}。発信元：${statusSource}。観測 ${formatTime(observation.observedAt)} · 到着 ${formatTime(state.time)}。`);
     }
   }
   state.discoveredEnemyIds = [...known];
@@ -983,11 +985,11 @@ function moveMessengers(state: GameState, discoveries: ArrivedDiscovery[]): void
     if (messenger.purpose === "status") {
       messenger.status = "arrived";
       receiveStatusReport(state, messenger);
-      for (const observation of messenger.observations ?? []) discoveries.push({ observation });
       const sourceUnit = state.units.find((unit) => unit.id === messenger.targetUnitId);
       const source = sourceUnit
         ? `${getOfficer(state, sourceUnit.officerId).name}（${sourceUnit.name}）の伝令 ${messenger.id}`
         : `現況伝令 ${messenger.id}`;
+      for (const observation of messenger.observations ?? []) discoveries.push({ observation, statusSource: source });
       receiveRoute(state, messenger.routeObservations, source, discoveries);
       continue;
     }
