@@ -22,6 +22,7 @@ const bannerScenario = vi.hoisted(() => ({
   autonomyOrderDuringDispatch: false,
   pendingDynamicOrder: false,
   staleActiveOrder: false,
+  routeLog: false,
 }));
 
 vi.mock("./game/engine", async (importOriginal) => {
@@ -30,6 +31,17 @@ vi.mock("./game/engine", async (importOriginal) => {
     ...actual,
     getPlayerView: (state: Parameters<typeof actual.getPlayerView>[0]) => {
       const view = actual.getPlayerView(state);
+      if (bannerScenario.routeLog) {
+        return {
+          ...view,
+          events: [
+            { id: "important", time: 1, text: "先鋒隊が撃破されました。", audience: "player" as const },
+            { id: "route-1", time: 2, text: "経路報告：斥候 scout-1。", audience: "player" as const, kind: "route" as const },
+            { id: "route-2", time: 3, text: "経路報告：斥候 scout-1。", audience: "player" as const, kind: "route" as const },
+            { id: "first", time: 4, text: "経路報告：初発見：敵先鋒。", audience: "player" as const, kind: "route" as const, firstDiscoveries: ["敵先鋒"] },
+          ],
+        };
+      }
       if (bannerScenario.pendingDynamicOrder) {
         return {
           ...view,
@@ -264,6 +276,7 @@ afterEach(() => {
   bannerScenario.autonomyOrderDuringDispatch = false;
   bannerScenario.pendingDynamicOrder = false;
   bannerScenario.staleActiveOrder = false;
+  bannerScenario.routeLog = false;
 });
 
 async function dismissBattleBriefing(user: ReturnType<typeof userEvent.setup>) {
@@ -276,6 +289,24 @@ function beginBattle() {
 }
 
 describe("battlefield interface", () => {
+  it("通常の経路報告を一行に集約し、重要イベントを残して展開できる", async () => {
+    const user = userEvent.setup();
+    bannerScenario.routeLog = true;
+    render(<App />);
+    await dismissBattleBriefing(user);
+    await user.click(screen.getByRole("button", { name: "戦況記録" }));
+    const dialog = screen.getByRole("dialog", { name: "戦況記録" });
+    const summary = within(dialog).getByText("経路観測 2件");
+    const details = summary.closest("details")!;
+    expect(details.open).toBe(false);
+    expect(within(dialog).getByText("先鋒隊が撃破されました。")).toBeTruthy();
+    expect(within(dialog).getByText("経路報告：初発見：敵先鋒。")).toBeTruthy();
+    await user.click(summary);
+    expect(details.open).toBe(true);
+    expect(within(details).getAllByText("経路報告：斥候 scout-1。")).toHaveLength(2);
+    await user.click(summary);
+    expect(details.open).toBe(false);
+  });
   it("shows both commanders and their troops on the base tiles", () => {
     render(<App />);
 

@@ -1310,6 +1310,85 @@ describe("hard mode route observations", () => {
     return { x, y, observedAt, presentUnitIds: [], enemies: [], allies: [], attacks: [] };
   }
 
+  it("同時到着では観測時刻が最も早い経路報告だけを初発見に昇格する", () => {
+    const state = quietBattle();
+    const home = BATTLES[state.battleId].bases.player;
+    const enemy = {
+      unitId: "e1", name: "敵先鋒", x: 8, y: 1, estimatedTroops: 500,
+      observedAt: 0, confidence: 85, estimatedRange: [425, 575] as [number, number],
+    };
+    for (const [id, observedAt] of [["later", 4], ["earlier", 2], ["duplicate", 2]] as const) {
+      const observed = { ...cell(8, 1, observedAt), enemies: [{ ...enemy, observedAt }] };
+      state.messengers.push({
+        id, faction: "player", ...home, destination: home, moveProgress: 0,
+        status: "traveling", purpose: "status", targetUnitId: "p1",
+        routeObservations: { "8,1": observed },
+      });
+    }
+    state.time = 5;
+    const view = getPlayerView(tick(state));
+    const routes = view.events.filter((event) => event.kind === "route");
+    const promoted = routes.filter((event) => event.firstDiscoveries?.includes("敵先鋒"));
+    expect(routes).toHaveLength(3);
+    expect(promoted).toHaveLength(1);
+    expect(promoted[0].text).toContain("伝令 earlier");
+    expect(promoted[0].text).toContain("夏侯明（先鋒隊）");
+    expect(promoted[0].text).toContain("観測 06:00:02〜06:00:06 · 到着 06:00:06");
+    expect(view.banners.some((banner) => routes.some((event) => event.id === banner.id))).toBe(false);
+  });
+
+  it("同時到着した斥候報告の観測が早い場合は経路報告を昇格しない", () => {
+    const state = quietBattle();
+    const home = BATTLES[state.battleId].bases.player;
+    const enemy = {
+      unitId: "e1", name: "敵先鋒", x: 8, y: 1, estimatedTroops: 500,
+      observedAt: 1, confidence: 85, estimatedRange: [425, 575] as [number, number],
+    };
+    const route = { ...cell(8, 1, 2), enemies: [{ ...enemy, observedAt: 2 }] };
+    state.messengers.push(
+      { id: "route", faction: "player", ...home, destination: home, moveProgress: 0,
+        status: "traveling", purpose: "status", targetUnitId: "p1", routeObservations: { "8,1": route } },
+      { id: "scout-report", faction: "player", ...home, destination: home, moveProgress: 0,
+        status: "traveling", purpose: "report", scoutId: "scout-1", report: enemy },
+    );
+    state.time = 3;
+    const view = getPlayerView(tick(state));
+    expect(view.reports.some((report) => "unitId" in report && report.unitId === "e1")).toBe(true);
+    const routeEvent = view.events.find((event) => event.text.includes("伝令 route"));
+    expect(routeEvent).toBeDefined();
+    expect(routeEvent?.firstDiscoveries).toBeUndefined();
+  });
+
+  it("直接視認した敵が視界から消えた後も初発見として再昇格しない", () => {
+    let state = quietBattle();
+    const home = BATTLES[state.battleId].bases.player;
+    const enemyUnit = state.units.find((unit) => unit.id === "e1")!;
+    Object.assign(enemyUnit, { x: home.x + 2, y: home.y, troops: 500 });
+    state = tick(state);
+    expect(state.discoveredEnemyIds).toContain("e1");
+    state.units.find((unit) => unit.id === "e1")!.troops = 0;
+    const observed = {
+      ...cell(8, 1, state.time),
+      enemies: [{
+        unitId: "e1", name: "敵先鋒", x: 8, y: 1, estimatedTroops: 500,
+        observedAt: state.time, confidence: 85, estimatedRange: [425, 575] as [number, number],
+      }],
+    };
+    state = deliver(state, [observed]);
+    const route = getPlayerView(state).events.find((event) => event.kind === "route");
+    expect(route?.firstDiscoveries).toBeUndefined();
+  });
+
+  it("100件を超えても経路報告と重要イベントを失わない", () => {
+    const state = quietBattle();
+    for (let index = 0; index < 105; index += 1) {
+      state.events.push({ id: `existing-${index}`, time: 0, audience: "player", text: `記録 ${index}` });
+    }
+    const view = getPlayerView(deliver(state, [cell(8, 1, 0)]));
+    expect(view.events.some((event) => event.id === "existing-0")).toBe(true);
+    expect(view.events.some((event) => event.kind === "route")).toBe(true);
+  });
+
   it("帰還した斥候の経路と斜め隣を到着時に反映し、古い敵影を消す", () => {
     let state = quietBattle();
     Object.assign(state.units.find((unit) => unit.id === "p1")!, { x: 4, y: 7 });
@@ -1318,6 +1397,7 @@ describe("hard mode route observations", () => {
       observedAt: 0, confidence: 85, estimatedRange: [425, 575],
     }];
     state = dispatchScout(state, { x: 3, y: 6 });
+    const scoutId = state.scouts[0].id;
     state = advance(state, 4);
     expect(getPlayerView(state).knownEnemies).toHaveLength(1);
     expect(getPlayerView(state).units.find((unit) => unit.id === "p1")).toMatchObject({ x: 3, y: 4, reportedAt: 0 });
@@ -1327,6 +1407,8 @@ describe("hard mode route observations", () => {
     expect(view.units.find((unit) => unit.id === "p1")).toMatchObject({ x: 4, y: 7 });
     expect(view.units.find((unit) => unit.id === "p1")!.reportedAt).toBeGreaterThan(0);
     expect(view.events.some((event) => event.text.includes("経路報告") && event.text.includes("敵影なし"))).toBe(true);
+    expect(view.events.some((event) =>
+      event.kind === "route" && event.text.includes(`斥候 ${scoutId}`) && event.text.includes(" · 到着 "))).toBe(true);
   });
 
   it("現況伝令が見た敵と戦闘を本陣到着まで隠し、観測位置と時刻で表示する", () => {

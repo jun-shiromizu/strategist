@@ -16,6 +16,11 @@
     "scenarioETest": "scenario-E-scout-turnback-unreported",
     "scenarioFTest": "scenario-F-order-reached-unreported"
   },
+  "discoveryScenarioTests": {
+    "scenarioGTest": "scenario-G-known-scout-report",
+    "scenarioHTest": "scenario-H-pending-observation",
+    "scenarioITest": "scenario-I-simultaneous-arrival"
+  },
   "scenarioAdapters": {
     "scenarioATest": {
       "suffix": [

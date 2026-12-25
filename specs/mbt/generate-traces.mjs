@@ -127,6 +127,39 @@ function randomActions(states) {
   });
 }
 
+function discoveryReport(report) {
+  return {
+    reportId: unwrap(report.reportId),
+    enemyId: report.enemyId,
+    observedAt: unwrap(report.observedAt),
+    arrivedAt: unwrap(report.arrivedAt),
+  };
+}
+
+function discoveryActions(states) {
+  return states.slice(1).flatMap((state, index) => {
+    const previous = states[index];
+    const previousPending = unwrap(previous.pendingReports).map(discoveryReport);
+    const pending = unwrap(state.pendingReports).map(discoveryReport);
+    const previousArrived = unwrap(previous.arrivedReports).map(discoveryReport);
+    const arrived = unwrap(state.arrivedReports).map(discoveryReport);
+    const added = pending.filter((report) => !previousPending.some((old) => old.reportId === report.reportId));
+    const delivered = arrived.filter((report) => !previousArrived.some((old) => old.reportId === report.reportId));
+    const actions = added.map((report) => ({ kind: "queueDiscovery", report }));
+    if (delivered.length > 0) {
+      actions.push({
+        kind: "arriveDiscoveries",
+        time: unwrap(state.now),
+        expected: unwrap(state.importantEvents).map((event) => ({
+          enemyId: event.enemyId,
+          observedAt: unwrap(event.observedAt),
+        })),
+      });
+    }
+    return actions;
+  });
+}
+
 try {
   const scenarioNames = Object.keys(config.scenarioTests);
   runQuint([
@@ -179,6 +212,31 @@ try {
     });
   }
 
+  const discoveryNames = Object.keys(config.discoveryScenarioTests);
+  runQuint([
+    "test",
+    "specs/quint/first-discovery-test.qnt",
+    "--out-itf",
+    join(tempDir, "discovery-{test}_{seq}.itf.json"),
+    "--match",
+    discoveryNames.join("|"),
+    "--seed",
+    "51",
+    "--verbosity",
+    "0",
+  ]);
+  const discoveryTraces = discoveryNames.map((testName) => {
+    const path = readdirSync(tempDir)
+      .map((name) => join(tempDir, name))
+      .find((name) => name.includes(`discovery-${testName}_`));
+    if (!path) throw new Error(`Quint did not write an ITF trace for ${testName}`);
+    return {
+      id: config.discoveryScenarioTests[testName],
+      source: `specs/quint/first-discovery-test.qnt:${testName}`,
+      actions: discoveryActions(readStates(path)),
+    };
+  });
+
   const generated = {
     config: {
       initialSeed: config.initialSeed,
@@ -187,6 +245,7 @@ try {
       zones: config.zones,
     },
     traces,
+    discoveryTraces,
   };
   const output = `export const traceData = ${JSON.stringify(generated, null, 2)} as const;\n`;
   writeFileSync(new URL("./traces.generated.ts", import.meta.url), output);

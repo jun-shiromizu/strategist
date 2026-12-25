@@ -152,6 +152,9 @@ function App() {
   const wasHardInterruptedRef = useRef(false);
 
   const view = useMemo(() => getPlayerView(game), [game]);
+  const latestEvent = [...view.events].reverse().find((event) => event.kind !== "route" || event.firstDiscoveries?.length);
+  const routeEvents = view.events.filter((event) => event.kind === "route" && !event.firstDiscoveries?.length);
+  const latestRouteId = routeEvents.at(-1)?.id;
   const preparing = view.phase === "preparation";
   const hardInterrupted = view.mode === "hard" && !preparing && view.status === "playing" &&
     (paused || infoPanel === "help");
@@ -555,7 +558,7 @@ function App() {
               </p>
             )}
             <div className="latest-event" aria-live="polite">
-              {view.events.at(-1) && <><time>{formatTime(view.events.at(-1)!.time)}</time> {view.events.at(-1)!.text}</>}
+              {latestEvent && <><time>{formatTime(latestEvent.time)}</time> {latestEvent.text}</>}
             </div>
             {mapSelection && (
               <div className="map-prompt scout-prompt" role="status">
@@ -1111,8 +1114,18 @@ function App() {
                 </ul>
               </section>
             )}
-            {infoPanel === "log" && <ul className="event-list">{[...view.events].reverse().map((event) =>
-              <li key={event.id}><time>{formatTime(event.time)}</time><span>{event.text}</span></li>)}</ul>}
+            {infoPanel === "log" && <ul className="event-list">{[...view.events].reverse().map((event) => {
+              if (event.kind === "route" && !event.firstDiscoveries?.length) {
+                return event.id === latestRouteId ? <li className="route-group" key={event.id}>
+                  <details>
+                    <summary>経路観測 {routeEvents.length}件</summary>
+                    <ul className="event-list">{[...routeEvents].reverse().map((route) =>
+                      <li key={route.id}><time>{formatTime(route.time)}</time><span>{route.text}</span></li>)}</ul>
+                  </details>
+                </li> : null;
+              }
+              return <li key={event.id}><time>{formatTime(event.time)}</time><span>{event.text}</span></li>;
+            })}</ul>}
             {infoPanel === "replay" && replay && frame && <>
               <p>{replay.outcome}</p>
               <h3>この時刻の部隊</h3>

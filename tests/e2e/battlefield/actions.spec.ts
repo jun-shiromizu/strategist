@@ -378,8 +378,16 @@ test("BATTLE-021: ハードで斥候の経路観測を帰還後に地図へ反�
   await expect(middle).toHaveAttribute("aria-label", /[0-8]秒前の報告/);
 
   await page.getByRole("button", { name: "戦況記録" }).click();
-  await expect(page.getByRole("dialog", { name: "戦況記録" }))
-    .toContainText(/経路報告：\d+地点を観測、うち\d+地点は異常なし（敵影なし）。観測 06:00:\d{2}〜06:00:\d{2}/);
+  const log = page.getByRole("dialog", { name: "戦況記録" });
+  const summary = log.locator("summary").filter({ hasText: /経路観測 \d+件/ });
+  await expect(summary).toHaveCount(1);
+  const group = summary.locator("..");
+  await expect(group).not.toHaveAttribute("open", "");
+  await summary.click();
+  await expect(group).toHaveAttribute("open", "");
+  await expect(group).toContainText(/経路報告：斥候 scout-\d+。\d+地点を観測、うち\d+地点は異常なし（敵影なし）。観測 06:00:\d{2}〜06:00:\d{2} · 到着 06:00:09/);
+  await summary.press("Enter");
+  await expect(group).not.toHaveAttribute("open", "");
 });
 
 test("BATTLE-022: ハードで定期報告が到着後に部隊の行動と鮮度を更新する", async ({ page }) => {

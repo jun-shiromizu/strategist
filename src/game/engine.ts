@@ -169,6 +169,7 @@ export function createInitialState(
     nextPeriodicReportAt: {},
     observedCells: {},
     enemyObservedAt: {},
+    discoveredEnemyIds: [],
     reportedAttacks: {},
     reportedAttackObservedAt: {},
     unitOutbox: {},
@@ -315,7 +316,6 @@ function addEvent(
 
 function publishEvent(state: GameState, event: GameEvent): void {
   state.events.push(event);
-  if (state.events.length > 100) state.events.shift();
 }
 
 // ハードモードの開戦後は、味方部隊の出来事を伝令が本陣へ届けるまで知らせない。
@@ -550,7 +550,14 @@ function receiveEnemyObservation(state: GameState, observation: EnemyObservation
   ];
 }
 
-function receiveRoute(state: GameState, cells: Record<string, RouteCellObservation> | undefined): void {
+type ArrivedDiscovery = { observation: EnemyObservation; routeEvent?: GameEvent };
+
+function receiveRoute(
+  state: GameState,
+  cells: Record<string, RouteCellObservation> | undefined,
+  source: string,
+  discoveries: ArrivedDiscovery[],
+): void {
   if (state.mode !== "hard" || !cells) return;
   const observations = Object.values(cells).sort((a, b) => a.observedAt - b.observedAt);
   for (const cell of observations) {
@@ -600,8 +607,33 @@ function receiveRoute(state: GameState, cells: Record<string, RouteCellObservati
     const clearCount = observations.filter((cell) => cell.enemies.length === 0).length;
     const first = formatTime(observations[0].observedAt);
     const last = formatTime(observations[observations.length - 1].observedAt);
-    addEvent(state, `経路報告：${observations.length}地点を観測、うち${clearCount}地点は異常なし（敵影なし）。観測 ${first}〜${last}。`);
+    const event: GameEvent = {
+      id: nextId(state, "event"),
+      time: state.time,
+      audience: "player",
+      kind: "route",
+      text: `経路報告：${source}。${observations.length}地点を観測、うち${clearCount}地点は異常なし（敵影なし）。観測 ${first}〜${last} · 到着 ${formatTime(state.time)}。`,
+    };
+    state.replay.events.push(event);
+    publishEvent(state, event);
+    for (const cell of observations) {
+      for (const observation of cell.enemies) discoveries.push({ observation, routeEvent: event });
+    }
   }
+}
+
+function recordArrivedDiscoveries(state: GameState, discoveries: ArrivedDiscovery[]): void {
+  const known = new Set(state.discoveredEnemyIds);
+  discoveries.sort((a, b) => a.observation.observedAt - b.observation.observedAt);
+  for (const { observation, routeEvent } of discoveries) {
+    if (known.has(observation.unitId)) continue;
+    known.add(observation.unitId);
+    if (routeEvent) {
+      (routeEvent.firstDiscoveries ??= []).push(observation.name);
+      routeEvent.text += `初発見：${observation.name}。`;
+    }
+  }
+  state.discoveredEnemyIds = [...known];
 }
 
 function mergeRoute(
@@ -871,7 +903,7 @@ export function dispatchScout(
   return state;
 }
 
-function moveScouts(state: GameState): void {
+function moveScouts(state: GameState, discoveries: ArrivedDiscovery[]): void {
   for (const scout of state.scouts) {
     if (scout.completed) continue;
     const wasReturning = scout.returning;
@@ -910,7 +942,7 @@ function moveScouts(state: GameState): void {
     }
     if (arrived && scout.returning && ((state.mode !== "hard" && !scout.arrivalReport) || wasReturning)) {
       scout.completed = true;
-      receiveRoute(state, scout.routeObservations);
+      receiveRoute(state, scout.routeObservations, `斥候 ${scout.id}`, discoveries);
       addEvent(state, "斥候が本陣へ帰還しました。");
       if (scout.arrivalReport) {
         const report = { ...scout.arrivalReport, arrivedAt: state.time };
@@ -921,7 +953,7 @@ function moveScouts(state: GameState): void {
   }
 }
 
-function moveMessengers(state: GameState): void {
+function moveMessengers(state: GameState, discoveries: ArrivedDiscovery[]): void {
   for (const [messengerIndex, messenger] of state.messengers.entries()) {
     if (messenger.status !== "traveling") continue;
     const intercepted = state.units.some(
@@ -951,12 +983,17 @@ function moveMessengers(state: GameState): void {
     if (messenger.purpose === "status") {
       messenger.status = "arrived";
       receiveStatusReport(state, messenger);
-      receiveRoute(state, messenger.routeObservations);
+      for (const observation of messenger.observations ?? []) discoveries.push({ observation });
+      const sourceUnit = state.units.find((unit) => unit.id === messenger.targetUnitId);
+      const source = sourceUnit
+        ? `${getOfficer(state, sourceUnit.officerId).name}（${sourceUnit.name}）の伝令 ${messenger.id}`
+        : `現況伝令 ${messenger.id}`;
+      receiveRoute(state, messenger.routeObservations, source, discoveries);
       continue;
     }
 
     if (messenger.purpose === "report" && messenger.report) {
-      receiveRoute(state, messenger.routeObservations);
+      receiveRoute(state, messenger.routeObservations, `斥候 ${messenger.scoutId ?? "不明"}の伝令 ${messenger.id}`, discoveries);
       const report: EnemyIntelligenceReport = {
         ...messenger.report,
         scoutContext: messenger.scoutContext,
@@ -965,6 +1002,7 @@ function moveMessengers(state: GameState): void {
       };
       state.reports.push(report);
       receiveEnemyObservation(state, report);
+      discoveries.push({ observation: report });
       messenger.status = "arrived";
       addEvent(state, formatScoutReport(report));
       continue;
@@ -1079,6 +1117,10 @@ function updateLocalObservations(state: GameState): void {
         ...unit.localKnownEnemies.filter((item) => item.unitId !== enemy.id),
         observation,
       ];
+      if (state.mode === "hard" && unit.faction === "player" && unit.isCommander &&
+          !state.discoveredEnemyIds.includes(observation.unitId)) {
+        state.discoveredEnemyIds.push(observation.unitId);
+      }
     }
   }
 }
@@ -1464,8 +1506,10 @@ export function tick(original: GameState): GameState {
   for (const [id, attack] of Object.entries(state.reportedAttacks)) {
     if (state.time - attack.observedAt >= REPORTED_ATTACK_MAX_AGE) delete state.reportedAttacks[id];
   }
-  moveScouts(state);
-  moveMessengers(state);
+  const discoveries: ArrivedDiscovery[] = [];
+  moveScouts(state, discoveries);
+  moveMessengers(state, discoveries);
+  recordArrivedDiscoveries(state, discoveries);
   updateLocalObservations(state);
   updateEncounters(state);
   moveUnits(state);
