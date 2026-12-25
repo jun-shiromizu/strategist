@@ -49,6 +49,11 @@ const checks = {
       mustFail: true,
     },
     {
+      name: "誤実装 stepWithLatestObservationBug → I8",
+      cmd: quint("verify", DISCOVERY_MODEL, "--step", "stepWithLatestObservationBug", "--invariants", "I8_firstDiscoveryUsesArrivedInformation", "--max-steps=5"),
+      mustFail: true,
+    },
+    {
       name: "誤実装 buggyArrivalSkipStep → I5",
       cmd: quint("verify", TEST, "--backend", "tlc", "--main", "info_separation_test", "--init", "courierLivenessInit", "--step", "buggyArrivalSkipStep", "--temporal", "I5_couriersEventuallyReturn"),
       mustFail: true,

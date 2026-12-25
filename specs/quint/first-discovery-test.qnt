@@ -7,10 +7,10 @@ module first_discovery_test {
     actualEnemyIds' = actualEnemyIds,
     knownEnemyIds' = knownEnemyIds,
     directSightHistory' = directSightHistory,
+    directSightBeforeFirstArrival' = directSightBeforeFirstArrival,
     pendingReports' = pendingReports,
     arrivedReports' = arrivedReports,
-    importantEvents' = importantEvents,
-    expectedEvents' = expectedEvents
+    importantEvents' = importantEvents
   }
 
   run scenarioGTest = {
@@ -59,10 +59,10 @@ module first_discovery_test {
 
   run scenarioITest = {
     init
-      .then(queueReport("enemy-a", 1, 2, 1))
-      .then(queueReport("enemy-a", 2, 1, 1))
-      .then(queueReport("enemy-a", 3, 1, 1))
-      .then(arriveReports(1))
+      .then(queueReport("enemy-a", 1, 2, 3))
+      .then(queueReport("enemy-a", 2, 1, 3))
+      .then(queueReport("enemy-a", 3, 1, 3))
+      .then(arriveReports(3))
       .then(assertState(
         importantEvents == Set({ enemyId: "enemy-a", observedAt: 1 })
         and arrivedReports.size() == 3
