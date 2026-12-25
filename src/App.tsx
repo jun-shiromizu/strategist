@@ -149,6 +149,7 @@ function RouteGroup({ events }: { events: ReturnType<typeof getPlayerView>["even
 
 function App() {
   const [game, setGame] = useState<GameState>(() => createInitialState(undefined, "river-three", "easy", "preparation"));
+  const [battleSession, setBattleSession] = useState(0);
   const [selectedMode, setSelectedMode] = useState<GameMode>("easy");
   const [paused, setPaused] = useState(true);
   const [speed, setSpeed] = useState(1);
@@ -458,6 +459,7 @@ function App() {
 
   function resetGame(battleId: BattleId) {
     setGame(createInitialState(undefined, battleId, selectedMode, "preparation"));
+    setBattleSession((current) => current + 1);
     setPaused(true);
     setSpeed(1);
     setSelectedUnitId(null);
@@ -940,7 +942,7 @@ function App() {
             </div>
           )}
           {!frame && view.mode === "hard" && (
-            <details className="combat-reports">
+            <details key={battleSession} className="combat-reports">
               <summary>過去の戦闘報告（{view.reportedAttacks.length}件）</summary>
               {/* eslint-disable-next-line jsx-a11y-x/no-noninteractive-tabindex */}
               <div className="combat-report-list" role="region" aria-label="過去の戦闘報告" tabIndex={0}>

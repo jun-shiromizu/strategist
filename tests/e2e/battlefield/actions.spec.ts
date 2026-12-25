@@ -1,5 +1,19 @@
 import { expect, test } from "../fixtures/game";
 
+test("BATTLE-025: #44-1 同じ戦場を選び直すと戦闘報告一覧が折りたたまれる", async ({ page }) => {
+  await page.goto("/");
+  const briefing = page.getByRole("dialog", { name: "新しい軍議" });
+  await briefing.getByRole("radio", { name: /^ハード/ }).check();
+  await briefing.getByRole("button", { name: /河畔の戦いを開始/ }).click();
+  const details = page.locator(".combat-reports");
+  await details.locator("summary").click();
+  await expect(details).toHaveAttribute("open", "");
+  await page.getByRole("button", { name: "新しい軍議" }).click();
+  await briefing.getByRole("button", { name: /河畔の戦いを開始/ }).click();
+  await expect(details).not.toHaveAttribute("open", "");
+  await expect(details.locator("summary")).toHaveText("過去の戦闘報告（0件）");
+});
+
 for (const [id, width, height] of [["BATTLE-023", 443, 960], ["BATTLE-024", 960, 443]] as const) {
   test(`${id}: #44-1 #44-2 #44-3 #44-4 戦闘報告と凡例が変化しても地図が動かない`, async ({ page }) => {
     await page.setViewportSize({ width, height });

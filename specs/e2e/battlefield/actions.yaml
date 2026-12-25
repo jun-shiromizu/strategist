@@ -1,5 +1,15 @@
 feature: 戦場画面の操作と情報制限
 scenarios:
+  - id: BATTLE-025
+    title: 同じ戦場を選び直すと戦闘報告一覧が折りたたまれる
+    category: regression
+    status: implemented
+    preconditions: [first-visit]
+    steps:
+      - ハードモードで河畔の戦いを選び、戦闘報告一覧を展開する。
+      - 新しい軍議から同じ戦場を選び直す。
+    expected:
+      - 新しい対局では戦闘報告一覧が折りたたまれ、件数が0件になる。
   - id: BATTLE-023
     title: 縦長画面で戦闘報告と凡例が変化しても地図が動かない
     category: regression

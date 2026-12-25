@@ -1046,6 +1046,20 @@ describe("battlefield interface", () => {
     expect(summary.parentElement?.hasAttribute("open")).toBe(false);
   });
 
+  it("#44-1 collapses combat reports when restarting the same hard battle", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    const briefing = screen.getByRole("dialog", { name: "新しい軍議" });
+    await user.click(within(briefing).getByRole("radio", { name: /^ハード/ }));
+    await user.click(within(briefing).getByRole("button", { name: /河畔の戦いを開始/ }));
+    await user.click(screen.getByText("過去の戦闘報告（0件）"));
+    expect(screen.getByText("過去の戦闘報告（0件）").parentElement?.hasAttribute("open")).toBe(true);
+
+    await user.click(screen.getByRole("button", { name: "新しい軍議" }));
+    await user.click(within(screen.getByRole("dialog", { name: "新しい軍議" })).getByRole("button", { name: /河畔の戦いを開始/ }));
+    expect(screen.getByText("過去の戦闘報告（0件）").parentElement?.hasAttribute("open")).toBe(false);
+  });
+
   it("coalesces repeated base-approach banners", async () => {
     const user = userEvent.setup();
     render(<App />);
