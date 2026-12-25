@@ -1095,6 +1095,26 @@ select {
   font: 12px ui-monospace, Consolas, monospace;
 }
 
+.event-list .route-group {
+  display: block;
+}
+
+.route-group summary {
+  cursor: pointer;
+  color: #d3d8c8;
+}
+
+.route-list {
+  max-height: 120px;
+  overflow: auto;
+  margin-top: 8px;
+}
+
+.route-list .event-list {
+  max-height: none;
+  overflow: visible;
+}
+
 @media (max-width: 1000px) {
   .main-layout {
     grid-template-columns: minmax(0, 1fr) 300px;

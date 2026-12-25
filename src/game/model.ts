@@ -170,6 +170,8 @@ export interface GameEvent {
   text: string;
   audience: FactionId | "both" | "internal";
   banner?: string;
+  kind?: "route";
+  firstDiscoveries?: string[];
 }
 
 export interface BattleBanner {
@@ -238,6 +240,7 @@ export interface GameState {
   nextPeriodicReportAt: Record<string, number>;
   observedCells: Record<string, number>;
   enemyObservedAt: Record<string, number>;
+  discoveredEnemyIds: string[];
   reportedAttacks: Record<string, ObservedAttack>;
   reportedAttackObservedAt: Record<string, number>;
   unitOutbox: Record<string, {

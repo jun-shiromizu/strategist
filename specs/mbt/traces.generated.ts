@@ -405,5 +405,141 @@ export const traceData = {
         }
       ]
     }
+  ],
+  "discoveryTraces": [
+    {
+      "id": "scenario-G-known-scout-report",
+      "source": "specs/quint/first-discovery-test.qnt:scenarioGTest",
+      "actions": [
+        {
+          "kind": "queueDiscovery",
+          "report": {
+            "reportId": 1,
+            "enemyId": "enemy-a",
+            "observedAt": 0,
+            "arrivedAt": 1
+          }
+        },
+        {
+          "kind": "arriveDiscoveries",
+          "time": 1,
+          "expected": [
+            {
+              "enemyId": "enemy-a",
+              "observedAt": 0
+            }
+          ]
+        },
+        {
+          "kind": "queueDiscovery",
+          "report": {
+            "reportId": 2,
+            "enemyId": "enemy-a",
+            "observedAt": 1,
+            "arrivedAt": 2
+          }
+        },
+        {
+          "kind": "queueDiscovery",
+          "report": {
+            "reportId": 3,
+            "enemyId": "enemy-b",
+            "observedAt": 2,
+            "arrivedAt": 2
+          }
+        },
+        {
+          "kind": "arriveDiscoveries",
+          "time": 2,
+          "expected": [
+            {
+              "enemyId": "enemy-a",
+              "observedAt": 0
+            },
+            {
+              "enemyId": "enemy-b",
+              "observedAt": 2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "scenario-H-pending-observation",
+      "source": "specs/quint/first-discovery-test.qnt:scenarioHTest",
+      "actions": [
+        {
+          "kind": "queueDiscovery",
+          "report": {
+            "reportId": 1,
+            "enemyId": "enemy-a",
+            "observedAt": 0,
+            "arrivedAt": 2
+          }
+        },
+        {
+          "kind": "queueDiscovery",
+          "report": {
+            "reportId": 2,
+            "enemyId": "enemy-a",
+            "observedAt": 1,
+            "arrivedAt": 1
+          }
+        },
+        {
+          "kind": "arriveDiscoveries",
+          "time": 1,
+          "expected": [
+            {
+              "enemyId": "enemy-a",
+              "observedAt": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "scenario-I-simultaneous-arrival",
+      "source": "specs/quint/first-discovery-test.qnt:scenarioITest",
+      "actions": [
+        {
+          "kind": "queueDiscovery",
+          "report": {
+            "reportId": 1,
+            "enemyId": "enemy-a",
+            "observedAt": 2,
+            "arrivedAt": 3
+          }
+        },
+        {
+          "kind": "queueDiscovery",
+          "report": {
+            "reportId": 2,
+            "enemyId": "enemy-a",
+            "observedAt": 1,
+            "arrivedAt": 3
+          }
+        },
+        {
+          "kind": "queueDiscovery",
+          "report": {
+            "reportId": 3,
+            "enemyId": "enemy-a",
+            "observedAt": 1,
+            "arrivedAt": 3
+          }
+        },
+        {
+          "kind": "arriveDiscoveries",
+          "time": 3,
+          "expected": [
+            {
+              "enemyId": "enemy-a",
+              "observedAt": 1
+            }
+          ]
+        }
+      ]
+    }
   ]
 } as const;

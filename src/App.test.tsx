@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import App from "./App";
@@ -22,6 +22,8 @@ const bannerScenario = vi.hoisted(() => ({
   autonomyOrderDuringDispatch: false,
   pendingDynamicOrder: false,
   staleActiveOrder: false,
+  routeLog: false,
+  routeLogExtra: false,
 }));
 
 vi.mock("./game/engine", async (importOriginal) => {
@@ -30,6 +32,20 @@ vi.mock("./game/engine", async (importOriginal) => {
     ...actual,
     getPlayerView: (state: Parameters<typeof actual.getPlayerView>[0]) => {
       const view = actual.getPlayerView(state);
+      if (bannerScenario.routeLog) {
+        return {
+          ...view,
+          events: [
+            { id: "important", time: 1, text: "先鋒隊が撃破されました。", audience: "player" as const },
+            { id: "route-1", time: 2, text: "経路報告：斥候 scout-1。", audience: "player" as const, kind: "route" as const },
+            { id: "route-2", time: 3, text: "経路報告：斥候 scout-1。", audience: "player" as const, kind: "route" as const },
+            { id: "first", time: 4, text: "経路報告：初発見：敵先鋒。", audience: "player" as const, kind: "route" as const, firstDiscoveries: ["敵先鋒"] },
+            ...(bannerScenario.routeLogExtra
+              ? [{ id: "route-3", time: 5, text: "経路報告：斥候 scout-2。", audience: "player" as const, kind: "route" as const }]
+              : []),
+          ],
+        };
+      }
       if (bannerScenario.pendingDynamicOrder) {
         return {
           ...view,
@@ -264,6 +280,8 @@ afterEach(() => {
   bannerScenario.autonomyOrderDuringDispatch = false;
   bannerScenario.pendingDynamicOrder = false;
   bannerScenario.staleActiveOrder = false;
+  bannerScenario.routeLog = false;
+  bannerScenario.routeLogExtra = false;
 });
 
 async function dismissBattleBriefing(user: ReturnType<typeof userEvent.setup>) {
@@ -276,6 +294,31 @@ function beginBattle() {
 }
 
 describe("battlefield interface", () => {
+  it("通常の経路報告を一行に集約し、重要イベントを残して展開できる", async () => {
+    const user = userEvent.setup();
+    bannerScenario.routeLog = true;
+    render(<App />);
+    await dismissBattleBriefing(user);
+    beginBattle();
+    await user.click(screen.getByRole("button", { name: "戦況記録" }));
+    const dialog = screen.getByRole("dialog", { name: "戦況記録" });
+    const summary = within(dialog).getByText("経路観測 2件");
+    const details = summary.closest("details")!;
+    expect(details.open).toBe(false);
+    expect(within(details).queryByRole("region", { name: "経路観測の報告一覧" })).toBeNull();
+    expect(within(dialog).getByText("先鋒隊が撃破されました。")).toBeTruthy();
+    expect(within(dialog).getByText("経路報告：初発見：敵先鋒。")).toBeTruthy();
+    await user.click(summary);
+    expect(details.open).toBe(true);
+    expect(within(details).getAllByText("経路報告：斥候 scout-1。")).toHaveLength(2);
+    expect(within(details).getByRole("region", { name: "経路観測の報告一覧" }).tabIndex).toBe(0);
+    bannerScenario.routeLogExtra = true;
+    await waitFor(() => expect(within(dialog).getByText("経路観測 3件")).toBe(summary), { timeout: 3000 });
+    expect(details.open).toBe(true);
+    expect(document.activeElement).toBe(summary);
+    await user.click(summary);
+    expect(details.open).toBe(false);
+  });
   it("shows both commanders and their troops on the base tiles", () => {
     render(<App />);
 

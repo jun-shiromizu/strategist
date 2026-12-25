@@ -130,6 +130,23 @@ function formatElapsedTime(seconds: number): string {
   return `${remainingSeconds}秒前`;
 }
 
+function RouteGroup({ events }: { events: ReturnType<typeof getPlayerView>["events"] }) {
+  const [open, setOpen] = useState(false);
+  return <li className="route-group">
+    <details onToggle={(event) => setOpen(event.currentTarget.open)}>
+      <summary>経路観測 {events.length}件</summary>
+      {open && <>
+        {/* スクロール領域をキーボードから操作可能にする。 */}
+        {/* eslint-disable-next-line jsx-a11y-x/no-noninteractive-tabindex */}
+        <div className="route-list" role="region" aria-label="経路観測の報告一覧" tabIndex={0}>
+          <ul className="event-list">{[...events].reverse().map((route) =>
+            <li key={route.id}><time>{formatTime(route.time)}</time><span>{route.text}</span></li>)}</ul>
+        </div>
+      </>}
+    </details>
+  </li>;
+}
+
 function App() {
   const [game, setGame] = useState<GameState>(() => createInitialState(undefined, "river-three", "easy", "preparation"));
   const [selectedMode, setSelectedMode] = useState<GameMode>("easy");
@@ -152,6 +169,9 @@ function App() {
   const wasHardInterruptedRef = useRef(false);
 
   const view = useMemo(() => getPlayerView(game), [game]);
+  const latestEvent = [...view.events].reverse().find((event) => event.kind !== "route" || event.firstDiscoveries?.length);
+  const routeEvents = view.events.filter((event) => event.kind === "route" && !event.firstDiscoveries?.length);
+  const latestRouteId = routeEvents.at(-1)?.id;
   const preparing = view.phase === "preparation";
   const hardInterrupted = view.mode === "hard" && !preparing && view.status === "playing" &&
     (paused || infoPanel === "help");
@@ -359,7 +379,7 @@ function App() {
     }
     if (event.key !== "Tab") return;
     const focusableElements = Array.from(
-      event.currentTarget.querySelectorAll<HTMLElement>("button:not(:disabled), summary"),
+      event.currentTarget.querySelectorAll<HTMLElement>("button:not(:disabled), summary, details[open] > .route-list"),
     );
     const first = focusableElements[0];
     const last = focusableElements[focusableElements.length - 1];
@@ -555,7 +575,7 @@ function App() {
               </p>
             )}
             <div className="latest-event" aria-live="polite">
-              {view.events.at(-1) && <><time>{formatTime(view.events.at(-1)!.time)}</time> {view.events.at(-1)!.text}</>}
+              {latestEvent && <><time>{formatTime(latestEvent.time)}</time> {latestEvent.text}</>}
             </div>
             {mapSelection && (
               <div className="map-prompt scout-prompt" role="status">
@@ -1111,8 +1131,12 @@ function App() {
                 </ul>
               </section>
             )}
-            {infoPanel === "log" && <ul className="event-list">{[...view.events].reverse().map((event) =>
-              <li key={event.id}><time>{formatTime(event.time)}</time><span>{event.text}</span></li>)}</ul>}
+            {infoPanel === "log" && <ul className="event-list">{[...view.events].reverse().map((event) => {
+              if (event.kind === "route" && !event.firstDiscoveries?.length) {
+                return event.id === latestRouteId ? <RouteGroup key="route-group" events={routeEvents} /> : null;
+              }
+              return <li key={event.id}><time>{formatTime(event.time)}</time><span>{event.text}</span></li>;
+            })}</ul>}
             {infoPanel === "replay" && replay && frame && <>
               <p>{replay.outcome}</p>
               <h3>この時刻の部隊</h3>
