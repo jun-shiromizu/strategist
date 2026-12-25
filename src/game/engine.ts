@@ -624,6 +624,7 @@ function receiveRoute(
 }
 
 function recordArrivedDiscoveries(state: GameState, discoveries: ArrivedDiscovery[]): void {
+  if (state.mode !== "hard") return;
   const known = new Set(state.discoveredEnemyIds);
   discoveries.sort((a, b) => a.observation.observedAt - b.observation.observedAt);
   for (const { observation, routeEvent, scoutEvent, statusSource } of discoveries) {
@@ -903,7 +904,8 @@ export function dispatchScout(
     reportedUnitIds: [],
   };
   state.scouts.push(scout);
-  addEvent(state, `本陣から斥候を地点 (${target.x + 1}, ${target.y + 1}) へ派遣しました。（斥候第${state.scouts.length}隊）`);
+  const scoutLabel = state.mode === "hard" ? `（斥候第${state.scouts.length}隊）` : "";
+  addEvent(state, `本陣から斥候を地点 (${target.x + 1}, ${target.y + 1}) へ派遣しました。${scoutLabel}`);
   return state;
 }
 

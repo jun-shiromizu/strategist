@@ -643,7 +643,7 @@ describe("simulation", () => {
 
   it("announces the scout destination without issuing an order to a unit", () => {
     const state = dispatchScout(createInitialState(23), { x: 15, y: 4 });
-    expect(state.events.at(-1)?.text).toBe("本陣から斥候を地点 (16, 5) へ派遣しました。（斥候第1隊）");
+    expect(state.events.at(-1)?.text).toBe("本陣から斥候を地点 (16, 5) へ派遣しました。");
     expect(state.units.filter((unit) => unit.faction === "player").every((unit) => unit.order === null)).toBe(true);
     expect(state.messengers).toHaveLength(0);
   });
@@ -1359,6 +1359,23 @@ describe("hard mode route observations", () => {
     const routeEvent = view.events.find((event) => event.kind === "route");
     expect(routeEvent).toBeDefined();
     expect(routeEvent?.firstDiscoveries).toBeUndefined();
+  });
+
+  it("イージーでは斥候報告にハード専用の初発見表示を追加しない", () => {
+    const state = quietBattle();
+    state.mode = "easy";
+    const home = BATTLES[state.battleId].bases.player;
+    state.messengers.push({
+      id: "scout-report", faction: "player", ...home, destination: home, moveProgress: 0,
+      status: "traveling", purpose: "report", scoutId: "scout-1",
+      report: {
+        unitId: "e1", name: "敵先鋒", x: 8, y: 1, estimatedTroops: 500,
+        observedAt: 0, confidence: 85, estimatedRange: [425, 575],
+      },
+    });
+    const view = getPlayerView(tick(state));
+    expect(view.reports.some((report) => "unitId" in report && report.unitId === "e1")).toBe(true);
+    expect(view.events.some((event) => event.text.includes("初発見"))).toBe(false);
   });
 
   it("現況報告が先に観測した敵は一度だけ初発見を記録し、同着の経路報告を畳む", () => {
