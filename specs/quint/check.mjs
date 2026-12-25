@@ -7,6 +7,8 @@ import { spawnSync } from "node:child_process";
 const QUINT = ["--yes", "@informalsystems/quint@0.35.0"];
 const MODEL = "specs/quint/info-separation.qnt";
 const TEST = "specs/quint/info-separation-test.qnt";
+const DISCOVERY_MODEL = "specs/quint/first-discovery.qnt";
+const DISCOVERY_TEST = "specs/quint/first-discovery-test.qnt";
 const SAFETY =
   "I1_unreportedEnemyHidden,I2_friendlyDisplayNotAheadOfReport,I3_staleReportsDoNotRollback,I4_orderWaitsForCourier,I6_scoutLimitAndUniqueTargets,I7_scoutAndOrderFactsWaitForReport";
 const LIVENESS = ["--backend", "tlc", "--init", "courierLivenessInit", "--step", "step"];
@@ -20,9 +22,16 @@ const checks = {
     { name: "型チェック（モデル）", cmd: quint("typecheck", MODEL) },
     { name: "型チェック（シナリオ）", cmd: quint("typecheck", TEST) },
     { name: "シナリオ", cmd: quint("test", "--backend", "typescript", TEST) },
+    { name: "型チェック（初発見モデル）", cmd: quint("typecheck", DISCOVERY_MODEL) },
+    { name: "型チェック（初発見シナリオ）", cmd: quint("typecheck", DISCOVERY_TEST) },
+    { name: "初発見シナリオ", cmd: quint("test", "--backend", "typescript", DISCOVERY_TEST) },
   ],
   bounded: [
     { name: "有界探索 I1〜I4・I6・I7", cmd: quint("verify", MODEL, "--invariants", SAFETY, "--max-steps=5") },
+    {
+      name: "有界探索 I8（初発見判定）",
+      cmd: quint("verify", DISCOVERY_MODEL, "--invariants", "I8_firstDiscoveryUsesArrivedInformation", "--max-steps=5"),
+    },
     { name: "TLC I5", cmd: quint("verify", MODEL, ...LIVENESS, "--temporal", "I5_couriersEventuallyReturn") },
     // 誤実装は反例が見つかって失敗しなければならない（検査が空虚でないことの確認）。
     { name: "誤実装 leakStep → I1", cmd: mutant("leakStep", "I1_unreportedEnemyHidden", 1), mustFail: true },
@@ -34,6 +43,11 @@ const checks = {
     { name: "誤実装 leakScoutTurnBackStep → I7", cmd: mutant("leakScoutTurnBackStep", "I7_scoutAndOrderFactsWaitForReport", 4), mustFail: true },
     { name: "誤実装 leakOrderArrivalStep → I7", cmd: mutant("leakOrderArrivalStep", "I7_scoutAndOrderFactsWaitForReport", 2), mustFail: true },
     { name: "誤実装 leakOrderPositionStep → I7", cmd: mutant("leakOrderPositionStep", "I7_scoutAndOrderFactsWaitForReport", 2), mustFail: true },
+    {
+      name: "誤実装 stepWithActualStateLeak → I8",
+      cmd: quint("verify", DISCOVERY_MODEL, "--step", "stepWithActualStateLeak", "--invariants", "I8_firstDiscoveryUsesArrivedInformation", "--max-steps=3"),
+      mustFail: true,
+    },
     {
       name: "誤実装 buggyArrivalSkipStep → I5",
       cmd: quint("verify", TEST, "--backend", "tlc", "--main", "info_separation_test", "--init", "courierLivenessInit", "--step", "buggyArrivalSkipStep", "--temporal", "I5_couriersEventuallyReturn"),

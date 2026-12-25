@@ -17,6 +17,7 @@
 | 5. 各派遣の味方伝令は段階を飛ばさず到着・帰還する | `I5_couriersEventuallyReturn` | `scoutReturnTest`, `skipThenRedispatchTest` |
 | 6. 斥候は最大2隊、派遣先重複なし | `I6_scoutLimitAndUniqueTargets` | `scenarioDLimitTest`, `duplicateScoutTargetTest` |
 | 7. 斥候・伝令の位置と命令到達は帰還報告まで既知状態に現れない | `I7_scoutAndOrderFactsWaitForReport` | `scenarioETest`, `scenarioFTest`, `redispatchClearsScoutViewTest` |
+| 8. 敵の初発見イベントは到着済み情報だけで判定する | `I8_firstDiscoveryUsesArrivedInformation`（`first-discovery.qnt`） | `scenarioGTest`, `scenarioHTest`, `scenarioDirectSightTest`, `scenarioITest`（`first-discovery-test.qnt`） |
 
 不変条件1の例外は、自総大将の直接視認だけである。イージー固有の味方視認共有、敵伝令、斥候の捕獲、実際の経路移動はこの段階の対象外。具体例Cの09:55／10:00は順序関係を検査するための離散時刻0／1に対応する。
 
@@ -31,12 +32,18 @@ node specs/quint/check.mjs static
 node specs/quint/check.mjs bounded
 ```
 
+不変条件8は、敵ごとの既知状態、未到着／到着済み報告、初発見イベントを分けた `first-discovery.qnt` で検査する。到着した報告の同時バッチ内では敵ごとに最も早い観測時刻を選び、同時刻の同一敵報告は同じ一つの初発見イベントへ集約する。実状態の敵集合は意図的にモデルに置くが、I8の判定式では参照しない。`first-discovery-test.qnt` のGは既知敵の再通知抑止と別敵の初発見、Hは未到着報告を除外した初発見、`scenarioDirectSightTest` は総大将の直接視認による既知状態、Iは同時到着中の最早観測選択を検査する。`check.mjs bounded` には、実状態を既知集合へ混ぜて初発見を抑止する誤実装の反例検出も含む。
+
 ```sh
 npx --yes @informalsystems/quint@0.35.0 typecheck specs/quint/info-separation-test.qnt
 npx --yes @informalsystems/quint@0.35.0 test specs/quint/info-separation-test.qnt
+npx --yes @informalsystems/quint@0.35.0 typecheck specs/quint/first-discovery-test.qnt
+npx --yes @informalsystems/quint@0.35.0 test specs/quint/first-discovery-test.qnt
 npx --yes @informalsystems/quint@0.35.0 verify specs/quint/info-separation.qnt \
   --invariants I1_unreportedEnemyHidden,I2_friendlyDisplayNotAheadOfReport,I3_staleReportsDoNotRollback,I4_orderWaitsForCourier,I6_scoutLimitAndUniqueTargets,I7_scoutAndOrderFactsWaitForReport \
   --max-steps=5
+npx --yes @informalsystems/quint@0.35.0 verify specs/quint/first-discovery.qnt \
+  --invariants I8_firstDiscoveryUsesArrivedInformation --max-steps=5
 ```
 
 不変条件7は、斥候の実位置・引き返し（`scoutActual`）と、プレイヤーに見せている表示状態（`knownScouts`、`knownOrderDelivered`、`knownOrderPositionShown`）を分けて検査する。斥候の位置・引き返しの表示は斥候報告の到着（`deliverScout`）後に限り、命令到達と命令伝令の位置の表示は命令伝令の帰還完了（`finishOrder`）後に限る（ハードでは帰還後も命令伝令の位置は出さない）。再派遣・再発令時に表示状態を初期化する。派遣した事実と到着見込みは情報漏れの対象外のためモデル化しない。
@@ -81,6 +88,9 @@ npx --yes @informalsystems/quint@0.35.0 verify specs/quint/info-separation-test.
 npx --yes @informalsystems/quint@0.35.0 verify specs/quint/info-separation-test.qnt \
   --main info_separation_test --step leakOrderPositionStep \
   --invariants I7_scoutAndOrderFactsWaitForReport --max-steps=2
+npx --yes @informalsystems/quint@0.35.0 verify specs/quint/first-discovery.qnt \
+  --step stepWithActualStateLeak \
+  --invariants I8_firstDiscoveryUsesArrivedInformation --max-steps=3
 npx --yes @informalsystems/quint@0.35.0 verify specs/quint/info-separation-test.qnt \
   --backend tlc --main info_separation_test --init courierLivenessInit \
   --step buggyArrivalSkipStep --temporal I5_couriersEventuallyReturn
