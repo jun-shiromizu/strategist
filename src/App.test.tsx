@@ -1026,14 +1026,24 @@ describe("battlefield interface", () => {
     }
   });
 
-  it("shows reported combat at its observed positions with its age", () => {
+  it("#44-1 #44-2 shows reported combat at its observed positions and in a collapsed, keyboard-accessible list", async () => {
     bannerScenario.reportedCombat = true;
+    const user = userEvent.setup();
     render(<App />);
+    const briefing = screen.getByRole("dialog", { name: "新しい軍議" });
+    await user.click(within(briefing).getByRole("radio", { name: /^ハード/ }));
+    await user.click(within(briefing).getByRole("button", { name: /河畔の戦いを開始/ }));
     const map = screen.getByRole("img", { name: "情報制限付き戦場マップ" });
     const arrow = map.querySelector(".combat-arrow.reported");
     expect(arrow?.getAttribute("aria-label")).toBe("先鋒隊から敵先鋒への攻撃 · 10秒前の報告");
     expect(screen.getByText("点線は過去の戦闘報告")).toBeTruthy();
-    expect(screen.getByLabelText("過去の戦闘報告").textContent).toBe("先鋒隊 (8, 5) → 敵先鋒 (9, 5) · 10秒前");
+    const summary = screen.getByText("過去の戦闘報告（1件）");
+    expect(summary.parentElement?.hasAttribute("open")).toBe(false);
+    summary.focus();
+    await user.keyboard("{Enter}");
+    expect(screen.getByRole("region", { name: "過去の戦闘報告" }).textContent).toBe("先鋒隊 (8, 5) → 敵先鋒 (9, 5) · 10秒前");
+    await user.keyboard("{Enter}");
+    expect(summary.parentElement?.hasAttribute("open")).toBe(false);
   });
 
   it("coalesces repeated base-approach banners", async () => {

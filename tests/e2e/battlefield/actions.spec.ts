@@ -1,5 +1,59 @@
 import { expect, test } from "../fixtures/game";
 
+for (const [id, width, height] of [["BATTLE-023", 443, 960], ["BATTLE-024", 960, 443]] as const) {
+  test(`${id}: #44-1 #44-2 #44-3 #44-4 戦闘報告と凡例が変化しても地図が動かない`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.clock.install({ time: new Date("2026-01-01T00:00:00Z") });
+    await page.goto("/");
+    await page.clock.pauseAt(new Date("2026-01-02T00:00:00Z"));
+    const briefing = page.getByRole("dialog", { name: "新しい軍議" });
+    await briefing.getByRole("radio", { name: /^ハード/ }).check();
+    await briefing.getByRole("button", { name: /河畔の戦いを開始/ }).click();
+    await page.getByRole("button", { name: "⚔ 開戦" }).click();
+
+    const map = page.getByRole("img", { name: "情報制限付き戦場マップ" });
+    const tile = map.locator(".map-tile").first();
+    const summary = page.locator(".combat-reports summary");
+    const details = page.locator(".combat-reports");
+    const legend = page.getByText("点線は過去の戦闘報告");
+    await expect(summary).toHaveText("過去の戦闘報告（0件）");
+    await expect(details).not.toHaveAttribute("open", "");
+    await expect(legend).toBeHidden();
+    const initialMap = await map.boundingBox();
+    const initialTile = await tile.boundingBox();
+    expect(initialMap).not.toBeNull();
+    expect(initialTile).not.toBeNull();
+    const expectMapStable = async () => {
+      expect(await map.boundingBox()).toEqual(initialMap);
+      expect(await tile.boundingBox()).toEqual(initialTile);
+    };
+
+    await page.clock.runFor(70_000);
+    await expect(summary).toHaveText("過去の戦闘報告（4件）");
+    await expect(legend).toBeVisible();
+    await expectMapStable();
+    await summary.focus();
+    await page.keyboard.press("Enter");
+    await expect(details).toHaveAttribute("open", "");
+    await expectMapStable();
+    await page.clock.runFor(20_000);
+    await expect(summary).toHaveText("過去の戦闘報告（3件）");
+    await expectMapStable();
+    await page.clock.runFor(10_000);
+    await expect(summary).toHaveText("過去の戦闘報告（7件）");
+    await expectMapStable();
+    const list = page.getByRole("region", { name: "過去の戦闘報告" });
+    await expect.poll(() => list.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
+    await list.focus();
+    await page.keyboard.press("End");
+    await expect.poll(() => list.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+    await summary.focus();
+    await page.keyboard.press("Enter");
+    await expect(details).not.toHaveAttribute("open", "");
+    await expectMapStable();
+  });
+}
+
 test("BATTLE-001: 開戦時は未発見の敵を表示しない", async ({ gamePage: page }) => {
   await expect(page.getByText("停止中")).toBeVisible();
   await expect(page.getByRole("img", { name: "情報制限付き戦場マップ" })).toBeVisible();
