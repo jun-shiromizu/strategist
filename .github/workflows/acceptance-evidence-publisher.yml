@@ -1,0 +1,100 @@
+name: Publish acceptance evidence
+
+on:
+  workflow_run:
+    workflows: ["Pull request tests"]
+    types: [completed]
+
+permissions:
+  actions: read
+  contents: read
+  pull-requests: write
+
+jobs:
+  publish:
+    if: github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.head_repository.id != github.event.repository.id
+    runs-on: ubuntu-latest
+    concurrency:
+      group: acceptance-evidence-${{ github.event.workflow_run.head_repository.id }}-${{ github.event.workflow_run.head_branch }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: pull-requests
+        name: Find the current pull request and report artifact
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const run = context.payload.workflow_run;
+            if (!run.head_repository) return;
+            const head = `${run.head_repository.owner.login}:${run.head_branch}`;
+            const pullRequests = await github.paginate(github.rest.pulls.list, {
+              owner, repo, state: 'open', head, per_page: 100,
+            });
+            const matches = pullRequests.filter((pullRequest) =>
+              pullRequest.head.sha === run.head_sha &&
+              pullRequest.head.repo?.id === run.head_repository.id);
+            if (!matches.length) {
+              core.info('現在のhead SHAに一致するオープンPRがないため、証拠を投稿しません。');
+              return;
+            }
+            const artifacts = await github.paginate(github.rest.actions.listWorkflowRunArtifacts, {
+              owner, repo, run_id: run.id, per_page: 100,
+            });
+            const report = artifacts.find((artifact) =>
+              artifact.name === 'acceptance-evidence-report' && !artifact.expired);
+            core.setOutput('pull-request-numbers', matches.map(({ number }) => number).join(','));
+            core.setOutput('has-report', String(Boolean(report)));
+      - name: Download test result artifact
+        if: steps.pull-requests.outputs.pull-request-numbers != '' && steps.pull-requests.outputs.has-report == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: acceptance-evidence-report
+          run-id: ${{ github.event.workflow_run.id }}
+          repository: ${{ github.repository }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: acceptance-evidence-artifact
+      - name: Publish acceptance evidence comments
+        if: steps.pull-requests.outputs.pull-request-numbers != ''
+        uses: actions/github-script@v7
+        env:
+          PULL_REQUEST_NUMBERS: ${{ steps.pull-requests.outputs.pull-request-numbers }}
+          HAS_REPORT: ${{ steps.pull-requests.outputs.has-report }}
+        with:
+          script: |
+            const fs = require('fs');
+            const path = require('path');
+            const { pathToFileURL } = require('url');
+            const { buildEvidenceComment, upsertEvidenceComment } = await import(
+              pathToFileURL(path.join(process.env.GITHUB_WORKSPACE, 'scripts/acceptance-evidence.mjs')).href,
+            );
+            const artifactPath = path.join(process.env.GITHUB_WORKSPACE, 'acceptance-evidence-artifact/acceptance-evidence.json');
+            const artifact = process.env.HAS_REPORT === 'true' && fs.existsSync(artifactPath)
+              ? JSON.parse(fs.readFileSync(artifactPath, 'utf8'))
+              : null;
+            const run = context.payload.workflow_run;
+            const results = artifact?.headSha === run.head_sha ? artifact.results : null;
+            if (artifact && artifact.headSha !== run.head_sha) {
+              core.warning('証拠artifactのhead SHAがworkflow runと異なるため、合否を表示しません。');
+            }
+            const { owner, repo } = context.repo;
+            const body = buildEvidenceComment({
+              results,
+              headSha: run.head_sha,
+              runId: run.id,
+              runUrl: `${context.serverUrl}/${owner}/${repo}/actions/runs/${run.id}`,
+            });
+            for (const number of process.env.PULL_REQUEST_NUMBERS.split(',').map(Number)) {
+              const current = await github.rest.pulls.get({ owner, repo, pull_number: number });
+              if (current.data.head.sha !== run.head_sha) {
+                core.info(`PR #${number} のheadが進んでいるため古い証拠を投稿しません。`);
+                continue;
+              }
+              await upsertEvidenceComment({
+                github,
+                context: { repo: context.repo, issue: { number } },
+                body,
+                headSha: run.head_sha,
+              });

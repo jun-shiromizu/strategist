@@ -11,8 +11,8 @@ function report(assertions) {
   };
 }
 
-function assertion(title, status) {
-  return { fullName: title, title, status };
+function assertion(title, status, fullName = title) {
+  return { fullName, title, status };
 }
 
 describe("acceptance test evidence", () => {
@@ -172,13 +172,28 @@ describe("acceptance test evidence", () => {
 
   it("#45-4 条件ID付きテストがない場合は明示する", () => {
     const body = buildEvidenceComment({
-      results: report([assertion("通常のテスト", "passed")]),
+      results: report([assertion("通常のテスト", "passed", "#45-4 describe 通常のテスト")]),
       headSha: "abc123",
       runId: 12,
       runUrl: "https://github.com/example/repo/actions/runs/12",
     });
 
     expect(body).toContain("このPRには条件ID付きテストがありません。");
+  });
+
+  it("#45-4 テスト名の先頭以外やdescribe名のIDを条件として扱わない", () => {
+    const body = buildEvidenceComment({
+      results: report([
+        assertion("結果を扱う #45-1 ケース", "passed"),
+        assertion("#45-1 #45-2 条件を混同しない", "passed"),
+      ]),
+      headSha: "abc123",
+      runId: 12,
+      runUrl: "https://github.com/example/repo/actions/runs/12",
+    });
+
+    expect(body).toContain("| #45-1 | 合格 |");
+    expect(body).not.toContain("| #45-2 |");
   });
 
   it("#45-5 条件ID付きの失敗テストを不合格として表示する", () => {

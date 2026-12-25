@@ -1,5 +1,5 @@
 export const ACCEPTANCE_EVIDENCE_MARKER = "<!-- acceptance-test-evidence -->";
-const CONDITION_ID_PATTERN = /#\d+-\d+\b/g;
+const CONDITION_ID_PATTERN = /^(#\d+-\d+)(?:\s|$)/;
 
 export function collectConditionResults(results) {
   const conditions = new Map();
@@ -7,14 +7,13 @@ export function collectConditionResults(results) {
   for (const testFile of results.testResults ?? []) {
     for (const assertion of testFile.assertionResults ?? []) {
       const name = assertion.fullName || assertion.title || assertion.name || "";
-      const conditionIds = new Set(name.match(CONDITION_ID_PATTERN) ?? []);
+      const conditionId = CONDITION_ID_PATTERN.exec(assertion.title ?? "")?.[1];
+      if (!conditionId) continue;
 
-      for (const conditionId of conditionIds) {
-        const condition = conditions.get(conditionId) ?? { names: [], statuses: [] };
-        condition.names.push(name);
-        condition.statuses.push(assertion.status);
-        conditions.set(conditionId, condition);
-      }
+      const condition = conditions.get(conditionId) ?? { names: [], statuses: [] };
+      condition.names.push(name);
+      condition.statuses.push(assertion.status);
+      conditions.set(conditionId, condition);
     }
   }
 
