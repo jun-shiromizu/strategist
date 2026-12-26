@@ -265,6 +265,7 @@ function App() {
   const selectedUnit = view.units.find((unit) => unit.id === selectedUnitId);
   const scoutBlocked = view.scoutDispatch.limited && view.scoutDispatch.remaining === 0;
   const mapSelection = wizard === "unit" || wizard === "scout-target" || wizard === "order-target";
+  const [portraitMenuOpen, setPortraitMenuOpen] = useState(false);
   const combatUnits = frame
     ? frame.units.map(({ id, x, y, faction }) => ({ unitId: id, x, y, faction }))
     : [
@@ -502,9 +503,151 @@ function App() {
     setPreviousTroops(new Map());
   }
 
+  const timeControls = (
+    <>
+      {preparing ? (
+        <button className="primary-button" onClick={beginBattle}>⚔ 開戦</button>
+      ) : (
+        <button
+          className="primary-button"
+          onClick={() => setPaused((value) => !value)}
+          disabled={view.status !== "playing"}
+        >
+          {paused ? "▶ 再開" : "Ⅱ 停止"}
+        </button>
+      )}
+      <span className="control-label">進行速度</span>
+      {[1, 2, 4].map((value) => (
+        <button
+          key={value}
+          className={`speed-button ${speed === value ? "active" : ""}`}
+          onClick={() => setSpeed(value)}
+          aria-pressed={speed === value}
+        >
+          {value}x
+        </button>
+      ))}
+    </>
+  );
+
+  const commandButton = (
+    <button className="primary-button command-button" disabled={view.status !== "playing"}
+      onClick={() => { setError(""); setSelectedUnitId(null); setWizard("type"); }}>
+      ＋ 新規軍令
+    </button>
+  );
+
+  const infoButtons = (
+    <>
+      <button className="reset-button" onClick={() => setInfoPanel("units")}>部隊</button>
+      <button className="reset-button" onClick={() => setInfoPanel("reports")}>斥候報告 ({view.reports.length})</button>
+      <button className="reset-button" onClick={() => setInfoPanel("log")}>戦況記録</button>
+      <button className="reset-button" onClick={() => setInfoPanel("battle")}>新しい軍議</button>
+      <button className="reset-button" onClick={() => setInfoPanel("help")}>ヘルプ</button>
+    </>
+  );
+
+  const replayControls = replay && frame ? (
+    <div className={`replay-controls${portrait ? " portrait-replay-bar" : ""}`}>
+      <button
+        onClick={() => setReplayIndex(Math.max(0, frameIndex - 1))}
+        disabled={frameIndex === 0}
+      >前へ</button>
+      {portrait && <strong className="portrait-replay-time">振り返り時刻 {formatTime(frame.time)}</strong>}
+      <label htmlFor="replay-time">時刻を選択</label>
+      <input
+        id="replay-time"
+        type="range"
+        min={0}
+        max={replay.frames.length - 1}
+        value={frameIndex}
+        onChange={(event) => setReplayIndex(Number(event.target.value))}
+        aria-valuetext={formatTime(frame.time)}
+      />
+      <button
+        onClick={() => setReplayIndex(Math.min(replay.frames.length - 1, frameIndex + 1))}
+        disabled={frameIndex === replay.frames.length - 1}
+      >次へ</button>
+    </div>
+  ) : null;
+
+  const replayHeading = replay && frame ? (
+    <>
+      <div className="replay-heading">
+        <h2 id="replay-heading">{view.status === "player-won" ? "勝利" : view.status === "draw" ? "引き分け" : "敗北"} — 戦場の種明かし</h2>
+        {!portrait && <strong>振り返り時刻 {formatTime(frame.time)}</strong>}
+        <button onClick={() => setInfoPanel("replay")}>種明かしの詳細</button>
+      </div>
+      {view.status === "draw" && <p className="replay-outcome">野戦部隊が残っていないため、引き分けとなりました。</p>}
+    </>
+  ) : null;
+
+  const statusNotes = (
+    <>
+      {preparing && !mapSelection && (
+        <p className="preparation-notice" role="status">
+          開戦前：時計は止まっています。初期軍令は開戦時点で部隊に到達済みとなります。斥候は開戦後に派遣できます。
+        </p>
+      )}
+      <div className="latest-event" aria-live="polite">
+        {latestEvent && <><time>{formatTime(latestEvent.time)}</time> {latestEvent.text}</>}
+      </div>
+    </>
+  );
+
+  const mapPrompt = (
+    <>
+      {mapSelection && (
+        <div className="map-prompt scout-prompt" role="status">
+          <strong>{wizard === "unit" ? "命令する武将の部隊を選択" : wizard === "scout-target" ? "斥候の行き先を選択" : `${selectedUnit?.name}の行き先を選択`}</strong>
+          <span>{wizard === "unit" ? "味方の青い部隊を選んでください。" : "マップの地点を選ぶと発令します。"}</span>
+          <button onClick={() => { setWizard(wizard === "unit" || wizard === "scout-target" ? "type" : "policy"); setError(""); }}>戻る</button>
+          <button onClick={() => { setWizard(null); setError(""); }}>取消</button>
+        </div>
+      )}
+      {error && mapSelection && <p className="error-message" role="alert">{error}</p>}
+    </>
+  );
+
+  const mapLegend = (
+    <div className="legend">
+      <span><i className="legend-dot friendly" />味方</span>
+      <span><i className="legend-dot hostile" />{frame ? "敵" : "視認中の敵"}</span>
+      {!frame && <span><i className="legend-dot command-destination" />命令の目的地</span>}
+      <span className={combatArrows.length === 0 ? "legend-placeholder" : undefined} aria-hidden={combatArrows.length === 0}><i className="combat-legend-arrow friendly" />味方の攻撃方向</span>
+      <span className={combatArrows.length === 0 ? "legend-placeholder" : undefined} aria-hidden={combatArrows.length === 0}><i className="combat-legend-arrow hostile" />敵の攻撃方向</span>
+      <span className={!combatArrows.some((arrow) => arrow.observedAt !== null) ? "legend-placeholder" : undefined} aria-hidden={!combatArrows.some((arrow) => arrow.observedAt !== null)}>点線は過去の戦闘報告</span>
+      {!frame && <span><i className="legend-dot reported" />報告された敵（過去）</span>}
+      {!frame && view.mode !== "hard" && <span><i className="legend-dot scout" />斥候</span>}
+      {!frame && view.mode !== "hard" && <span><i className="legend-dot courier" />伝令</span>}
+      {!frame && <span><i className="legend-dot commander" aria-hidden="true">総</i><span>総大将</span></span>}
+    </div>
+  );
+
+  const combatReports = !frame && view.mode === "hard" ? (
+    <details key={battleSession} className="combat-reports">
+      <summary>過去の戦闘報告（{view.reportedAttacks.length}件）</summary>
+      {/* eslint-disable-next-line jsx-a11y-x/no-noninteractive-tabindex */}
+      <div className="combat-report-list" role="region" aria-label="過去の戦闘報告" tabIndex={0}>
+        {view.reportedAttacks.map((attack) => (
+          <span key={`${attack.attackerUnitId}-${attack.targetUnitId}`}>
+            {attack.attackerName} ({attack.attackerPosition.x + 1}, {attack.attackerPosition.y + 1}) → {attack.targetName} ({attack.targetPosition.x + 1}, {attack.targetPosition.y + 1}) · {formatElapsedTime(view.time - attack.observedAt)}
+          </span>
+        ))}
+      </div>
+    </details>
+  ) : null;
+
+  const mapFootnote = (
+    <div className="map-footer">
+      <span>{battle.id === "crossroads-seven" ? "暗い地形は通行できません。　" : ""}{frame ? "両軍の実際の位置と兵力を表示しています。" : view.mode === "hard" ? "実線は本陣が視認中の敵（兵力は推定）、破線は過去の斥候・伝令報告です。" : "実線は味方部隊が視認中の敵（兵力は推定）、破線は過去の斥候報告です。"}</span>
+      <span>本＝味方本陣　敵＝敵本陣</span>
+    </div>
+  );
+
   return (
     <>
-    <main className="game-shell" aria-hidden={hardInterrupted}>
+    <main className={`game-shell${portrait ? " portrait-layout" : ""}`} aria-hidden={hardInterrupted}>
       <header className="topbar">
         <div>
           <p className="eyebrow">見えざる戦場の軍師</p>
@@ -530,113 +673,67 @@ function App() {
         </div>
       </header>
 
-      <section className="controls" aria-label="時間操作">
-        {preparing ? (
-          <button className="primary-button" onClick={beginBattle}>⚔ 開戦</button>
-        ) : (
-          <button
-            className="primary-button"
-            onClick={() => setPaused((value) => !value)}
-            disabled={view.status !== "playing"}
-          >
-            {paused ? "▶ 再開" : "Ⅱ 停止"}
-          </button>
-        )}
-        <span className="control-label">進行速度</span>
-        {[1, 2, 4].map((value) => (
-          <button
-            key={value}
-            className={`speed-button ${speed === value ? "active" : ""}`}
-            onClick={() => setSpeed(value)}
-            aria-pressed={speed === value}
-          >
-            {value}x
-          </button>
-        ))}
-        <button className="primary-button command-button" disabled={view.status !== "playing"}
-          onClick={() => { setError(""); setSelectedUnitId(null); setWizard("type"); }}>
-          ＋ 新規軍令
-        </button>
-        <button className="reset-button" onClick={() => setInfoPanel("units")}>部隊</button>
-        <button className="reset-button" onClick={() => setInfoPanel("reports")}>斥候報告 ({view.reports.length})</button>
-        <button className="reset-button" onClick={() => setInfoPanel("log")}>戦況記録</button>
-        <button className="reset-button" onClick={() => setInfoPanel("battle")}>新しい軍議</button>
-        <button className="reset-button" onClick={() => setInfoPanel("help")}>ヘルプ</button>
-      </section>
-
-      <div className="status-area">
-        {replay && frame ? (
-          <section className="replay-panel" aria-labelledby="replay-heading">
-            <div className="replay-heading">
-              <h2 id="replay-heading">{view.status === "player-won" ? "勝利" : view.status === "draw" ? "引き分け" : "敗北"} — 戦場の種明かし</h2>
-              <strong>振り返り時刻 {formatTime(frame.time)}</strong>
-              <button onClick={() => setInfoPanel("replay")}>種明かしの詳細</button>
+      <section className={`controls${portrait ? " portrait-controls" : ""}`} aria-label="時間操作">
+        {portrait ? (
+          <>
+            <div className="portrait-row">{replay && frame ? replayControls : timeControls}</div>
+            <div className="portrait-row">
+            {!(replay && frame) && commandButton}
+            <button className="reset-button" onClick={() => setInfoPanel("battle")}>新しい軍議</button>
+            <details className="portrait-menu" open={portraitMenuOpen && !mapSelection} onToggle={(event) => setPortraitMenuOpen(event.currentTarget.open)}>
+              <summary>メニュー</summary>
+              <div className="portrait-menu-body">
+                <div className="portrait-menu-buttons">
+                  <button className="reset-button" onClick={() => setInfoPanel("units")}>部隊</button>
+                  <button className="reset-button" onClick={() => setInfoPanel("reports")}>斥候報告 ({view.reports.length})</button>
+                  <button className="reset-button" onClick={() => setInfoPanel("log")}>戦況記録</button>
+                  <button className="reset-button" onClick={() => setInfoPanel("help")}>ヘルプ</button>
+                </div>
+                <p className="portrait-menu-title">{battle.name} · {frame ? "実際の戦場図" : "戦場図"}</p>
+                {replay && frame ? replayHeading : statusNotes}
+                {mapLegend}
+                {mapFootnote}
+                {combatReports}
+              </div>
+            </details>
             </div>
-            {view.status === "draw" && <p className="replay-outcome">野戦部隊が残っていないため、引き分けとなりました。</p>}
-            <div className="replay-controls">
-              <button
-                onClick={() => setReplayIndex(Math.max(0, frameIndex - 1))}
-                disabled={frameIndex === 0}
-              >前へ</button>
-              <label htmlFor="replay-time">時刻を選択</label>
-              <input
-                id="replay-time"
-                type="range"
-                min={0}
-                max={replay.frames.length - 1}
-                value={frameIndex}
-                onChange={(event) => setReplayIndex(Number(event.target.value))}
-                aria-valuetext={formatTime(frame.time)}
-              />
-              <button
-                onClick={() => setReplayIndex(Math.min(replay.frames.length - 1, frameIndex + 1))}
-                disabled={frameIndex === replay.frames.length - 1}
-              >次へ</button>
-            </div>
-          </section>
+          </>
         ) : (
           <>
-            {preparing && !mapSelection && (
-              <p className="preparation-notice" role="status">
-                開戦前：時計は止まっています。初期軍令は開戦時点で部隊に到達済みとなります。斥候は開戦後に派遣できます。
-              </p>
-            )}
-            <div className="latest-event" aria-live="polite">
-              {latestEvent && <><time>{formatTime(latestEvent.time)}</time> {latestEvent.text}</>}
-            </div>
-            {mapSelection && (
-              <div className="map-prompt scout-prompt" role="status">
-                <strong>{wizard === "unit" ? "命令する武将の部隊を選択" : wizard === "scout-target" ? "斥候の行き先を選択" : `${selectedUnit?.name}の行き先を選択`}</strong>
-                <span>{wizard === "unit" ? "味方の青い部隊を選んでください。" : "マップの地点を選ぶと発令します。"}</span>
-                <button onClick={() => { setWizard(wizard === "unit" || wizard === "scout-target" ? "type" : "policy"); setError(""); }}>戻る</button>
-                <button onClick={() => { setWizard(null); setError(""); }}>取消</button>
-              </div>
-            )}
-            {error && mapSelection && <p className="error-message" role="alert">{error}</p>}
+            {timeControls}
+            {commandButton}
+            {infoButtons}
           </>
         )}
-      </div>
+      </section>
+
+      {portrait ? (
+        mapSelection && view.status === "playing" && <div className="status-area">{mapPrompt}</div>
+      ) : (
+        <div className="status-area">
+          {replay && frame ? (
+            <section className="replay-panel" aria-labelledby="replay-heading">
+              {replayHeading}
+              {replayControls}
+            </section>
+          ) : (
+            <>
+              {statusNotes}
+              {mapPrompt}
+            </>
+          )}
+        </div>
+      )}
 
       <div className="main-layout">
         <section className="map-panel">
-          <div className="panel-heading">
+          {!portrait && <div className="panel-heading">
             <div>
               <p className="eyebrow">BATTLEFIELD</p>
               <h2>{battle.name} · {frame ? "実際の戦場図" : "戦場図"}{battle.id === "crossroads-seven" && <small className="terrain-hint">（暗色は通行不可）</small>}</h2>
             </div>
-            <div className="legend">
-              <span><i className="legend-dot friendly" />味方</span>
-              <span><i className="legend-dot hostile" />{frame ? "敵" : "視認中の敵"}</span>
-              {!frame && <span><i className="legend-dot command-destination" />命令の目的地</span>}
-              <span className={combatArrows.length === 0 ? "legend-placeholder" : undefined} aria-hidden={combatArrows.length === 0}><i className="combat-legend-arrow friendly" />味方の攻撃方向</span>
-              <span className={combatArrows.length === 0 ? "legend-placeholder" : undefined} aria-hidden={combatArrows.length === 0}><i className="combat-legend-arrow hostile" />敵の攻撃方向</span>
-              <span className={!combatArrows.some((arrow) => arrow.observedAt !== null) ? "legend-placeholder" : undefined} aria-hidden={!combatArrows.some((arrow) => arrow.observedAt !== null)}>点線は過去の戦闘報告</span>
-              {!frame && <span><i className="legend-dot reported" />報告された敵（過去）</span>}
-              {!frame && view.mode !== "hard" && <span><i className="legend-dot scout" />斥候</span>}
-              {!frame && view.mode !== "hard" && <span><i className="legend-dot courier" />伝令</span>}
-              {!frame && <span><i className="legend-dot commander" aria-hidden="true">総</i><span>総大将</span></span>}
-            </div>
-          </div>
+            {mapLegend}
+          </div>}
 
           <div className="map-scroll">
             <svg
@@ -967,23 +1064,8 @@ function App() {
               {bannerQueue[0].text}
             </div>
           )}
-          {!frame && view.mode === "hard" && (
-            <details key={battleSession} className="combat-reports">
-              <summary>過去の戦闘報告（{view.reportedAttacks.length}件）</summary>
-              {/* eslint-disable-next-line jsx-a11y-x/no-noninteractive-tabindex */}
-              <div className="combat-report-list" role="region" aria-label="過去の戦闘報告" tabIndex={0}>
-                {view.reportedAttacks.map((attack) => (
-                  <span key={`${attack.attackerUnitId}-${attack.targetUnitId}`}>
-                    {attack.attackerName} ({attack.attackerPosition.x + 1}, {attack.attackerPosition.y + 1}) → {attack.targetName} ({attack.targetPosition.x + 1}, {attack.targetPosition.y + 1}) · {formatElapsedTime(view.time - attack.observedAt)}
-                  </span>
-                ))}
-              </div>
-            </details>
-          )}
-          <div className="map-footer">
-            <span>{battle.id === "crossroads-seven" ? "暗い地形は通行できません。　" : ""}{frame ? "両軍の実際の位置と兵力を表示しています。" : view.mode === "hard" ? "実線は本陣が視認中の敵（兵力は推定）、破線は過去の斥候・伝令報告です。" : "実線は味方部隊が視認中の敵（兵力は推定）、破線は過去の斥候報告です。"}</span>
-            <span>本＝味方本陣　敵＝敵本陣</span>
-          </div>
+          {!portrait && combatReports}
+          {!portrait && mapFootnote}
         </section>
 
       </div>

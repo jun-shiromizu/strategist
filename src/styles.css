@@ -1484,3 +1484,158 @@ select {
   align-items: flex-start;
   margin: 6px 0;
 }
+
+/* 縦長画面: 上部の操作部の下にマップを画面幅いっぱいで表示し、他はメニューへ退避する */
+.game-shell.portrait-layout {
+  display: block;
+  height: auto;
+  min-height: 100dvh;
+  padding: 4px 0 8px;
+}
+
+.portrait-layout .topbar,
+.portrait-layout .controls,
+.portrait-layout .status-area {
+  padding-left: 8px;
+  padding-right: 8px;
+}
+
+.portrait-layout .topbar {
+  min-height: 70px;
+}
+
+.portrait-layout .status-area {
+  height: auto;
+}
+
+.portrait-layout .controls {
+  position: relative;
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+
+.portrait-layout .main-layout {
+  display: block;
+  padding-top: 4px;
+}
+
+.portrait-layout .map-panel {
+  display: block;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.portrait-layout .map-scroll {
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+}
+
+.portrait-layout .battlefield {
+  width: 100%;
+  height: auto;
+}
+
+.portrait-layout .controls {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.portrait-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-height: 38px;
+}
+
+.portrait-replay-bar {
+  flex: 1 1 100%;
+  flex-wrap: nowrap;
+  gap: 6px;
+  min-width: 0;
+  font-size: 12px;
+}
+
+.portrait-replay-bar label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.portrait-replay-bar input[type="range"] {
+  flex: 1 1 60px;
+  min-width: 0;
+}
+
+.portrait-replay-time {
+  color: #f1e4b7;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.portrait-replay-bar button {
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: #304638;
+  color: #e8e4d7;
+  padding: 6px 10px;
+}
+
+.portrait-menu {
+  flex: none;
+}
+
+.portrait-menu summary {
+  display: inline-block;
+  min-height: 34px;
+  padding: 7px 12px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: #e8e4d7;
+  cursor: pointer;
+}
+
+.portrait-menu-body {
+  position: absolute;
+  z-index: 5;
+  left: 8px;
+  right: 8px;
+  top: 100%;
+  max-height: 70dvh;
+  overflow: auto;
+  display: grid;
+  gap: 8px;
+  margin-top: 6px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: #1b2821;
+}
+
+.portrait-menu-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.portrait-menu-title {
+  margin: 0;
+  color: #e9e4d5;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.portrait-menu .legend {
+  max-width: none;
+  justify-content: flex-start;
+}
+
+.portrait-menu .replay-heading h2 {
+  font-size: 14px;
+}
