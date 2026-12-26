@@ -1249,4 +1249,117 @@ describe("portrait map rotation", () => {
     await user.click(tile);
     expect(screen.getByText(/本陣から斥候を地点 \(6, 7\) へ派遣しました/)).toBeTruthy();
   });
+
+  it("#69-1 縦長画面ではマップが見出し・凡例を介さず操作部の直下に置かれる", () => {
+    installOrientation(true);
+    const { container } = render(<App />);
+
+    expect(container.querySelector(".game-shell")?.classList.contains("portrait-layout")).toBe(true);
+    expect(container.querySelector(".map-panel > .panel-heading")).toBeNull();
+    expect(container.querySelector(".map-panel > .map-scroll > svg.battlefield")).toBeTruthy();
+    expect(container.querySelector(".map-panel .legend, .map-panel .map-footer")).toBeNull();
+  });
+
+  it("#69-2 縦長画面でも常時表示の操作部が使える", async () => {
+    installOrientation(true);
+    const user = userEvent.setup();
+    render(<App />);
+    await dismissBattleBriefing(user);
+
+    const controls = screen.getByRole("region", { name: "時間操作" });
+    expect(screen.getByRole("heading", { level: 1 })).toBeTruthy();
+    expect(within(screen.getByRole("banner")).getByText(/モード：/)).toBeTruthy();
+    expect(within(screen.getByRole("banner")).getByText("開戦前")).toBeTruthy();
+    expect(within(controls).getByText("進行速度")).toBeTruthy();
+    beginBattle();
+    expect(screen.getByText("進行中")).toBeTruthy();
+    await user.click(within(controls).getByRole("button", { name: "2x" }));
+    expect(within(controls).getByRole("button", { name: "2x" }).getAttribute("aria-pressed")).toBe("true");
+    await user.click(within(controls).getByRole("button", { name: /停止/ }));
+    expect(screen.getByText("停止中")).toBeTruthy();
+    await user.click(within(controls).getByRole("button", { name: /新規軍令/ }));
+    expect(screen.getByRole("dialog", { name: "新規軍令" })).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "軍令を閉じる" }));
+    await user.click(within(controls).getByRole("button", { name: "新しい軍議" }));
+    expect(screen.getByRole("dialog", { name: "新しい軍議" })).toBeTruthy();
+  });
+
+  it("#69-3 縦長画面で退避した部隊・斥候報告・戦況記録・ヘルプ・凡例・過去の戦闘報告にメニューから到達できる", async () => {
+    installOrientation(true);
+    const user = userEvent.setup();
+    const { container } = render(<App />);
+    await dismissBattleBriefing(user);
+
+    const menu = container.querySelector("details.portrait-menu")!;
+    expect(menu.hasAttribute("open")).toBe(false);
+    await user.click(within(menu as HTMLElement).getByText("メニュー"));
+    expect(menu.hasAttribute("open")).toBe(true);
+    expect(within(menu as HTMLElement).getByText("味方")).toBeTruthy();
+    expect(menu.querySelector(".map-footer")).toBeTruthy();
+    expect(menu.querySelector(".latest-event")).toBeTruthy();
+    for (const [name, dialogName] of [["部隊", "味方部隊"], [/斥候報告/, "斥候報告"], ["戦況記録", "戦況記録"], ["ヘルプ", "ヘルプ"]] as const) {
+      await user.click(within(menu as HTMLElement).getByRole("button", { name }));
+      const dialog = screen.getByRole("dialog");
+      expect(within(dialog).getByRole("heading", { name: dialogName })).toBeTruthy();
+      await user.click(within(dialog).getByRole("button", { name: "閉じる" }));
+    }
+  });
+
+  it("#69-3 縦長画面のハードでは過去の戦闘報告がメニュー内にある", () => {
+    installOrientation(true);
+    const { container } = render(<App />);
+    const dialog = screen.getByRole("dialog", { name: "新しい軍議" });
+    fireEvent.click(within(dialog).getByRole("radio", { name: /ハード/ }));
+    fireEvent.click(within(dialog).getByRole("button", { name: /田字路の戦いを開始/ }));
+
+    const reports = container.querySelector("details.combat-reports");
+    expect(reports).toBeTruthy();
+    expect(reports?.closest("details.portrait-menu")).toBeTruthy();
+  });
+
+  it("#69-4 終局後は種明かしの時刻選択バーが操作部に出て、マップの大きさは変わらない", () => {
+    installOrientation(true);
+    bannerScenario.forceDraw = true;
+    vi.useFakeTimers();
+    try {
+      const { container } = render(<App />);
+      fireEvent.click(within(screen.getByRole("dialog", { name: "新しい軍議" })).getByRole("button", { name: /田字路の戦いを開始/ }));
+      const mapBefore = container.querySelector("svg.battlefield")!;
+      const before = [mapBefore.getAttribute("viewBox"), mapBefore.getAttribute("class"), mapBefore.parentElement?.className];
+      expect(screen.queryByLabelText("時刻を選択")).toBeNull();
+
+      fireEvent.click(screen.getByRole("button", { name: /開戦/ }));
+      act(() => { vi.advanceTimersByTime(1000); });
+
+      const controls = screen.getByRole("region", { name: "時間操作" });
+      expect(within(controls).getByLabelText("時刻を選択")).toBeTruthy();
+      expect(within(controls).getByRole("button", { name: "前へ" })).toBeTruthy();
+      expect(within(controls).getByRole("button", { name: "次へ" })).toBeTruthy();
+      expect(within(controls).getByText(/振り返り時刻/)).toBeTruthy();
+      expect(within(controls).queryByRole("button", { name: /新規軍令/ })).toBeNull();
+      expect(within(controls).queryByText("進行速度")).toBeNull();
+      expect(within(controls).getByRole("button", { name: "新しい軍議" })).toBeTruthy();
+      const mapAfter = container.querySelector("svg.battlefield")!;
+      expect([mapAfter.getAttribute("viewBox"), mapAfter.getAttribute("class"), mapAfter.parentElement?.className]).toEqual(before);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("#69-5 横長画面では従来通り操作部・見出し・凡例が常時表示される", async () => {
+    installOrientation(false);
+    const user = userEvent.setup();
+    const { container } = render(<App />);
+    await dismissBattleBriefing(user);
+
+    expect(container.querySelector(".portrait-menu")).toBeNull();
+    expect(container.querySelector(".game-shell")?.classList.contains("portrait-layout")).toBe(false);
+    const controls = screen.getByRole("region", { name: "時間操作" });
+    for (const name of [/開戦/, /新規軍令/, /部隊/, /斥候報告/, "戦況記録", "新しい軍議", "ヘルプ"]) {
+      expect(within(controls).getByRole("button", { name })).toBeTruthy();
+    }
+    expect(container.querySelector(".map-panel > .panel-heading .legend")).toBeTruthy();
+    expect(container.querySelector(".map-panel > .map-footer")).toBeTruthy();
+    expect(container.querySelector(".status-area .latest-event")).toBeTruthy();
+  });
 });

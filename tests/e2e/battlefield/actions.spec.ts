@@ -30,6 +30,8 @@ for (const [id, width, height] of [["BATTLE-023", 443, 960], ["BATTLE-024", 960,
     const summary = page.locator(".combat-reports summary");
     const details = page.locator(".combat-reports");
     const legend = page.getByText("点線は過去の戦闘報告");
+    // 縦長では過去の戦闘報告と凡例がメニューに退避している
+    if (height > width) await page.getByText("メニュー", { exact: true }).click();
     await expect(summary).toHaveText("過去の戦闘報告（0件）");
     await expect(details).not.toHaveAttribute("open", "");
     await expect(legend).toBeHidden();
