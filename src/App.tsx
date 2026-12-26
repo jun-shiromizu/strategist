@@ -32,6 +32,8 @@ import {
 } from "./bannerQueue";
 
 const CELL = 38;
+// 縦長では最下段の部隊ラベル（兵数・報告経過時間）が収まるよう下に余白を取る
+const PORTRAIT_LABEL_MARGIN = 28;
 
 const PORTRAIT_QUERY = "(orientation: portrait)";
 
@@ -640,7 +642,7 @@ function App() {
             <svg
               className={`battlefield${portrait ? " portrait" : ""}`}
               data-orientation={portrait ? "portrait" : "landscape"}
-              viewBox={`0 0 ${mapCols * CELL} ${mapRows * CELL}`}
+              viewBox={`0 0 ${mapCols * CELL} ${mapRows * CELL + (portrait ? PORTRAIT_LABEL_MARGIN : 0)}`}
               role="img"
               aria-label={frame ? `実際の戦場マップ ${formatTime(frame.time)}` : "情報制限付き戦場マップ"}
             >

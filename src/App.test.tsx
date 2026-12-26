@@ -1181,7 +1181,7 @@ describe("portrait map rotation", () => {
     const { container } = render(<App />);
 
     const { player, enemy } = basePositions(container);
-    expect(container.querySelector("svg.battlefield")?.getAttribute("viewBox")).toBe("0 0 456 760");
+    expect(container.querySelector("svg.battlefield")?.getAttribute("viewBox")).toBe("0 0 456 788");
     expect(player.y).toBeGreaterThan(enemy.y);
   });
 
@@ -1243,7 +1243,10 @@ describe("portrait map rotation", () => {
     await user.click(screen.getByRole("button", { name: "斥候を派遣" }));
     await user.click(screen.getByLabelText("11,1 河川"));
     expect(screen.getByRole("alert").textContent).toContain("河川は通行できません");
-    await user.click(screen.getByLabelText("6,7 街道"));
+    const tile = screen.getByLabelText("6,7 街道");
+    const rect = tile.querySelector("rect")!;
+    expect([rect.getAttribute("x"), rect.getAttribute("y")]).toEqual(["228", "532"]);
+    await user.click(tile);
     expect(screen.getByText(/本陣から斥候を地点 \(6, 7\) へ派遣しました/)).toBeTruthy();
   });
 });
