@@ -1143,3 +1143,107 @@ describe("battlefield interface", () => {
     }
   });
 });
+
+describe("portrait map rotation", () => {
+  const listeners = new Set<(event: MediaQueryListEvent) => void>();
+  let portrait = false;
+
+  function installOrientation(initialPortrait: boolean) {
+    portrait = initialPortrait;
+    listeners.clear();
+    window.matchMedia = ((query: string) => ({
+      get matches() { return query.includes("portrait") ? portrait : false; },
+      media: query,
+      addEventListener: (_: string, listener: (event: MediaQueryListEvent) => void) => listeners.add(listener),
+      removeEventListener: (_: string, listener: (event: MediaQueryListEvent) => void) => listeners.delete(listener),
+    })) as unknown as typeof window.matchMedia;
+  }
+
+  function rotateTo(nextPortrait: boolean) {
+    portrait = nextPortrait;
+    act(() => { listeners.forEach((listener) => listener({ matches: nextPortrait } as MediaQueryListEvent)); });
+  }
+
+  function basePositions(container: HTMLElement) {
+    const read = (selector: string) => {
+      const rect = container.querySelector(selector)!;
+      return { x: Number(rect.getAttribute("x")), y: Number(rect.getAttribute("y")) };
+    };
+    return { player: read(".friendly-base"), enemy: read(".enemy-base") };
+  }
+
+  afterEach(() => {
+    delete (window as { matchMedia?: unknown }).matchMedia;
+  });
+
+  it("#23-1 縦長画面では自軍本陣が下、敵本陣が上に描かれる", () => {
+    installOrientation(true);
+    const { container } = render(<App />);
+
+    const { player, enemy } = basePositions(container);
+    expect(container.querySelector("svg.battlefield")?.getAttribute("viewBox")).toBe("0 0 456 760");
+    expect(player.y).toBeGreaterThan(enemy.y);
+  });
+
+  it("#23-2 横長画面では従来通り左が自軍、右が敵軍で描かれる", () => {
+    installOrientation(false);
+    const { container } = render(<App />);
+
+    const { player, enemy } = basePositions(container);
+    expect(container.querySelector("svg.battlefield")?.getAttribute("viewBox")).toBe("0 0 760 456");
+    expect(player.x).toBeLessThan(enemy.x);
+    expect(player.y).toBe(enemy.y);
+  });
+
+  it("#23-3 対局中に縦横を切り替えても表示が追従し、対局状態は変わらない", async () => {
+    installOrientation(false);
+    const user = userEvent.setup();
+    const { container } = render(<App />);
+    await dismissBattleBriefing(user);
+    beginBattle();
+    const before = screen.getAllByRole("button", { name: /を選択$/ }).map((node) => node.getAttribute("aria-label"));
+    const time = within(screen.getByRole("banner")).getByText(/^\d\d:\d\d:\d\d$/).textContent;
+
+    rotateTo(true);
+    expect(container.querySelector("svg.battlefield")?.getAttribute("data-orientation")).toBe("portrait");
+    expect(basePositions(container).player.y).toBeGreaterThan(basePositions(container).enemy.y);
+    expect(screen.getAllByRole("button", { name: /を選択$/ }).map((node) => node.getAttribute("aria-label"))).toEqual(before);
+    expect(within(screen.getByRole("banner")).getByText(time!)).toBeTruthy();
+    expect(screen.getByText("進行中")).toBeTruthy();
+
+    rotateTo(false);
+    expect(container.querySelector("svg.battlefield")?.getAttribute("data-orientation")).toBe("landscape");
+    expect(basePositions(container).player.x).toBeLessThan(basePositions(container).enemy.x);
+  });
+
+  it("#23-4 縦長でも文字とアイコンは回転させず正立して描かれる", () => {
+    installOrientation(true);
+    const { container } = render(<App />);
+
+    expect(container.querySelector("svg.battlefield [transform*='rotate']")).toBeNull();
+    expect(container.querySelector("svg.battlefield[style*='rotate']")).toBeNull();
+    const commander = screen.getByLabelText("総大将 劉烈 兵力100");
+    expect(within(commander).getByText("総")).toBeTruthy();
+    expect(commander.getAttribute("transform")).toMatch(/^translate\(/);
+  });
+
+  it("#23-5 縦長表示でのクリックが元の座標として解釈される（目的地指定・部隊選択）", async () => {
+    installOrientation(true);
+    const user = userEvent.setup();
+    render(<App />);
+    await dismissBattleBriefing(user);
+
+    await user.click(screen.getByRole("button", { name: /中軍・.*を選択/ }));
+    const dialog = screen.getByRole("dialog", { name: "命令を選択" });
+    expect(within(dialog).getByRole("group", { name: "中軍の状態" })).toBeTruthy();
+    await user.click(within(dialog).getByRole("button", { name: "取消" }));
+
+    beginBattle();
+    await user.click(screen.getByRole("button", { name: /新規軍令/ }));
+    await user.click(screen.getByRole("button", { name: "斥候を派遣" }));
+    await user.click(screen.getByLabelText("11,1 河川"));
+    expect(screen.getByRole("alert").textContent).toContain("河川は通行できません");
+    await user.click(screen.getByLabelText("6,7 街道"));
+    expect(screen.getByText(/本陣から斥候を地点 \(6, 7\) へ派遣しました/)).toBeTruthy();
+  });
+});
