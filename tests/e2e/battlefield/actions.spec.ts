@@ -165,7 +165,7 @@ test("BATTLE-006: 斥候の発見は報告が到着するまで表示されな�
   await expect(report).toContainText("1分6秒前の情報");
 });
 
-test("BATTLE-025: #69-1 #69-4 縦長画面でマップが画面幅いっぱいで、終局前後も実寸が変わらない", async ({ gamePage: page }) => {
+test("BATTLE-026: #69-1 #69-4 縦長画面でマップが画面幅いっぱいで、終局前後も実寸が変わらない", async ({ gamePage: page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   // スクロール位置に依存しないよう、文書上の座標で比較する
   const mapRect = () => page.locator("svg.battlefield").evaluate((element) => {
@@ -238,6 +238,8 @@ test("BATTLE-010: 縦長画面でも凡例の説明を最後まで読める", as
   await page.setViewportSize({ width: 360, height: 700 });
   const footer = page.locator(".map-footer");
 
+  await page.getByText("メニュー", { exact: true }).click();
+  await expect(footer).toBeVisible();
   await expect(footer).toContainText("敵＝敵本陣");
   await expect.poll(() => footer.evaluate((element) => {
     const content = [element, ...element.querySelectorAll("span")];
