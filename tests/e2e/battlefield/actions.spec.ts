@@ -165,6 +165,36 @@ test("BATTLE-006: 斥候の発見は報告が到着するまで表示されな�
   await expect(report).toContainText("1分6秒前の情報");
 });
 
+test("BATTLE-025: #69-1 #69-4 縦長画面でマップが画面幅いっぱいで、終局前後も実寸が変わらない", async ({ gamePage: page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  // スクロール位置に依存しないよう、文書上の座標で比較する
+  const mapRect = () => page.locator("svg.battlefield").evaluate((element) => {
+    const rect = element.getBoundingClientRect();
+    return { x: rect.x + window.scrollX, y: rect.y + window.scrollY, width: rect.width, height: rect.height };
+  });
+  const before = await mapRect();
+  expect(before.x).toBe(0);
+  expect(before.width).toBe(390);
+
+  await page.getByText("メニュー", { exact: true }).click();
+  await page.getByRole("button", { name: /新規軍令/ }).click();
+  await page.getByRole("button", { name: "武将に命令" }).click();
+  await expect(page.locator("details.portrait-menu")).not.toHaveAttribute("open", "");
+  await page.locator('g[aria-label^="中軍・"]').click();
+  await page.getByRole("button", { name: "攻撃せよ" }).click();
+  await page.getByRole("button", { name: "敵を見たら撃破した上で作戦遂行せよ" }).click();
+  await page.locator('g[aria-label="19,7 平地"]').click();
+  await page.getByRole("button", { name: "▶ 再開" }).click();
+  await page.clock.runFor(333_000);
+
+  const controls = page.getByRole("region", { name: "時間操作" });
+  await expect(controls.getByLabel("時刻を選択")).toBeVisible();
+  await expect(controls.getByText(/振り返り時刻/)).toBeVisible();
+  await expect(page.getByRole("img", { name: /実際の戦場マップ/ })).toBeVisible();
+  const after = await mapRect();
+  expect(after).toEqual(before);
+});
+
 test("BATTLE-007: 終戦後に実際の戦場と記録を振り返る", async ({ gamePage: page }) => {
   await page.getByRole("button", { name: /新規軍令/ }).click();
   await page.getByRole("button", { name: "武将に命令" }).click();

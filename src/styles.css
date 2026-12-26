@@ -1500,6 +1500,14 @@ select {
   padding-right: 8px;
 }
 
+.portrait-layout .topbar {
+  min-height: 70px;
+}
+
+.portrait-layout .status-area {
+  height: auto;
+}
+
 .portrait-layout .controls {
   position: relative;
   padding-top: 6px;
@@ -1531,8 +1539,22 @@ select {
   height: auto;
 }
 
+.portrait-layout .controls {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.portrait-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-height: 38px;
+}
+
 .portrait-replay-bar {
   flex: 1 1 100%;
+  flex-wrap: nowrap;
   gap: 6px;
   min-width: 0;
   font-size: 12px;

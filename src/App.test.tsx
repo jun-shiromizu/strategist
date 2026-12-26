@@ -1305,6 +1305,22 @@ describe("portrait map rotation", () => {
     }
   });
 
+  it("#69-3 縦長画面でメニューを開いたままマップ選択へ進むとメニューが閉じる", async () => {
+    installOrientation(true);
+    const user = userEvent.setup();
+    const { container } = render(<App />);
+    await dismissBattleBriefing(user);
+    beginBattle();
+
+    const menu = container.querySelector("details.portrait-menu")!;
+    await user.click(within(menu as HTMLElement).getByText("メニュー"));
+    expect(menu.hasAttribute("open")).toBe(true);
+    await user.click(screen.getByRole("button", { name: /新規軍令/ }));
+    await user.click(screen.getByRole("button", { name: "斥候を派遣" }));
+    expect(screen.getByText("斥候の行き先を選択")).toBeTruthy();
+    expect(menu.hasAttribute("open")).toBe(false);
+  });
+
   it("#69-3 縦長画面のハードでは過去の戦闘報告がメニュー内にある", () => {
     installOrientation(true);
     const { container } = render(<App />);

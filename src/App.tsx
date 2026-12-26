@@ -265,6 +265,7 @@ function App() {
   const selectedUnit = view.units.find((unit) => unit.id === selectedUnitId);
   const scoutBlocked = view.scoutDispatch.limited && view.scoutDispatch.remaining === 0;
   const mapSelection = wizard === "unit" || wizard === "scout-target" || wizard === "order-target";
+  const [portraitMenuOpen, setPortraitMenuOpen] = useState(false);
   const combatUnits = frame
     ? frame.units.map(({ id, x, y, faction }) => ({ unitId: id, x, y, faction }))
     : [
@@ -526,11 +527,14 @@ function App() {
           {value}x
         </button>
       ))}
-      <button className="primary-button command-button" disabled={view.status !== "playing"}
-        onClick={() => { setError(""); setSelectedUnitId(null); setWizard("type"); }}>
-        ＋ 新規軍令
-      </button>
     </>
+  );
+
+  const commandButton = (
+    <button className="primary-button command-button" disabled={view.status !== "playing"}
+      onClick={() => { setError(""); setSelectedUnitId(null); setWizard("type"); }}>
+      ＋ 新規軍令
+    </button>
   );
 
   const infoButtons = (
@@ -672,9 +676,11 @@ function App() {
       <section className={`controls${portrait ? " portrait-controls" : ""}`} aria-label="時間操作">
         {portrait ? (
           <>
-            {replay && frame ? replayControls : timeControls}
+            <div className="portrait-row">{replay && frame ? replayControls : timeControls}</div>
+            <div className="portrait-row">
+            {!(replay && frame) && commandButton}
             <button className="reset-button" onClick={() => setInfoPanel("battle")}>新しい軍議</button>
-            <details className="portrait-menu">
+            <details className="portrait-menu" open={portraitMenuOpen && !mapSelection} onToggle={(event) => setPortraitMenuOpen(event.currentTarget.open)}>
               <summary>メニュー</summary>
               <div className="portrait-menu-body">
                 <div className="portrait-menu-buttons">
@@ -690,17 +696,19 @@ function App() {
                 {combatReports}
               </div>
             </details>
+            </div>
           </>
         ) : (
           <>
             {timeControls}
+            {commandButton}
             {infoButtons}
           </>
         )}
       </section>
 
       {portrait ? (
-        mapSelection && <div className="status-area">{mapPrompt}</div>
+        mapSelection && view.status === "playing" && <div className="status-area">{mapPrompt}</div>
       ) : (
         <div className="status-area">
           {replay && frame ? (
