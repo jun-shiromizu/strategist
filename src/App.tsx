@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent } from "react";
 import { BATTLES, terrainFor } from "./game/battles";
 import {
   createInitialState,
@@ -32,6 +32,25 @@ import {
 } from "./bannerQueue";
 
 const CELL = 38;
+// 縦長では最下段の部隊ラベル（兵数・報告経過時間）が収まるよう下に余白を取る
+const PORTRAIT_LABEL_MARGIN = 28;
+
+const PORTRAIT_QUERY = "(orientation: portrait)";
+
+function subscribePortrait(onChange: () => void) {
+  if (typeof window.matchMedia !== "function") return () => undefined;
+  const media = window.matchMedia(PORTRAIT_QUERY);
+  media.addEventListener("change", onChange);
+  return () => media.removeEventListener("change", onChange);
+}
+
+function getPortrait() {
+  return typeof window.matchMedia === "function" && window.matchMedia(PORTRAIT_QUERY).matches;
+}
+
+function useIsPortrait(): boolean {
+  return useSyncExternalStore(subscribePortrait, getPortrait, () => false);
+}
 const BANNER_DURATION_MS = 1000;
 const LOSS_FLASH_MS = 1500;
 
@@ -149,6 +168,12 @@ function RouteGroup({ events }: { events: ReturnType<typeof getPlayerView>["even
 
 function App() {
   const [game, setGame] = useState<GameState>(() => createInitialState(undefined, "river-three", "easy", "preparation"));
+  const portrait = useIsPortrait();
+  const mapCols = portrait ? MAP_HEIGHT : MAP_WIDTH;
+  const mapRows = portrait ? MAP_WIDTH : MAP_HEIGHT;
+  // 縦長では描画だけ反時計回りに90度回転する（自軍本陣が下、敵本陣が上）。ゲーム座標は変えない。
+  const px = (x: number, y: number) => (portrait ? y : x) * CELL;
+  const py = (x: number, y: number) => (portrait ? MAP_WIDTH - 1 - x : y) * CELL;
   const [battleSession, setBattleSession] = useState(0);
   const [selectedMode, setSelectedMode] = useState<GameMode>("easy");
   const [paused, setPaused] = useState(true);
@@ -266,10 +291,10 @@ function App() {
     })) : []),
   ];
   const combatArrows = attackPositions.map(({ attacker, target, ...attack }) => {
-    const startX = attacker.x * CELL + CELL / 2;
-    const startY = attacker.y * CELL + CELL / 2;
-    const endX = target.x * CELL + CELL / 2;
-    const endY = target.y * CELL + CELL / 2;
+    const startX = px(attacker.x, attacker.y) + CELL / 2;
+    const startY = py(attacker.x, attacker.y) + CELL / 2;
+    const endX = px(target.x, target.y) + CELL / 2;
+    const endY = py(target.x, target.y) + CELL / 2;
     const distance = Math.hypot(endX - startX, endY - startY) || 1;
     const offsetX = -(endY - startY) / distance * 12;
     const offsetY = (endX - startX) / distance * 12;
@@ -615,8 +640,9 @@ function App() {
 
           <div className="map-scroll">
             <svg
-              className="battlefield"
-              viewBox={`0 0 ${MAP_WIDTH * CELL} ${MAP_HEIGHT * CELL}`}
+              className={`battlefield${portrait ? " portrait" : ""}`}
+              data-orientation={portrait ? "portrait" : "landscape"}
+              viewBox={`0 0 ${mapCols * CELL} ${mapRows * CELL + (portrait ? PORTRAIT_LABEL_MARGIN : 0)}`}
               role="img"
               aria-label={frame ? `実際の戦場マップ ${formatTime(frame.time)}` : "情報制限付き戦場マップ"}
             >
@@ -643,8 +669,8 @@ function App() {
                       aria-label={`${x + 1},${y + 1} ${terrainLabels[terrain]}`}
                     >
                       <rect
-                        x={x * CELL}
-                        y={y * CELL}
+                        x={px(x, y)}
+                        y={py(x, y)}
                         width={CELL}
                         height={CELL}
                         fill={terrainColors[terrain]}
@@ -653,8 +679,8 @@ function App() {
                       />
                       {terrain === "forest" && (
                         <text
-                          x={x * CELL + CELL / 2}
-                          y={y * CELL + CELL / 2 + 5}
+                          x={px(x, y) + CELL / 2}
+                          y={py(x, y) + CELL / 2 + 5}
                           textAnchor="middle"
                           className="terrain-mark"
                         >
@@ -663,8 +689,8 @@ function App() {
                       )}
                       {terrain === "water" && (
                         <text
-                          x={x * CELL + CELL / 2}
-                          y={y * CELL + CELL / 2 + 4}
+                          x={px(x, y) + CELL / 2}
+                          y={py(x, y) + CELL / 2 + 4}
                           textAnchor="middle"
                           className="terrain-mark water-mark"
                         >
@@ -677,31 +703,31 @@ function App() {
               )}
               <g className="base-marker">
                 <rect
-                  x={bases.player.x * CELL + 4}
-                  y={bases.player.y * CELL + 4}
+                  x={px(bases.player.x, bases.player.y) + 4}
+                  y={py(bases.player.x, bases.player.y) + 4}
                   width={CELL - 8}
                   height={CELL - 8}
                   rx="5"
                   className="friendly-base"
                 />
                 <text
-                  x={bases.player.x * CELL + CELL / 2}
-                  y={bases.player.y * CELL + CELL / 2 + 5}
+                  x={px(bases.player.x, bases.player.y) + CELL / 2}
+                  y={py(bases.player.x, bases.player.y) + CELL / 2 + 5}
                   textAnchor="middle"
                 >
                   本
                 </text>
                 <rect
-                  x={bases.enemy.x * CELL + 4}
-                  y={bases.enemy.y * CELL + 4}
+                  x={px(bases.enemy.x, bases.enemy.y) + 4}
+                  y={py(bases.enemy.x, bases.enemy.y) + 4}
                   width={CELL - 8}
                   height={CELL - 8}
                   rx="5"
                   className="enemy-base"
                 />
                 <text
-                  x={bases.enemy.x * CELL + CELL / 2}
-                  y={bases.enemy.y * CELL + CELL / 2 + 5}
+                  x={px(bases.enemy.x, bases.enemy.y) + CELL / 2}
+                  y={py(bases.enemy.x, bases.enemy.y) + CELL / 2 + 5}
                   textAnchor="middle"
                 >
                   敵
@@ -725,7 +751,7 @@ function App() {
                       key={commander.id}
                       className={`commander-marker ${commander.faction === "player" ? "friendly-commander" : "enemy-commander"}`}
                       aria-label={`${commander.name} ${commander.officerName} 兵力${commander.troops}`}
-                      transform={`translate(${commander.x * CELL + CELL / 2 + offset}, ${commander.y * CELL + CELL / 2 + offset})`}
+                      transform={`translate(${px(commander.x, commander.y) + CELL / 2 + offset}, ${py(commander.x, commander.y) + CELL / 2 + offset})`}
                     >
                       <title>{commander.name}・{commander.officerName} · {commander.troops}兵{observedEnemyOfficer && ` · ${observedEnemyOfficer.tendency}`}</title>
                       <circle r={sharesTileWithUnit ? 10 : 13} />
@@ -749,7 +775,7 @@ function App() {
                     key={`known-${enemy.unitId}`}
                     className="unit-marker known-enemy"
                     opacity={Math.max(0.35, 1 - age / 500)}
-                    transform={`translate(${enemy.x * CELL + CELL / 2 + offset}, ${enemy.y * CELL + CELL / 2 + offset})`}
+                    transform={`translate(${px(enemy.x, enemy.y) + CELL / 2 + offset}, ${py(enemy.x, enemy.y) + CELL / 2 + offset})`}
                     pointerEvents="none"
                   >
                     <circle r={sharesTileWithCommander ? 10 : 13} />
@@ -777,7 +803,7 @@ function App() {
                   <g
                     key={`visible-${enemy.unitId}`}
                     className="unit-marker known-enemy visible-enemy"
-                    transform={`translate(${enemy.x * CELL + CELL / 2 + offset}, ${enemy.y * CELL + CELL / 2 + offset})`}
+                    transform={`translate(${px(enemy.x, enemy.y) + CELL / 2 + offset}, ${py(enemy.x, enemy.y) + CELL / 2 + offset})`}
                     pointerEvents="none"
                     aria-label={`視認中の敵 (${enemy.x + 1}, ${enemy.y + 1})`}
                   >
@@ -795,7 +821,7 @@ function App() {
                 <g
                   key={unit.id}
                   className={`unit-marker ${unit.faction === "player" ? "friendly-unit" : "known-enemy actual-enemy"}`}
-                  transform={`translate(${unit.x * CELL + CELL / 2}, ${unit.y * CELL + CELL / 2})`}
+                  transform={`translate(${px(unit.x, unit.y) + CELL / 2}, ${py(unit.x, unit.y) + CELL / 2})`}
                   pointerEvents="none"
                 >
                   <title>{unit.name} · {unit.troops}兵</title>
@@ -814,7 +840,7 @@ function App() {
                   <g
                     key={unit.id}
                     className={`unit-marker friendly-unit ${unit.reportedAt !== null ? "reported" : ""} ${selectedUnitId === unit.id ? "selected" : ""}`}
-                    transform={`translate(${unit.x * CELL + CELL / 2 + offset}, ${unit.y * CELL + CELL / 2 + offset})`}
+                    transform={`translate(${px(unit.x, unit.y) + CELL / 2 + offset}, ${py(unit.x, unit.y) + CELL / 2 + offset})`}
                     onClick={(event) => {
                       event.stopPropagation();
                       if (wizard === "unit" || (wizard === null && infoPanel === null)) selectUnit(unit.id);
@@ -863,7 +889,7 @@ function App() {
                     <g
                       key={marker.unitId}
                       className={`command-destination-marker command-color-${marker.colorIndex}${spread ? " small" : ""}`}
-                      transform={`translate(${marker.target.x * CELL + CELL / 2 + offsetX}, ${marker.target.y * CELL + CELL / 2 + offsetY})`}
+                      transform={`translate(${px(marker.target.x, marker.target.y) + CELL / 2 + offsetX}, ${py(marker.target.x, marker.target.y) + CELL / 2 + offsetY})`}
                       pointerEvents="none"
                       aria-label={`${marker.unitName}の命令目的地 (${marker.target.x + 1}, ${marker.target.y + 1})`}
                     >
@@ -910,7 +936,7 @@ function App() {
                   <g
                     key={scout.id}
                     className="scout-marker"
-                    transform={`translate(${scout.x * CELL + CELL / 2}, ${scout.y * CELL + CELL / 2})`}
+                    transform={`translate(${px(scout.x, scout.y) + CELL / 2}, ${py(scout.x, scout.y) + CELL / 2})`}
                     pointerEvents="none"
                   >
                     <circle r="9" />
@@ -922,7 +948,7 @@ function App() {
                   <g
                     key={messenger.id}
                     className="messenger-marker"
-                    transform={`translate(${messenger.x * CELL + CELL / 2}, ${messenger.y * CELL + CELL / 2})`}
+                    transform={`translate(${px(messenger.x, messenger.y) + CELL / 2}, ${py(messenger.x, messenger.y) + CELL / 2})`}
                     pointerEvents="none"
                   >
                     <circle r="7" />
