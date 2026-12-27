@@ -202,7 +202,7 @@ function App() {
   const hardInterrupted = view.mode === "hard" && !preparing && view.status === "playing" &&
     (paused || infoPanel === "help");
   const timeStopped = paused || preparing || infoPanel === "help";
-  const portraitMapSelection = portrait &&
+  const portraitMapSelection = portrait && view.status === "playing" &&
     (wizard === "unit" || wizard === "scout-target" || wizard === "order-target");
   const mapCovered = infoPanel !== null || wizard === "type" || wizard === "order" ||
     wizard === "policy" || portraitMapSelection || hardInterrupted;
@@ -396,7 +396,13 @@ function App() {
     } else if (wizard === "unit") {
       document.querySelector<SVGElement>('.friendly-unit[role="button"]')?.focus();
     } else if (wizard === "scout-target" || wizard === "order-target") {
-      document.querySelector<SVGElement>('.map-tile[role="button"]')?.focus({ preventScroll: true });
+      const tiles = Array.from(document.querySelectorAll<SVGElement>('.map-tile[role="button"]'));
+      const visibleTile = tiles.find((tile) => {
+        const rect = tile.getBoundingClientRect();
+        return rect.width > 0 && rect.height > 0 && rect.top >= 0 && rect.left >= 0 &&
+          rect.bottom <= window.innerHeight && rect.right <= window.innerWidth;
+      });
+      (visibleTile ?? tiles[0])?.focus({ preventScroll: true });
     }
     wasHardInterruptedRef.current = hardInterrupted;
   }, [wizard, infoPanel, hardInterrupted, preparing, view.status]);

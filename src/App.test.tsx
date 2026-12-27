@@ -1334,6 +1334,29 @@ describe("portrait map rotation", () => {
     }
   });
 
+  it("#73-5 対局終了後は選択状態が残っても戦闘バナーを表示する", () => {
+    installOrientation(true);
+    bannerScenario.forceDraw = true;
+    vi.useFakeTimers();
+    try {
+      const { container } = render(<App />);
+      fireEvent.click(within(screen.getByRole("dialog", { name: "新しい軍議" }))
+        .getByRole("button", { name: /河畔の戦いを開始/ }));
+      beginBattle();
+      fireEvent.click(screen.getByRole("button", { name: /新規軍令/ }));
+      fireEvent.click(screen.getByRole("button", { name: "斥候を派遣" }));
+      act(() => { vi.advanceTimersByTime(1000); });
+
+      const statusArea = container.querySelector(".portrait-status-area");
+      expect(screen.getByText("引き分け")).toBeTruthy();
+      expect(statusArea?.querySelector(".map-prompt")).toBeNull();
+      expect(statusArea?.querySelector(".battle-banner")).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+      bannerScenario.forceDraw = false;
+    }
+  });
+
   it("#69-1 縦長画面ではマップが見出し・凡例を介さず操作部の直下に置かれる", () => {
     installOrientation(true);
     const { container } = render(<App />);

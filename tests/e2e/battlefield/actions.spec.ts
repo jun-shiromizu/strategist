@@ -250,6 +250,55 @@ test("BATTLE-027: #73-1 縦長の案内と実際の戦闘バナーでマップ�
   await expect(page.locator(".map-panel .battle-banner")).toHaveCount(0);
 });
 
+test("BATTLE-028: #73-1 小画面で見えるマスにフォーカスし選択エラーを全文表示する", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.clock.install({ time: new Date("2026-01-01T00:00:00Z") });
+  await page.goto("/");
+  await page.clock.pauseAt(new Date("2026-01-02T00:00:00Z"));
+  const briefing = page.getByRole("dialog", { name: "新しい軍議" });
+  await briefing.getByRole("radio", { name: /^ハード/ }).check();
+  await briefing.getByRole("button", { name: /河畔の戦いを開始/ }).click();
+  await page.getByRole("button", { name: "⚔ 開戦" }).click();
+
+  const statusArea = page.locator(".portrait-status-area");
+  const initialStatusHeight = await statusArea.evaluate((element) => element.getBoundingClientRect().height);
+  await page.getByRole("button", { name: /新規軍令/ }).click();
+  await page.getByRole("button", { name: "斥候を派遣" }).click();
+
+  const focusedTile = page.locator('.map-tile[role="button"]:focus');
+  await expect(focusedTile).toHaveCount(1);
+  const focusedBounds = await focusedTile.boundingBox();
+  expect(focusedBounds).not.toBeNull();
+  expect(focusedBounds!.x).toBeGreaterThanOrEqual(-1);
+  expect(focusedBounds!.y).toBeGreaterThanOrEqual(-1);
+  expect(focusedBounds!.x + focusedBounds!.width).toBeLessThanOrEqual(321);
+  expect(focusedBounds!.y + focusedBounds!.height).toBeLessThanOrEqual(569);
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+
+  const target = page.getByLabel("16,5 平地", { exact: true });
+  await expect(target).toBeInViewport();
+  await target.click();
+  await page.getByRole("button", { name: /新規軍令/ }).click();
+  await page.getByRole("button", { name: "斥候を派遣" }).click();
+  await page.getByLabel("16,5 平地", { exact: true }).click();
+
+  const error = statusArea.getByRole("alert");
+  await expect(error).toHaveText("その地点へはすでに斥候が向かっています。別の地点を選んでください。");
+  expect(await statusArea.evaluate((element) => element.getBoundingClientRect().height)).toBe(initialStatusHeight);
+  const visibility = await error.evaluate((element) => {
+    const area = element.closest(".portrait-status-area")!;
+    const errorRect = element.getBoundingClientRect();
+    const areaRect = area.getBoundingClientRect();
+    return {
+      top: errorRect.top >= areaRect.top,
+      bottom: errorRect.bottom <= areaRect.bottom,
+      contentFits: element.scrollHeight <= element.clientHeight,
+    };
+  });
+  expect(visibility).toEqual({ top: true, bottom: true, contentFits: true });
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+});
+
 test("BATTLE-007: 終戦後に実際の戦場と記録を振り返る", async ({ gamePage: page }) => {
   await page.getByRole("button", { name: /新規軍令/ }).click();
   await page.getByRole("button", { name: "武将に命令" }).click();

@@ -1514,8 +1514,8 @@ select {
   flex-direction: column;
   justify-content: center;
   gap: 2px;
-  height: 68px;
-  min-height: 68px;
+  height: 84px;
+  min-height: 84px;
   overflow: hidden;
 }
 
