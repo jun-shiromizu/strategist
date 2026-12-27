@@ -195,12 +195,15 @@ test("BATTLE-026: #69-1 #69-4 縦長画面でマップが画面幅いっぱい�
   expect(after).toEqual(before);
 });
 
-test("BATTLE-027: #73-1 縦長の行き先案内でマップ位置とページスクロールが変わらない", async ({ page }) => {
+test("BATTLE-027: #73-1 縦長の案内と実際の戦闘バナーでマップが動かず重ならない", async ({ page }) => {
   await page.setViewportSize({ width: 443, height: 960 });
+  await page.clock.install({ time: new Date("2026-01-01T00:00:00Z") });
   await page.goto("/");
+  await page.clock.pauseAt(new Date("2026-01-02T00:00:00Z"));
   await page.getByRole("dialog", { name: "新しい軍議" })
     .getByRole("button", { name: /河畔の戦いを開始/ }).click();
   await page.getByRole("button", { name: "⚔ 開戦" }).click();
+  await page.getByRole("button", { name: "Ⅱ 停止" }).click();
 
   const map = page.locator("svg.battlefield");
   const documentPosition = () => map.evaluate((element) => {
@@ -219,6 +222,31 @@ test("BATTLE-027: #73-1 縦長の行き先案内でマップ位置とページ�
   expect(await documentPosition()).toEqual(before);
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
   await expect(page.locator(".topbar h1")).toBeInViewport();
+  await statusArea.getByRole("button", { name: "取消" }).click();
+
+  await page.getByRole("button", { name: /新規軍令/ }).click();
+  await page.getByRole("button", { name: "武将に命令" }).click();
+  await page.locator('g[aria-label^="中軍・"]').click();
+  await page.getByRole("button", { name: "攻撃せよ" }).click();
+  await page.getByRole("button", { name: "敵を見たら撃破した上で作戦遂行せよ" }).click();
+  await page.locator('g[aria-label="16,7 街道"]').click();
+  expect(await documentPosition()).toEqual(before);
+
+  await page.getByRole("button", { name: "4x" }).click();
+  await page.getByRole("button", { name: "▶ 再開" }).click();
+  const banner = statusArea.locator(".battle-banner");
+  for (let tick = 0; tick < 1000 && await banner.count() === 0; tick += 1) {
+    await page.clock.runFor(250);
+  }
+
+  await expect(banner).toBeVisible();
+  expect(await documentPosition()).toEqual(before);
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  const bannerRect = await banner.boundingBox();
+  const mapRect = await map.boundingBox();
+  expect(bannerRect).not.toBeNull();
+  expect(mapRect).not.toBeNull();
+  expect(bannerRect!.y + bannerRect!.height).toBeLessThanOrEqual(mapRect!.y);
   await expect(page.locator(".map-panel .battle-banner")).toHaveCount(0);
 });
 

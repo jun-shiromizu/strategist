@@ -202,8 +202,10 @@ function App() {
   const hardInterrupted = view.mode === "hard" && !preparing && view.status === "playing" &&
     (paused || infoPanel === "help");
   const timeStopped = paused || preparing || infoPanel === "help";
+  const portraitMapSelection = portrait &&
+    (wizard === "unit" || wizard === "scout-target" || wizard === "order-target");
   const mapCovered = infoPanel !== null || wizard === "type" || wizard === "order" ||
-    wizard === "policy" || wizard === "scout-target" || wizard === "order-target" || hardInterrupted;
+    wizard === "policy" || portraitMapSelection || hardInterrupted;
   const currentBannerId = bannerQueue[0]?.id;
   const currentBannerWasDisplayed = currentBannerId !== undefined && displayedBannerId === currentBannerId;
   if (!mapCovered && currentBannerId && !currentBannerWasDisplayed) {

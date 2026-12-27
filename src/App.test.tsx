@@ -1288,6 +1288,52 @@ describe("portrait map rotation", () => {
     }
   });
 
+  it("#73-3 横長の行き先選択中も戦闘バナーを表示する", () => {
+    installOrientation(false);
+    bannerScenario.cooldownSequence = true;
+    vi.useFakeTimers();
+    try {
+      const { container } = render(<App />);
+      fireEvent.click(within(screen.getByRole("dialog", { name: "新しい軍議" }))
+        .getByRole("button", { name: "閉じる" }));
+      beginBattle();
+      fireEvent.click(screen.getByRole("button", { name: /新規軍令/ }));
+      fireEvent.click(screen.getByRole("button", { name: "斥候を派遣" }));
+      act(() => { vi.advanceTimersByTime(1000); });
+
+      expect(container.querySelector(".map-panel .battle-banner")).toBeTruthy();
+      expect(container.querySelector(".status-area .map-prompt")).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+      bannerScenario.cooldownSequence = false;
+    }
+  });
+
+  it("#73-4 縦長の武将選択中はバナーを保留し、選択後に表示する", () => {
+    installOrientation(true);
+    bannerScenario.cooldownSequence = true;
+    vi.useFakeTimers();
+    try {
+      const { container } = render(<App />);
+      fireEvent.click(within(screen.getByRole("dialog", { name: "新しい軍議" }))
+        .getByRole("button", { name: "閉じる" }));
+      beginBattle();
+      fireEvent.click(screen.getByRole("button", { name: /新規軍令/ }));
+      fireEvent.click(screen.getByRole("button", { name: "武将に命令" }));
+      act(() => { vi.advanceTimersByTime(1000); });
+
+      const statusArea = container.querySelector(".portrait-status-area");
+      expect(statusArea?.querySelector(".map-prompt")).toBeTruthy();
+      expect(statusArea?.querySelector(".battle-banner")).toBeNull();
+
+      fireEvent.click(within(statusArea as HTMLElement).getByRole("button", { name: "取消" }));
+      expect(statusArea?.querySelector(".battle-banner")).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+      bannerScenario.cooldownSequence = false;
+    }
+  });
+
   it("#69-1 縦長画面ではマップが見出し・凡例を介さず操作部の直下に置かれる", () => {
     installOrientation(true);
     const { container } = render(<App />);
