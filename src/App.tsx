@@ -203,7 +203,7 @@ function App() {
     (paused || infoPanel === "help");
   const timeStopped = paused || preparing || infoPanel === "help";
   const mapCovered = infoPanel !== null || wizard === "type" || wizard === "order" ||
-    wizard === "policy" || hardInterrupted;
+    wizard === "policy" || wizard === "scout-target" || wizard === "order-target" || hardInterrupted;
   const currentBannerId = bannerQueue[0]?.id;
   const currentBannerWasDisplayed = currentBannerId !== undefined && displayedBannerId === currentBannerId;
   if (!mapCovered && currentBannerId && !currentBannerWasDisplayed) {
@@ -394,7 +394,7 @@ function App() {
     } else if (wizard === "unit") {
       document.querySelector<SVGElement>('.friendly-unit[role="button"]')?.focus();
     } else if (wizard === "scout-target" || wizard === "order-target") {
-      document.querySelector<SVGElement>('.map-tile[role="button"]')?.focus();
+      document.querySelector<SVGElement>('.map-tile[role="button"]')?.focus({ preventScroll: true });
     }
     wasHardInterruptedRef.current = hardInterrupted;
   }, [wizard, infoPanel, hardInterrupted, preparing, view.status]);
@@ -609,6 +609,17 @@ function App() {
     </>
   );
 
+  const battleBanner = !mapCovered && bannerQueue[0] ? (
+    <div
+      key={bannerQueue[0].id}
+      className="battle-banner"
+      style={{ "--banner-character-count": Array.from(bannerQueue[0].text).length } as CSSProperties}
+      aria-live="polite"
+    >
+      {bannerQueue[0].text}
+    </div>
+  ) : null;
+
   const mapLegend = (
     <div className="legend">
       <span><i className="legend-dot friendly" />味方</span>
@@ -708,7 +719,10 @@ function App() {
       </section>
 
       {portrait ? (
-        mapSelection && view.status === "playing" && <div className="status-area">{mapPrompt}</div>
+        <div className="status-area portrait-status-area">
+          {mapSelection && view.status === "playing" && mapPrompt}
+          {battleBanner}
+        </div>
       ) : (
         <div className="status-area">
           {replay && frame ? (
@@ -1054,16 +1068,7 @@ function App() {
                 ))}
             </svg>
           </div>
-          {!mapCovered && bannerQueue[0] && (
-            <div
-              key={bannerQueue[0].id}
-              className="battle-banner"
-              style={{ "--banner-character-count": Array.from(bannerQueue[0].text).length } as CSSProperties}
-              aria-live="polite"
-            >
-              {bannerQueue[0].text}
-            </div>
-          )}
+          {!portrait && battleBanner}
           {!portrait && combatReports}
           {!portrait && mapFootnote}
         </section>

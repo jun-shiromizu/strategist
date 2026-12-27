@@ -1250,6 +1250,44 @@ describe("portrait map rotation", () => {
     expect(screen.getByText(/本陣から斥候を地点 \(6, 7\) へ派遣しました/)).toBeTruthy();
   });
 
+  it("#73-1 縦長では行き先案内用の領域を常設し、マスへのフォーカスでページを動かさない", async () => {
+    installOrientation(true);
+    const user = userEvent.setup();
+    const focus = vi.spyOn(SVGElement.prototype, "focus");
+    const { container } = render(<App />);
+    const statusArea = container.querySelector(".portrait-status-area");
+    expect(statusArea).toBeTruthy();
+
+    await dismissBattleBriefing(user);
+    beginBattle();
+    await user.click(screen.getByRole("button", { name: /新規軍令/ }));
+    await user.click(screen.getByRole("button", { name: "斥候を派遣" }));
+
+    expect(container.querySelector(".portrait-status-area")).toBe(statusArea);
+    expect(statusArea?.querySelector(".map-prompt")).toBeTruthy();
+    expect(focus).toHaveBeenLastCalledWith({ preventScroll: true });
+  });
+
+  it("#73-2 縦長の戦闘バナーはマップ上部に表示し、部隊表示に重ねない", () => {
+    installOrientation(true);
+    bannerScenario.cooldownSequence = true;
+    vi.useFakeTimers();
+    try {
+      const { container } = render(<App />);
+      fireEvent.click(within(screen.getByRole("dialog", { name: "新しい軍議" }))
+        .getByRole("button", { name: /田字路の戦いを開始/ }));
+      beginBattle();
+      act(() => { vi.advanceTimersByTime(1000); });
+
+      const banner = container.querySelector(".battle-banner");
+      expect(banner?.parentElement).toBe(container.querySelector(".portrait-status-area"));
+      expect(container.querySelector(".map-panel")?.contains(banner)).toBe(false);
+    } finally {
+      vi.useRealTimers();
+      bannerScenario.cooldownSequence = false;
+    }
+  });
+
   it("#69-1 縦長画面ではマップが見出し・凡例を介さず操作部の直下に置かれる", () => {
     installOrientation(true);
     const { container } = render(<App />);

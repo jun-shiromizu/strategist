@@ -195,6 +195,33 @@ test("BATTLE-026: #69-1 #69-4 縦長画面でマップが画面幅いっぱい�
   expect(after).toEqual(before);
 });
 
+test("BATTLE-027: #73-1 縦長の行き先案内でマップ位置とページスクロールが変わらない", async ({ page }) => {
+  await page.setViewportSize({ width: 443, height: 960 });
+  await page.goto("/");
+  await page.getByRole("dialog", { name: "新しい軍議" })
+    .getByRole("button", { name: /河畔の戦いを開始/ }).click();
+  await page.getByRole("button", { name: "⚔ 開戦" }).click();
+
+  const map = page.locator("svg.battlefield");
+  const documentPosition = () => map.evaluate((element) => {
+    const rect = element.getBoundingClientRect();
+    return { x: rect.x + window.scrollX, y: rect.y + window.scrollY, width: rect.width, height: rect.height };
+  });
+  const before = await documentPosition();
+  const statusArea = page.locator(".portrait-status-area");
+  await expect(statusArea).toBeVisible();
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+
+  await page.getByRole("button", { name: /新規軍令/ }).click();
+  await page.getByRole("button", { name: "斥候を派遣" }).click();
+
+  await expect(statusArea).toContainText("斥候の行き先を選択");
+  expect(await documentPosition()).toEqual(before);
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  await expect(page.locator(".topbar h1")).toBeInViewport();
+  await expect(page.locator(".map-panel .battle-banner")).toHaveCount(0);
+});
+
 test("BATTLE-007: 終戦後に実際の戦場と記録を振り返る", async ({ gamePage: page }) => {
   await page.getByRole("button", { name: /新規軍令/ }).click();
   await page.getByRole("button", { name: "武将に命令" }).click();
