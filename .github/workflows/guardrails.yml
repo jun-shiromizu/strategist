@@ -21,5 +21,5 @@ jobs:
       - run: npm ci
       - run: npm run check:e2e-sync
       - name: Check pull request body
-        if: github.actor != 'dependabot[bot]'
+        if: github.event.pull_request.user.login != 'dependabot[bot]'
         run: npm run check:pr-body
