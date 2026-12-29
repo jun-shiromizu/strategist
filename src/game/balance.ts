@@ -555,9 +555,11 @@ export function runBalanceTournament(
     throw new Error(`方針は ${BALANCE_POLICIES.join("、")} から指定してください。`);
   }
   if (settings.seeds.length === 0 ||
-      settings.seeds.some((seed) => !Number.isSafeInteger(seed) || seed <= 0) ||
+      settings.seeds.some((seed) =>
+        !Number.isSafeInteger(seed) || seed <= 0 || seed > 0xffff_ffff,
+      ) ||
       new Set(settings.seeds).size !== settings.seeds.length) {
-    throw new Error("シード集合は空にできず、重複のない正の整数にしてください。");
+    throw new Error("シード集合は1〜4294967295の重複しない整数にしてください。");
   }
   const games: BalanceGameResult[] = [];
   for (const seed of settings.seeds) {

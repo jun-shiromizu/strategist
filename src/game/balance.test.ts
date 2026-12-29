@@ -30,6 +30,11 @@ describe("headless balance matches", () => {
     expect(first.games).toHaveLength(2);
   });
 
+  it("#75-1 PRNG状態が重複する範囲外シードを拒否する", () => {
+    expect(() => runBalanceTournament(settings([1, 0x1_0000_0001])))
+      .toThrow(/1〜4294967295/);
+  });
+
   it("#75-2 方針はPlayer Known Stateだけを読み、古い斥候報告を使わない", () => {
     const state = createInitialState(21);
     const report: EnemyIntelligenceReport = {
