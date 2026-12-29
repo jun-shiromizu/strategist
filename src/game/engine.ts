@@ -1633,6 +1633,13 @@ export function getPlayerView(state: GameState): PlayerView {
             order: report.order,
           }
           : live;
+        const visibleAutonomyTargetId = order &&
+          order.issuer === "autonomy" &&
+          "targetUnitId" in order &&
+          typeof order.targetUnitId === "string" &&
+          visibleEnemies.has(order.targetUnitId)
+          ? order.targetUnitId
+          : undefined;
         return {
           ...structuredClone(unit),
           latestArrivedPlayerOrderId: report
@@ -1649,6 +1656,7 @@ export function getPlayerView(state: GameState): PlayerView {
               issuer: order.issuer,
               issuedAt: order.issuedAt,
               encounterPolicy: order.encounterPolicy,
+              ...(visibleAutonomyTargetId ? { targetUnitId: visibleAutonomyTargetId } : {}),
             }
             : null,
         };

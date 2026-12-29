@@ -111,6 +111,20 @@ describe("headless balance matches", () => {
     expect(autonomousKnown.units.find((unit) => unit.id === "p1")?.order?.targetUnitId).toBe("e2");
     expect(planOrders("charge", autonomousKnown).some((order) => order.unitId === "p1")).toBe(false);
 
+    const differentEnemyState = structuredClone(visible);
+    differentEnemyState.units.find((unit) => unit.id === "p1")!.order = {
+      id: "autonomy-2",
+      kind: "attack",
+      target: { x: 5, y: 4 },
+      issuer: "autonomy",
+      targetUnitId: "e1",
+      issuedAt: differentEnemyState.time,
+    };
+    const differentEnemyKnown = getPlayerKnownState(differentEnemyState, "player");
+    expect(differentEnemyKnown.units.find((unit) => unit.id === "p1")?.order?.targetUnitId).toBeUndefined();
+    expect(planOrders("charge", differentEnemyKnown).find((order) => order.unitId === "p1"))
+      .toMatchObject({ targetUnitId: "e2", target: { x: 5, y: 4 } });
+
     const spotted = createInitialState(24);
     spotted.time = 10;
     spotted.units.find((unit) => unit.id === "e1")!.troops = 0;

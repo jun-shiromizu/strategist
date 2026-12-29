@@ -206,16 +206,8 @@ export function getPlayerKnownState(state: GameState, faction: FactionId): Playe
       }),
     ];
     const playerUnits = view.units.map((unit) => {
-      const matchingSightings = knownEnemies.filter((enemy) =>
-        enemy.source === "sighting" &&
-        enemy.observedAt === view.time &&
-        unit.order &&
-        enemy.x === unit.order.target.x &&
-        enemy.y === unit.order.target.y,
-      );
       const targetUnitId = unit.order
-        ? playerCommandsById.get(unit.order.id) ??
-          (matchingSightings.length === 1 ? matchingSightings[0].unitId : undefined)
+        ? playerCommandsById.get(unit.order.id) ?? unit.order.targetUnitId
         : undefined;
       return {
         id: unit.id,
