@@ -1,0 +1,112 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import {
+  getPlayerKnownState,
+  planOrders,
+  runBalanceTournament,
+} from "./balance";
+import { createInitialState, issueOrderForFaction, tick } from "./engine";
+import type { BalanceSettings, PlayerKnownState } from "./balance";
+import type { EnemyIntelligenceReport } from "./model";
+
+const settings = (seeds: number[]): BalanceSettings => ({
+  battleId: "river-three",
+  mode: "easy",
+  maxDurationSeconds: 120,
+  seeds,
+  policies: ["charge", "headquarters"],
+});
+
+describe("headless balance matches", () => {
+  it("#75-1 同じシードと方針で対局結果を再現する", () => {
+    const first = runBalanceTournament(settings([17]));
+    const second = runBalanceTournament(settings([17]));
+    expect(first.games).toEqual(second.games);
+    expect(first.metrics).toEqual(second.metrics);
+    expect(first.settings.seeds).toEqual([17]);
+    expect(first.games).toHaveLength(2);
+  });
+
+  it("#75-2 方針はPlayer Known Stateだけを読み、古い斥候報告を使わない", () => {
+    const state = createInitialState(21);
+    const report: EnemyIntelligenceReport = {
+      kind: "enemy",
+      id: "report-1",
+      unitId: "e1",
+      name: "敵先鋒",
+      x: 5,
+      y: 4,
+      estimatedTroops: 500,
+      observedAt: 0,
+      arrivedAt: 20,
+      confidence: 85,
+      estimatedRange: [425, 575],
+    };
+    state.time = 100;
+    state.knownEnemies.player = [report];
+    state.reports = [report];
+    const known: PlayerKnownState = getPlayerKnownState(state, "player");
+    const before = planOrders("charge", known);
+    expect(known.knownEnemies).toMatchObject([{
+      unitId: "e1",
+      observedAt: 0,
+      arrivedAt: 20,
+      source: "scout-report",
+    }]);
+    expect(before.every((order) => order.target.x === known.enemyBase.x &&
+      order.target.y === known.enemyBase.y)).toBe(true);
+
+    state.units.find((unit) => unit.id === "e1")!.x = 5;
+    state.units.find((unit) => unit.id === "e1")!.y = 4;
+    expect(planOrders("charge", known)).toEqual(before);
+    expect(() => getPlayerKnownState({ ...state, mode: "hard" }, "enemy")).toThrow(/ハードモード既知状態は未実装/);
+    const enemyKnown = getPlayerKnownState(state, "enemy");
+    const enemyPlan = planOrders("charge", enemyKnown);
+    expect(enemyKnown.units.every((unit) => unit.id.startsWith("e"))).toBe(true);
+    state.units.find((unit) => unit.id === "p1")!.x = 16;
+    expect(planOrders("charge", enemyKnown)).toEqual(enemyPlan);
+
+    let enemyOrder = issueOrderForFaction(createInitialState(22), "enemy", "e1", "move", { x: 15, y: 4 });
+    const commandId = enemyOrder.messengers[0].id;
+    expect(enemyOrder.units.find((unit) => unit.id === "e1")?.order).toBeNull();
+    expect(enemyOrder.messengers).toMatchObject([{ faction: "enemy", purpose: "command", status: "traveling" }]);
+    for (let index = 0; index < 60 &&
+        enemyOrder.messengers.find((messenger) => messenger.id === commandId)?.status === "traveling"; index += 1) {
+      enemyOrder = tick(enemyOrder, { enemyCommander: false });
+    }
+    expect(enemyOrder.messengers.find((messenger) => messenger.id === commandId)?.status).toBe("arrived");
+    expect(enemyOrder.units.find((unit) => unit.id === "e1")?.order).toMatchObject({
+      issuer: "enemy",
+      kind: "move",
+      target: { x: 15, y: 4 },
+    });
+  });
+
+  it("#75-3 方針総当たりを先後入れ替えで測り、勝率・時間・初接触を集計する", () => {
+    const result = runBalanceTournament({ ...settings([31]), maxDurationSeconds: 1800 });
+    expect(result.games.map(({ playerPolicy, enemyPolicy, mirror }) => ({
+      playerPolicy, enemyPolicy, mirror,
+    }))).toEqual([
+      { playerPolicy: "charge", enemyPolicy: "headquarters", mirror: false },
+      { playerPolicy: "headquarters", enemyPolicy: "charge", mirror: true },
+    ]);
+    expect(result.metrics.byFaction.player.games).toBe(2);
+    expect(result.metrics.byFaction.enemy.games).toBe(2);
+    expect(result.metrics.byFaction.player.drawRate).toBe(
+      result.metrics.byFaction.player.draws / result.metrics.byFaction.player.games,
+    );
+    expect(result.metrics.byPolicy.charge.byFaction.player.games).toBe(1);
+    expect(result.metrics.duration).toHaveProperty("medianSeconds");
+    expect(result.metrics.firstContact).toHaveProperty("p75Seconds");
+    expect(result.metrics.firstContact.medianSeconds).not.toBeNull();
+    expect(result.games.reduce((count, game) => count + game.scoutReportsReceived, 0)).toBeGreaterThan(0);
+  });
+
+  it("#75-5 CIは何百局ものヘッドレス対局を起動しない", () => {
+    const workflows = new URL("../../.github/workflows/", import.meta.url);
+    const references = readdirSync(workflows)
+      .filter((file) => file.endsWith(".yml") || file.endsWith(".yaml"))
+      .filter((file) => readFileSync(new URL(file, workflows), "utf8").includes("specs/balance/run.mjs"));
+    expect(references).toEqual([]);
+  });
+});

@@ -797,21 +797,35 @@ export function issueOrder(
   targetUnitId?: string,
   encounterPolicy: EncounterPolicy = "stop",
 ): GameState {
+  return issueOrderForFaction(original, "player", unitId, kind, target, targetUnitId, encounterPolicy);
+}
+
+export function issueOrderForFaction(
+  original: GameState,
+  faction: FactionId,
+  unitId: string,
+  kind: OrderKind,
+  target: Position,
+  targetUnitId?: string,
+  encounterPolicy: EncounterPolicy = "stop",
+): GameState {
   if (!isValidDestination(target, original.battleId)) {
     throw new Error("その地点には命令を出せません。");
   }
   const state = cloneState(original);
   const unit = state.units.find(
-    (candidate) => candidate.id === unitId && candidate.faction === "player" && !candidate.isCommander,
+    (candidate) => candidate.id === unitId && candidate.faction === faction && !candidate.isCommander,
   );
-  if (!unit) throw new Error("対象の味方部隊が見つかりません。");
+  if (!unit) {
+    throw new Error(faction === "player" ? "対象の味方部隊が見つかりません。" : "対象の部隊が見つかりません。");
+  }
   if (state.status !== "playing") return state;
 
   const order: Order = {
     id: nextId(state, "order"),
     kind,
     target: { ...target },
-    issuer: "player",
+    issuer: faction,
     targetUnitId,
     encounterPolicy,
     issuedAt: state.time,
@@ -826,7 +840,7 @@ export function issueOrder(
     unit.moveProgress = 0;
     state.messengers.push({
       id: nextId(state, "messenger"),
-      faction: "player",
+      faction,
       x: unit.x,
       y: unit.y,
       destination: { x: unit.x, y: unit.y },
@@ -836,17 +850,19 @@ export function issueOrder(
       targetUnitId: unit.id,
       order: arrivedOrder,
     });
-    addEvent(state, `${unit.name}へ初期軍令を申し合わせました。`);
+    addEvent(state, `${unit.name}へ初期軍令を申し合わせました。`, faction);
     return state;
   }
-  const knownPosition = state.mode === "hard" ? state.allyReports[unit.id] ?? unit : unit;
-  const playerBase = BATTLES[state.battleId].bases.player;
+  const knownPosition = state.mode === "hard" && faction === "player"
+    ? state.allyReports[unit.id] ?? unit
+    : unit;
+  const factionBase = BATTLES[state.battleId].bases[faction];
   state.messengers.push({
     id: nextId(state, "messenger"),
-    faction: "player",
-    displayLegTiles: Math.abs(playerBase.x - knownPosition.x) + Math.abs(playerBase.y - knownPosition.y),
-    x: BATTLES[state.battleId].bases.player.x,
-    y: BATTLES[state.battleId].bases.player.y,
+    faction,
+    displayLegTiles: Math.abs(factionBase.x - knownPosition.x) + Math.abs(factionBase.y - knownPosition.y),
+    x: factionBase.x,
+    y: factionBase.y,
     destination: { x: unit.x, y: unit.y },
     moveProgress: 0,
     status: "traveling",
@@ -854,7 +870,7 @@ export function issueOrder(
     targetUnitId: unit.id,
     order,
   });
-  addEvent(state, `伝令を${unit.name}へ派遣。命令は到着後に伝わります。`);
+  addEvent(state, `伝令を${unit.name}へ派遣。命令は到着後に伝わります。`, faction);
   return state;
 }
 
@@ -1509,7 +1525,10 @@ export function startBattle(original: GameState): GameState {
   return state;
 }
 
-export function tick(original: GameState): GameState {
+export function tick(
+  original: GameState,
+  options: { enemyCommander?: boolean } = {},
+): GameState {
   if (original.phase === "preparation") return original;
   const state = cloneState(original);
   if (state.status !== "playing") return state;
@@ -1526,7 +1545,7 @@ export function tick(original: GameState): GameState {
   moveUnits(state);
   updateLocalObservations(state);
   updateOfficerAutonomy(state);
-  updateEnemyCommander(state);
+  if (options.enemyCommander !== false) updateEnemyCommander(state);
   resolveCombat(state);
   updateLocalObservations(state);
   updateBaseApproach(state);
