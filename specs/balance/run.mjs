@@ -16,6 +16,15 @@ registerHooks({
 const { BALANCE_POLICIES, DEFAULT_BALANCE_GAMES, renderBalanceSummary, runBalanceTournament } =
   await import("../../src/game/balance.ts");
 const BATTLE_IDS = ["river-three", "bridges-five", "crossroads-seven"];
+const VALUE_OPTIONS = new Set([
+  "games",
+  "seeds",
+  "policies",
+  "battle",
+  "max-seconds",
+  "settings",
+  "output",
+]);
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const HELP = `使い方: node --experimental-strip-types specs/balance/run.mjs [options]
@@ -40,7 +49,9 @@ function parseArguments(args) {
     if (!key.startsWith("--") || args[index + 1] === undefined) {
       throw new Error(`引数が不正です: ${key}`);
     }
-    options[key.slice(2)] = args[++index];
+    const name = key.slice(2);
+    if (!VALUE_OPTIONS.has(name)) throw new Error(`不明なオプションです: ${key}`);
+    options[name] = args[++index];
   }
   return options;
 }

@@ -86,13 +86,21 @@ export interface BalanceMetrics {
     byFaction: Record<FactionId, BalanceCounts>;
   }>;
   duration: {
-    medianSeconds: number;
-    p25Seconds: number;
-    p75Seconds: number;
-    minimumSeconds: number;
-    maximumSeconds: number;
+    decidedGames: number;
+    medianSeconds: number | null;
+    p25Seconds: number | null;
+    p75Seconds: number | null;
+    minimumSeconds: number | null;
+    maximumSeconds: number | null;
     longGames: number;
     longGameRate: number;
+  };
+  elapsedDuration: {
+    medianSeconds: number | null;
+    p25Seconds: number | null;
+    p75Seconds: number | null;
+    minimumSeconds: number | null;
+    maximumSeconds: number | null;
   };
   firstContact: {
     medianSeconds: number | null;
@@ -197,9 +205,19 @@ export function getPlayerKnownState(state: GameState, faction: FactionId): Playe
         };
       }),
     ];
-    return {
-      time: view.time,
-      units: view.units.map((unit) => ({
+    const playerUnits = view.units.map((unit) => {
+      const matchingSightings = knownEnemies.filter((enemy) =>
+        enemy.source === "sighting" &&
+        enemy.observedAt === view.time &&
+        unit.order &&
+        enemy.x === unit.order.target.x &&
+        enemy.y === unit.order.target.y,
+      );
+      const targetUnitId = unit.order
+        ? playerCommandsById.get(unit.order.id) ??
+          (matchingSightings.length === 1 ? matchingSightings[0].unitId : undefined)
+        : undefined;
+      return {
         id: unit.id,
         x: unit.x,
         y: unit.y,
@@ -209,12 +227,14 @@ export function getPlayerKnownState(state: GameState, faction: FactionId): Playe
           ? {
             kind: unit.order.kind,
             target: clonePosition(unit.order.target),
-            ...(playerCommandsById.get(unit.order.id)
-              ? { targetUnitId: playerCommandsById.get(unit.order.id) }
-              : {}),
+            ...(targetUnitId ? { targetUnitId } : {}),
           }
           : null,
-      })),
+      };
+    });
+    return {
+      time: view.time,
+      units: playerUnits,
       pendingOrders: view.pendingOrders.flatMap((pending) =>
         pending.order.target
           ? (() => {
@@ -449,7 +469,16 @@ function summarize(
     charge: { ...emptyCounts(), byFaction: { player: emptyCounts(), enemy: emptyCounts() } },
     headquarters: { ...emptyCounts(), byFaction: { player: emptyCounts(), enemy: emptyCounts() } },
   };
-  const durations = games.map((game) => game.durationSeconds);
+  const durations = games
+    .filter((game) => game.result !== "timeout")
+    .map((game) => game.durationSeconds);
+  const elapsedDurations = games.map((game) => game.durationSeconds);
+  const durationRange = (values: number[]) => ({
+    minimumSeconds: values.length ? Math.min(...values) : null,
+    maximumSeconds: values.length ? Math.max(...values) : null,
+  });
+  const decidedRange = durationRange(durations);
+  const elapsedRange = durationRange(elapsedDurations);
   const contacts = games.flatMap((game) =>
     game.firstContactSeconds === null ? [] : [game.firstContactSeconds],
   );
@@ -475,15 +504,21 @@ function summarize(
     byFaction,
     byPolicy,
     duration: {
-      medianSeconds: quantile(durations, 0.5) ?? 0,
-      p25Seconds: quantile(durations, 0.25) ?? 0,
-      p75Seconds: quantile(durations, 0.75) ?? 0,
-      minimumSeconds: Math.min(...durations),
-      maximumSeconds: Math.max(...durations),
+      decidedGames: durations.length,
+      medianSeconds: quantile(durations, 0.5),
+      p25Seconds: quantile(durations, 0.25),
+      p75Seconds: quantile(durations, 0.75),
+      ...decidedRange,
       longGames: games.filter((game) => game.durationSeconds >= maxDurationSeconds * 0.8).length,
       longGameRate: games.length
         ? games.filter((game) => game.durationSeconds >= maxDurationSeconds * 0.8).length / games.length
         : 0,
+    },
+    elapsedDuration: {
+      medianSeconds: quantile(elapsedDurations, 0.5),
+      p25Seconds: quantile(elapsedDurations, 0.25),
+      p75Seconds: quantile(elapsedDurations, 0.75),
+      ...elapsedRange,
     },
     firstContact: {
       medianSeconds: quantile(contacts, 0.5),
@@ -552,6 +587,11 @@ function formatSpread(median: number | null, p25: number | null, p75: number | n
   return `${median}秒（四分位範囲 ${p25}–${p75}秒）`;
 }
 
+function formatRange(minimum: number | null, maximum: number | null): string {
+  if (minimum === null || maximum === null) return "データなし";
+  return `${minimum}–${maximum}秒`;
+}
+
 export function renderBalanceSummary(result: BalanceResult): string {
   const { metrics, settings } = result;
   const scoutReportsReceived = result.games.reduce((total, game) => total + game.scoutReportsReceived, 0);
@@ -593,7 +633,8 @@ export function renderBalanceSummary(result: BalanceResult): string {
     "",
     "## 対局時間・初接触",
     "",
-    `- 決着時間：中央値 ${metrics.duration.medianSeconds}秒、四分位範囲 ${metrics.duration.p25Seconds}–${metrics.duration.p75Seconds}秒（範囲 ${metrics.duration.minimumSeconds}–${metrics.duration.maximumSeconds}秒）`,
+    `- 決着時間：${formatSpread(metrics.duration.medianSeconds, metrics.duration.p25Seconds, metrics.duration.p75Seconds)}（決着 ${metrics.duration.decidedGames}/${result.games.length}局、範囲 ${formatRange(metrics.duration.minimumSeconds, metrics.duration.maximumSeconds)}）`,
+    `- 全局所要時間（時間切れを含む）：${formatSpread(metrics.elapsedDuration.medianSeconds, metrics.elapsedDuration.p25Seconds, metrics.elapsedDuration.p75Seconds)}（範囲 ${formatRange(metrics.elapsedDuration.minimumSeconds, metrics.elapsedDuration.maximumSeconds)}）`,
     `- 初接触：${formatSpread(metrics.firstContact.medianSeconds, metrics.firstContact.p25Seconds, metrics.firstContact.p75Seconds)}。接触なし ${metrics.firstContact.noContactGames}局`,
     "- 初接触は両陣営の存命ユニットが初めて隣接したゲーム内時刻とする。",
     "- 逆転頻度は、現行の戦況イベントに安定した定義がないため測定対象外。",

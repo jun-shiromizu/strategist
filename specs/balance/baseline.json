@@ -4294,6 +4294,7 @@
       }
     },
     "duration": {
+      "decidedGames": 400,
       "medianSeconds": 520,
       "p25Seconds": 490,
       "p75Seconds": 545,
@@ -4302,6 +4303,13 @@
       "longGames": 0,
       "longGameRate": 0
     },
+    "elapsedDuration": {
+      "medianSeconds": 520,
+      "p25Seconds": 490,
+      "p75Seconds": 545,
+      "minimumSeconds": 415,
+      "maximumSeconds": 645
+    },
     "firstContact": {
       "medianSeconds": 21,
       "p25Seconds": 21,
@@ -4309,5 +4317,5 @@
       "noContactGames": 0
     }
   },
-  "executionMilliseconds": 50093.240422
+  "executionMilliseconds": 77593.632787
 }

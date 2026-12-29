@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import {
   getPlayerKnownState,
   planOrders,
+  renderBalanceSummary,
   runBalanceTournament,
 } from "./balance";
 import { createInitialState, issueOrderForFaction, startBattle, tick } from "./engine";
@@ -60,13 +61,17 @@ describe("headless balance matches", () => {
 
     state.units.find((unit) => unit.id === "e1")!.x = 5;
     state.units.find((unit) => unit.id === "e1")!.y = 4;
-    expect(planOrders("charge", known)).toEqual(before);
+    const knownAfterActualChange = getPlayerKnownState(state, "player");
+    expect(knownAfterActualChange).toEqual(known);
+    expect(planOrders("charge", knownAfterActualChange)).toEqual(before);
     expect(() => getPlayerKnownState({ ...state, mode: "hard" }, "enemy")).toThrow(/ハードモード既知状態は未実装/);
     const enemyKnown = getPlayerKnownState(state, "enemy");
     const enemyPlan = planOrders("charge", enemyKnown);
     expect(enemyKnown.units.every((unit) => unit.id.startsWith("e"))).toBe(true);
     state.units.find((unit) => unit.id === "p1")!.x = 16;
-    expect(planOrders("charge", enemyKnown)).toEqual(enemyPlan);
+    const enemyKnownAfterActualChange = getPlayerKnownState(state, "enemy");
+    expect(enemyKnownAfterActualChange).toEqual(enemyKnown);
+    expect(planOrders("charge", enemyKnownAfterActualChange)).toEqual(enemyPlan);
 
     const sighting = (unitId: string, observedAt: number): EnemyObservation => ({
       unitId,
@@ -89,6 +94,19 @@ describe("headless balance matches", () => {
     expect(planOrders("charge", visibleKnown).find((order) => order.unitId === "p1"))
       .toMatchObject({ targetUnitId: "e2", target: { x: 5, y: 4 } });
 
+    const autonomousOrderState = structuredClone(visible);
+    autonomousOrderState.units.find((unit) => unit.id === "p1")!.order = {
+      id: "autonomy-1",
+      kind: "attack",
+      target: { x: 5, y: 4 },
+      issuer: "autonomy",
+      targetUnitId: "e2",
+      issuedAt: autonomousOrderState.time,
+    };
+    const autonomousKnown = getPlayerKnownState(autonomousOrderState, "player");
+    expect(autonomousKnown.units.find((unit) => unit.id === "p1")?.order?.targetUnitId).toBe("e2");
+    expect(planOrders("charge", autonomousKnown).some((order) => order.unitId === "p1")).toBe(false);
+
     const spotted = createInitialState(24);
     spotted.time = 10;
     spotted.units.find((unit) => unit.id === "e1")!.troops = 0;
@@ -101,7 +119,9 @@ describe("headless balance matches", () => {
     expect(spottedKnown.knownEnemies.map((enemy) => enemy.unitId)).toEqual(["p2"]);
     const spottedPlan = planOrders("charge", spottedKnown);
     spotted.units.find((unit) => unit.id === "p2")!.x = 17;
-    expect(planOrders("charge", spottedKnown)).toEqual(spottedPlan);
+    const spottedKnownAfterActualChange = getPlayerKnownState(spotted, "enemy");
+    expect(spottedKnownAfterActualChange).toEqual(spottedKnown);
+    expect(planOrders("charge", spottedKnownAfterActualChange)).toEqual(spottedPlan);
 
     let queued = issueOrderForFaction(createInitialState(25), "player", "p1", "attack", { x: 16, y: 4 }, "e1");
     queued = issueOrderForFaction(queued, "player", "p1", "attack", { x: 16, y: 6 }, "e2");
@@ -148,6 +168,23 @@ describe("headless balance matches", () => {
     expect(result.games.reduce((count, game) => count + game.scoutReportsReceived, 0)).toBeGreaterThan(0);
   });
 
+  it("#75-3 時間切れ局を決着時間から除外し、全局所要時間を別に集計する", () => {
+    const result = runBalanceTournament({ ...settings([32]), maxDurationSeconds: 1 });
+    expect(result.games.every((game) => game.result === "timeout")).toBe(true);
+    expect(result.metrics.duration).toMatchObject({
+      decidedGames: 0,
+      medianSeconds: null,
+      p25Seconds: null,
+      p75Seconds: null,
+      minimumSeconds: null,
+      maximumSeconds: null,
+    });
+    expect(result.metrics.elapsedDuration.medianSeconds).toBe(1);
+    const summary = renderBalanceSummary(result);
+    expect(summary).toContain("決着時間：データなし（決着 0/2局、範囲 データなし）");
+    expect(summary).toContain("全局所要時間（時間切れを含む）：1秒");
+  });
+
   it("#75-5 CIは何百局ものヘッドレス対局を起動しない", () => {
     const workflows = new URL("../../.github/workflows/", import.meta.url);
     const references = readdirSync(workflows)
@@ -164,5 +201,23 @@ describe("headless balance matches", () => {
       "--output",
       "/tmp/issue-75-invalid.txt",
     ], { encoding: "utf8" })).toThrow(/\.json/);
+    let unknownOptionStderr: string | undefined;
+    try {
+      execFileSync(process.execPath, [
+        "--experimental-strip-types",
+        fileURLToPath(new URL("../../specs/balance/run.mjs", import.meta.url)),
+        "--games",
+        "2",
+        "--seeds",
+        "17",
+        "--outpt",
+        "/tmp/issue-75-unknown-option.json",
+      ], { encoding: "utf8" });
+    } catch (error) {
+      if (error instanceof Error && "stderr" in error && typeof error.stderr === "string") {
+        unknownOptionStderr = error.stderr;
+      }
+    }
+    expect(unknownOptionStderr).toContain("不明なオプション");
   });
 });
