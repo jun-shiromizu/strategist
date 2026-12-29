@@ -44,6 +44,10 @@ describe("ルール監査の運用", () => {
       }
     }
     expect(matrix).toContain("文書が言っていない");
+    const unresolved = rows.flatMap((row) => row.split("|").slice(1, -1))
+      .filter((cell) => cell.trim().startsWith("文書が言っていない"));
+    expect(unresolved).toHaveLength(5);
+    expect(audit).toContain("未決定セルは5セル");
     expect(audit).toContain("新規候補は **3件**");
     expect(audit).toContain("人間判定待ち");
   });
