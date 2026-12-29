@@ -1,6 +1,4 @@
 import { readdirSync, readFileSync } from "node:fs";
-import { execFileSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
   getPlayerKnownState,
@@ -11,6 +9,7 @@ import {
 import { createInitialState, issueOrderForFaction, startBattle, tick } from "./engine";
 import type { BalanceSettings, PlayerKnownState } from "./balance";
 import type { EnemyIntelligenceReport, EnemyObservation } from "./model";
+import { parseArguments, resolveOutputPaths } from "../../specs/balance/cli-args";
 
 const settings = (seeds: number[]): BalanceSettings => ({
   battleId: "river-three",
@@ -196,33 +195,14 @@ describe("headless balance matches", () => {
       .filter((file) => file.endsWith(".yml") || file.endsWith(".yaml"))
       .filter((file) => readFileSync(new URL(file, workflows), "utf8").includes("specs/balance/run.mjs"));
     expect(references).toEqual([]);
-    expect(() => execFileSync(process.execPath, [
-      "--experimental-strip-types",
-      fileURLToPath(new URL("../../specs/balance/run.mjs", import.meta.url)),
+    expect(() => resolveOutputPaths("/tmp/issue-75-invalid.txt")).toThrow(/\.json/);
+    expect(() => parseArguments([
       "--games",
       "2",
       "--seeds",
       "17",
-      "--output",
-      "/tmp/issue-75-invalid.txt",
-    ], { encoding: "utf8" })).toThrow(/\.json/);
-    let unknownOptionStderr: string | undefined;
-    try {
-      execFileSync(process.execPath, [
-        "--experimental-strip-types",
-        fileURLToPath(new URL("../../specs/balance/run.mjs", import.meta.url)),
-        "--games",
-        "2",
-        "--seeds",
-        "17",
-        "--outpt",
-        "/tmp/issue-75-unknown-option.json",
-      ], { encoding: "utf8" });
-    } catch (error) {
-      if (error instanceof Error && "stderr" in error && typeof error.stderr === "string") {
-        unknownOptionStderr = error.stderr;
-      }
-    }
-    expect(unknownOptionStderr).toContain("不明なオプション");
+      "--outpt",
+      "/tmp/issue-75-unknown-option.json",
+    ])).toThrow(/不明なオプション/);
   });
 });

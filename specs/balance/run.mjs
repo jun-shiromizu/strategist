@@ -15,16 +15,8 @@ registerHooks({
 
 const { BALANCE_POLICIES, DEFAULT_BALANCE_GAMES, renderBalanceSummary, runBalanceTournament } =
   await import("../../src/game/balance.ts");
+const { parseArguments, resolveOutputPaths } = await import("./cli-args.ts");
 const BATTLE_IDS = ["river-three", "bridges-five", "crossroads-seven"];
-const VALUE_OPTIONS = new Set([
-  "games",
-  "seeds",
-  "policies",
-  "battle",
-  "max-seconds",
-  "settings",
-  "output",
-]);
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const HELP = `使い方: node --experimental-strip-types specs/balance/run.mjs [options]
@@ -40,21 +32,6 @@ Options:
   --output FILE              結果JSONの保存先（既定 specs/balance/baseline.json）
   --help                     このヘルプを表示
 `;
-
-function parseArguments(args) {
-  const options = {};
-  for (let index = 0; index < args.length; index += 1) {
-    const key = args[index];
-    if (key === "--help") return { help: true };
-    if (!key.startsWith("--") || args[index + 1] === undefined) {
-      throw new Error(`引数が不正です: ${key}`);
-    }
-    const name = key.slice(2);
-    if (!VALUE_OPTIONS.has(name)) throw new Error(`不明なオプションです: ${key}`);
-    options[name] = args[++index];
-  }
-  return options;
-}
 
 function parsePositiveInteger(value, label) {
   const parsed = Number(value);
@@ -111,14 +88,6 @@ function readSettings(options) {
     seeds,
     policies,
   };
-}
-
-export function resolveOutputPaths(output) {
-  if (!/\.json$/i.test(output)) {
-    throw new Error("結果ファイルは .json 拡張子で指定してください。");
-  }
-  const jsonPath = resolve(ROOT, output);
-  return { jsonPath, summaryPath: jsonPath.replace(/\.json$/i, ".md") };
 }
 
 function main() {
