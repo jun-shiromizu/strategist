@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { registerHooks } from "node:module";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 registerHooks({
   resolve(specifier, context, nextResolve) {
@@ -102,6 +102,14 @@ function readSettings(options) {
   };
 }
 
+export function resolveOutputPaths(output) {
+  if (!/\.json$/i.test(output)) {
+    throw new Error("結果ファイルは .json 拡張子で指定してください。");
+  }
+  const jsonPath = resolve(ROOT, output);
+  return { jsonPath, summaryPath: jsonPath.replace(/\.json$/i, ".md") };
+}
+
 function main() {
   const options = parseArguments(process.argv.slice(2));
   if (options.help) {
@@ -109,11 +117,10 @@ function main() {
     return;
   }
   const settings = readSettings(options);
+  const { jsonPath, summaryPath } = resolveOutputPaths(options.output ?? "specs/balance/baseline.json");
   const startedAt = process.hrtime.bigint();
   const result = runBalanceTournament(settings);
   result.executionMilliseconds = Number(process.hrtime.bigint() - startedAt) / 1e6;
-  const jsonPath = resolve(ROOT, options.output ?? "specs/balance/baseline.json");
-  const summaryPath = jsonPath.replace(/\.json$/i, ".md");
   mkdirSync(dirname(jsonPath), { recursive: true });
   writeFileSync(jsonPath, `${JSON.stringify(result, null, 2)}\n`);
   writeFileSync(summaryPath, renderBalanceSummary(result));
@@ -121,9 +128,11 @@ function main() {
   process.stdout.write(`JSON: ${jsonPath}\n要約: ${summaryPath}\n`);
 }
 
-try {
-  main();
-} catch (error) {
-  process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
-  process.exitCode = 1;
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  try {
+    main();
+  } catch (error) {
+    process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
+    process.exitCode = 1;
+  }
 }

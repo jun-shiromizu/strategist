@@ -217,7 +217,7 @@
       "playerPolicy": "charge",
       "enemyPolicy": "headquarters",
       "result": "draw",
-      "durationSeconds": 635,
+      "durationSeconds": 595,
       "firstContactSeconds": 21,
       "scoutReportsReceived": 1
     },
@@ -227,7 +227,7 @@
       "playerPolicy": "headquarters",
       "enemyPolicy": "charge",
       "result": "draw",
-      "durationSeconds": 535,
+      "durationSeconds": 530,
       "firstContactSeconds": 21,
       "scoutReportsReceived": 1
     },
@@ -237,7 +237,7 @@
       "playerPolicy": "charge",
       "enemyPolicy": "headquarters",
       "result": "draw",
-      "durationSeconds": 615,
+      "durationSeconds": 480,
       "firstContactSeconds": 21,
       "scoutReportsReceived": 1
     },
@@ -247,7 +247,7 @@
       "playerPolicy": "headquarters",
       "enemyPolicy": "charge",
       "result": "player-lost",
-      "durationSeconds": 508,
+      "durationSeconds": 533,
       "firstContactSeconds": 21,
       "scoutReportsReceived": 1
     },
@@ -257,312 +257,12 @@
       "playerPolicy": "charge",
       "enemyPolicy": "headquarters",
       "result": "draw",
-      "durationSeconds": 610,
+      "durationSeconds": 490,
       "firstContactSeconds": 21,
       "scoutReportsReceived": 1
     },
     {
       "seed": 3,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 475,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 4,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 610,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 4,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 540,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 5,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 655,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 5,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "player-lost",
-      "durationSeconds": 613,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 6,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 620,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 6,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 565,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 7,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 645,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 7,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "player-lost",
-      "durationSeconds": 523,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 8,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 605,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 8,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "player-lost",
-      "durationSeconds": 608,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 9,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "player-won",
-      "durationSeconds": 623,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 9,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 570,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 10,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 665,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 10,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "player-won",
-      "durationSeconds": 493,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 11,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 570,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 11,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 565,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 12,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 635,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 12,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 550,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 13,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 595,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 13,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "player-lost",
-      "durationSeconds": 528,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 14,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 585,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 14,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "player-lost",
-      "durationSeconds": 618,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 15,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 540,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 15,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 575,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 16,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 610,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 16,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "player-lost",
-      "durationSeconds": 528,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 17,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 555,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 17,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 540,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 18,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 620,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 18,
       "mirror": true,
       "playerPolicy": "headquarters",
       "enemyPolicy": "charge",
@@ -572,307 +272,7 @@
       "scoutReportsReceived": 1
     },
     {
-      "seed": 19,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "player-won",
-      "durationSeconds": 613,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 19,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 480,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 20,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 595,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 20,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 565,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 21,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 575,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 21,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 475,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 22,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 645,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 22,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 545,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 23,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 605,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 23,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 480,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 24,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "player-won",
-      "durationSeconds": 628,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 24,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 520,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 25,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 630,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 25,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 540,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 26,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 660,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 26,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 520,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 27,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 630,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 27,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 570,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 28,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 620,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 28,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "player-lost",
-      "durationSeconds": 533,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 29,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 640,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 29,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "player-lost",
-      "durationSeconds": 533,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 30,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 570,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 30,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 490,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 31,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 630,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 31,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 570,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 32,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 565,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 32,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 520,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 33,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 650,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 33,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "player-lost",
-      "durationSeconds": 538,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 34,
+      "seed": 4,
       "mirror": false,
       "playerPolicy": "charge",
       "enemyPolicy": "headquarters",
@@ -882,7 +282,7 @@
       "scoutReportsReceived": 1
     },
     {
-      "seed": 34,
+      "seed": 4,
       "mirror": true,
       "playerPolicy": "headquarters",
       "enemyPolicy": "charge",
@@ -892,97 +292,37 @@
       "scoutReportsReceived": 1
     },
     {
-      "seed": 35,
+      "seed": 5,
       "mirror": false,
       "playerPolicy": "charge",
       "enemyPolicy": "headquarters",
       "result": "draw",
-      "durationSeconds": 625,
+      "durationSeconds": 485,
       "firstContactSeconds": 21,
       "scoutReportsReceived": 1
     },
     {
-      "seed": 35,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "player-lost",
-      "durationSeconds": 618,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 36,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 610,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 36,
+      "seed": 5,
       "mirror": true,
       "playerPolicy": "headquarters",
       "enemyPolicy": "charge",
       "result": "draw",
-      "durationSeconds": 470,
+      "durationSeconds": 515,
       "firstContactSeconds": 21,
       "scoutReportsReceived": 1
     },
     {
-      "seed": 37,
+      "seed": 6,
       "mirror": false,
       "playerPolicy": "charge",
       "enemyPolicy": "headquarters",
       "result": "draw",
-      "durationSeconds": 655,
+      "durationSeconds": 530,
       "firstContactSeconds": 21,
       "scoutReportsReceived": 1
     },
     {
-      "seed": 37,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "player-lost",
-      "durationSeconds": 523,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 38,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 575,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 38,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 540,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 39,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 560,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 39,
+      "seed": 6,
       "mirror": true,
       "playerPolicy": "headquarters",
       "enemyPolicy": "charge",
@@ -992,357 +332,37 @@
       "scoutReportsReceived": 1
     },
     {
-      "seed": 40,
+      "seed": 7,
       "mirror": false,
       "playerPolicy": "charge",
       "enemyPolicy": "headquarters",
       "result": "draw",
-      "durationSeconds": 615,
+      "durationSeconds": 510,
       "firstContactSeconds": 21,
       "scoutReportsReceived": 1
     },
     {
-      "seed": 40,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 535,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 41,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 585,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 41,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 465,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 42,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 635,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 42,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 560,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 43,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 555,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 43,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 540,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 44,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 580,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 44,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 505,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 45,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 600,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 45,
+      "seed": 7,
       "mirror": true,
       "playerPolicy": "headquarters",
       "enemyPolicy": "charge",
       "result": "player-lost",
-      "durationSeconds": 603,
+      "durationSeconds": 563,
       "firstContactSeconds": 21,
       "scoutReportsReceived": 1
     },
     {
-      "seed": 46,
+      "seed": 8,
       "mirror": false,
       "playerPolicy": "charge",
       "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 645,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 46,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 525,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 47,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 645,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 47,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 520,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 48,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 575,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 48,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 615,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 49,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 660,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 49,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 520,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 50,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 630,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 50,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 440,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 51,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 580,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 51,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "player-lost",
-      "durationSeconds": 533,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 52,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 600,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 52,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 620,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 53,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 630,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 53,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
       "result": "draw",
       "durationSeconds": 530,
       "firstContactSeconds": 21,
       "scoutReportsReceived": 1
     },
     {
-      "seed": 54,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 650,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 54,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 480,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 55,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "player-won",
-      "durationSeconds": 638,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 55,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "player-lost",
-      "durationSeconds": 603,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 56,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "player-won",
-      "durationSeconds": 588,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 56,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 550,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 57,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 565,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 57,
+      "seed": 8,
       "mirror": true,
       "playerPolicy": "headquarters",
       "enemyPolicy": "charge",
@@ -1352,157 +372,17 @@
       "scoutReportsReceived": 1
     },
     {
-      "seed": 58,
+      "seed": 9,
       "mirror": false,
       "playerPolicy": "charge",
       "enemyPolicy": "headquarters",
       "result": "draw",
-      "durationSeconds": 640,
+      "durationSeconds": 540,
       "firstContactSeconds": 21,
       "scoutReportsReceived": 1
     },
     {
-      "seed": 58,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 525,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 59,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 610,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 59,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "player-lost",
-      "durationSeconds": 533,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 60,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 635,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 60,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 520,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 61,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 665,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 61,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 585,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 62,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 595,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 62,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "player-lost",
-      "durationSeconds": 528,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 63,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 620,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 63,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 545,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 64,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 655,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 64,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 545,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 65,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 645,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 65,
+      "seed": 9,
       "mirror": true,
       "playerPolicy": "headquarters",
       "enemyPolicy": "charge",
@@ -1512,77 +392,17 @@
       "scoutReportsReceived": 1
     },
     {
-      "seed": 66,
+      "seed": 10,
       "mirror": false,
       "playerPolicy": "charge",
       "enemyPolicy": "headquarters",
       "result": "draw",
-      "durationSeconds": 635,
+      "durationSeconds": 595,
       "firstContactSeconds": 21,
       "scoutReportsReceived": 1
     },
     {
-      "seed": 66,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 540,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 67,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 665,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 67,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 500,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 68,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 565,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 68,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 535,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 69,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 560,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 69,
+      "seed": 10,
       "mirror": true,
       "playerPolicy": "headquarters",
       "enemyPolicy": "charge",
@@ -1592,417 +412,17 @@
       "scoutReportsReceived": 1
     },
     {
-      "seed": 70,
+      "seed": 11,
       "mirror": false,
       "playerPolicy": "charge",
       "enemyPolicy": "headquarters",
       "result": "draw",
-      "durationSeconds": 635,
+      "durationSeconds": 480,
       "firstContactSeconds": 21,
       "scoutReportsReceived": 1
     },
     {
-      "seed": 70,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "player-lost",
-      "durationSeconds": 613,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 71,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 555,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 71,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 540,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 72,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 640,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 72,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "player-lost",
-      "durationSeconds": 533,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 73,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 620,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 73,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 540,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 74,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 600,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 74,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 585,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 75,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 645,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 75,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 540,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 76,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 570,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 76,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 520,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 77,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 560,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 77,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 535,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 78,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 585,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 78,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "player-lost",
-      "durationSeconds": 608,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 79,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 645,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 79,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 580,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 80,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 640,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 80,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "player-lost",
-      "durationSeconds": 563,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 81,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 570,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 81,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 560,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 82,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 625,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 82,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 560,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 83,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "player-won",
-      "durationSeconds": 603,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 83,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 520,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 84,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 635,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 84,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 540,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 85,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 650,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 85,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 420,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 86,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 665,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 86,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 540,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 87,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 650,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 87,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 540,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 88,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "player-won",
-      "durationSeconds": 613,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 88,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 580,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 89,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 550,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 89,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 545,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 90,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "player-won",
-      "durationSeconds": 608,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 90,
+      "seed": 11,
       "mirror": true,
       "playerPolicy": "headquarters",
       "enemyPolicy": "charge",
@@ -2012,157 +432,37 @@
       "scoutReportsReceived": 1
     },
     {
-      "seed": 91,
+      "seed": 12,
       "mirror": false,
       "playerPolicy": "charge",
       "enemyPolicy": "headquarters",
       "result": "draw",
-      "durationSeconds": 610,
+      "durationSeconds": 500,
       "firstContactSeconds": 21,
       "scoutReportsReceived": 1
     },
     {
-      "seed": 91,
+      "seed": 12,
       "mirror": true,
       "playerPolicy": "headquarters",
       "enemyPolicy": "charge",
       "result": "draw",
-      "durationSeconds": 595,
+      "durationSeconds": 445,
       "firstContactSeconds": 21,
       "scoutReportsReceived": 1
     },
     {
-      "seed": 92,
+      "seed": 13,
       "mirror": false,
       "playerPolicy": "charge",
       "enemyPolicy": "headquarters",
       "result": "draw",
-      "durationSeconds": 595,
+      "durationSeconds": 530,
       "firstContactSeconds": 21,
       "scoutReportsReceived": 1
     },
     {
-      "seed": 92,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "player-lost",
-      "durationSeconds": 468,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 93,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 540,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 93,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "player-lost",
-      "durationSeconds": 543,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 94,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 565,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 94,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 525,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 95,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 620,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 95,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 535,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 96,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "player-won",
-      "durationSeconds": 583,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 96,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 540,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 97,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "player-won",
-      "durationSeconds": 633,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 97,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "player-lost",
-      "durationSeconds": 628,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 98,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 595,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 98,
+      "seed": 13,
       "mirror": true,
       "playerPolicy": "headquarters",
       "enemyPolicy": "charge",
@@ -2172,357 +472,17 @@
       "scoutReportsReceived": 1
     },
     {
-      "seed": 99,
+      "seed": 14,
       "mirror": false,
       "playerPolicy": "charge",
       "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 645,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 99,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "player-lost",
-      "durationSeconds": 543,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 100,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 595,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 100,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 540,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 101,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 625,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 101,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 530,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 102,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 560,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 102,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
       "result": "draw",
       "durationSeconds": 520,
       "firstContactSeconds": 21,
       "scoutReportsReceived": 1
     },
     {
-      "seed": 103,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 645,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 103,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 535,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 104,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 630,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 104,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "player-lost",
-      "durationSeconds": 513,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 105,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "player-won",
-      "durationSeconds": 638,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 105,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 555,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 106,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 615,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 106,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 600,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 107,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 650,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 107,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 535,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 108,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 590,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 108,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 540,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 109,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 615,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 109,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "player-lost",
-      "durationSeconds": 583,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 110,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 640,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 110,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "player-lost",
-      "durationSeconds": 598,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 111,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 560,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 111,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "player-lost",
-      "durationSeconds": 563,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 112,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "player-won",
-      "durationSeconds": 638,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 112,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 625,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 113,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 600,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 113,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "player-lost",
-      "durationSeconds": 563,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 114,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 595,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 114,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 530,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 115,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 545,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 115,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "player-lost",
-      "durationSeconds": 608,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 116,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 645,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 116,
+      "seed": 14,
       "mirror": true,
       "playerPolicy": "headquarters",
       "enemyPolicy": "charge",
@@ -2532,27 +492,27 @@
       "scoutReportsReceived": 1
     },
     {
-      "seed": 117,
+      "seed": 15,
       "mirror": false,
       "playerPolicy": "charge",
       "enemyPolicy": "headquarters",
       "result": "draw",
-      "durationSeconds": 605,
+      "durationSeconds": 490,
       "firstContactSeconds": 21,
       "scoutReportsReceived": 1
     },
     {
-      "seed": 117,
+      "seed": 15,
       "mirror": true,
       "playerPolicy": "headquarters",
       "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 545,
+      "result": "player-lost",
+      "durationSeconds": 563,
       "firstContactSeconds": 21,
       "scoutReportsReceived": 1
     },
     {
-      "seed": 118,
+      "seed": 16,
       "mirror": false,
       "playerPolicy": "charge",
       "enemyPolicy": "headquarters",
@@ -2562,7 +522,227 @@
       "scoutReportsReceived": 1
     },
     {
-      "seed": 118,
+      "seed": 16,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 490,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 17,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 520,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 17,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 490,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 18,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 540,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 18,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "player-lost",
+      "durationSeconds": 548,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 19,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 545,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 19,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 490,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 20,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 510,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 20,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 505,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 21,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 585,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 21,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 490,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 22,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 470,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 22,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 490,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 23,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "player-won",
+      "durationSeconds": 563,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 23,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 485,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 24,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 535,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 24,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 480,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 25,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 540,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 25,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 475,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 26,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 590,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 26,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 450,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 27,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 575,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 27,
       "mirror": true,
       "playerPolicy": "headquarters",
       "enemyPolicy": "charge",
@@ -2572,37 +752,317 @@
       "scoutReportsReceived": 1
     },
     {
-      "seed": 119,
+      "seed": 28,
       "mirror": false,
       "playerPolicy": "charge",
       "enemyPolicy": "headquarters",
       "result": "draw",
-      "durationSeconds": 575,
+      "durationSeconds": 485,
       "firstContactSeconds": 21,
       "scoutReportsReceived": 1
     },
     {
-      "seed": 119,
+      "seed": 28,
       "mirror": true,
       "playerPolicy": "headquarters",
       "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 490,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 29,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 535,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 29,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 495,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 30,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 475,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 30,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 475,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 31,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
       "result": "draw",
       "durationSeconds": 540,
       "firstContactSeconds": 21,
       "scoutReportsReceived": 1
     },
     {
-      "seed": 120,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "player-won",
-      "durationSeconds": 608,
+      "seed": 31,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 510,
       "firstContactSeconds": 21,
       "scoutReportsReceived": 1
     },
     {
-      "seed": 120,
+      "seed": 32,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 505,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 32,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "player-lost",
+      "durationSeconds": 478,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 33,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 500,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 33,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "player-lost",
+      "durationSeconds": 563,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 34,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 460,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 34,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 490,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 35,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 555,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 35,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 500,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 36,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 475,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 36,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "player-lost",
+      "durationSeconds": 518,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 37,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 480,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 37,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 535,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 38,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "player-won",
+      "durationSeconds": 588,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 38,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 525,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 39,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 600,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 39,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "player-lost",
+      "durationSeconds": 568,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 40,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 495,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 40,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 535,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 41,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 505,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 41,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 470,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 42,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 490,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 42,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "player-lost",
+      "durationSeconds": 568,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 43,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 490,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 43,
       "mirror": true,
       "playerPolicy": "headquarters",
       "enemyPolicy": "charge",
@@ -2612,157 +1072,37 @@
       "scoutReportsReceived": 1
     },
     {
-      "seed": 121,
+      "seed": 44,
       "mirror": false,
       "playerPolicy": "charge",
       "enemyPolicy": "headquarters",
       "result": "draw",
-      "durationSeconds": 630,
+      "durationSeconds": 545,
       "firstContactSeconds": 21,
       "scoutReportsReceived": 1
     },
     {
-      "seed": 121,
+      "seed": 44,
       "mirror": true,
       "playerPolicy": "headquarters",
       "enemyPolicy": "charge",
       "result": "draw",
-      "durationSeconds": 560,
+      "durationSeconds": 455,
       "firstContactSeconds": 21,
       "scoutReportsReceived": 1
     },
     {
-      "seed": 122,
+      "seed": 45,
       "mirror": false,
       "playerPolicy": "charge",
       "enemyPolicy": "headquarters",
       "result": "draw",
-      "durationSeconds": 585,
+      "durationSeconds": 490,
       "firstContactSeconds": 21,
       "scoutReportsReceived": 1
     },
     {
-      "seed": 122,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "player-lost",
-      "durationSeconds": 528,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 123,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 625,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 123,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 595,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 124,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 695,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 124,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "player-lost",
-      "durationSeconds": 553,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 125,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 610,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 125,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 540,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 126,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 615,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 126,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 560,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 127,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 630,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 127,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 605,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 128,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "player-won",
-      "durationSeconds": 608,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 128,
+      "seed": 45,
       "mirror": true,
       "playerPolicy": "headquarters",
       "enemyPolicy": "charge",
@@ -2772,37 +1112,97 @@
       "scoutReportsReceived": 1
     },
     {
-      "seed": 129,
+      "seed": 46,
       "mirror": false,
       "playerPolicy": "charge",
       "enemyPolicy": "headquarters",
       "result": "draw",
-      "durationSeconds": 645,
+      "durationSeconds": 510,
       "firstContactSeconds": 21,
       "scoutReportsReceived": 1
     },
     {
-      "seed": 129,
+      "seed": 46,
       "mirror": true,
       "playerPolicy": "headquarters",
       "enemyPolicy": "charge",
       "result": "draw",
-      "durationSeconds": 575,
+      "durationSeconds": 485,
       "firstContactSeconds": 21,
       "scoutReportsReceived": 1
     },
     {
-      "seed": 130,
+      "seed": 47,
       "mirror": false,
       "playerPolicy": "charge",
       "enemyPolicy": "headquarters",
       "result": "draw",
-      "durationSeconds": 650,
+      "durationSeconds": 570,
       "firstContactSeconds": 21,
       "scoutReportsReceived": 1
     },
     {
-      "seed": 130,
+      "seed": 47,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "player-won",
+      "durationSeconds": 493,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 48,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 560,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 48,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 475,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 49,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 565,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 49,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "player-lost",
+      "durationSeconds": 548,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 50,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 510,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 50,
       "mirror": true,
       "playerPolicy": "headquarters",
       "enemyPolicy": "charge",
@@ -2812,37 +1212,17 @@
       "scoutReportsReceived": 1
     },
     {
-      "seed": 131,
+      "seed": 51,
       "mirror": false,
       "playerPolicy": "charge",
       "enemyPolicy": "headquarters",
       "result": "draw",
-      "durationSeconds": 605,
+      "durationSeconds": 505,
       "firstContactSeconds": 21,
       "scoutReportsReceived": 1
     },
     {
-      "seed": 131,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 540,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 132,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 575,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 132,
+      "seed": 51,
       "mirror": true,
       "playerPolicy": "headquarters",
       "enemyPolicy": "charge",
@@ -2852,17 +1232,577 @@
       "scoutReportsReceived": 1
     },
     {
-      "seed": 133,
+      "seed": 52,
       "mirror": false,
       "playerPolicy": "charge",
       "enemyPolicy": "headquarters",
-      "result": "player-won",
-      "durationSeconds": 613,
+      "result": "draw",
+      "durationSeconds": 465,
       "firstContactSeconds": 21,
       "scoutReportsReceived": 1
     },
     {
-      "seed": 133,
+      "seed": 52,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 530,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 53,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 530,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 53,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "player-lost",
+      "durationSeconds": 558,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 54,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 585,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 54,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 530,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 55,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 565,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 55,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 535,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 56,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 525,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 56,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 485,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 57,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 470,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 57,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 415,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 58,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 520,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 58,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 520,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 59,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 450,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 59,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "player-lost",
+      "durationSeconds": 543,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 60,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 480,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 60,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 480,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 61,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 570,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 61,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "player-lost",
+      "durationSeconds": 568,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 62,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 520,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 62,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "player-lost",
+      "durationSeconds": 503,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 63,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 560,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 63,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 535,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 64,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 560,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 64,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 495,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 65,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 525,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 65,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 630,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 66,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 520,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 66,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 530,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 67,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 485,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 67,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 465,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 68,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 495,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 68,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "player-lost",
+      "durationSeconds": 568,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 69,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 580,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 69,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 485,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 70,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 590,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 70,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 565,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 71,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 570,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 71,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 515,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 72,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 480,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 72,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "player-lost",
+      "durationSeconds": 548,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 73,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 560,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 73,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 480,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 74,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 470,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 74,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 480,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 75,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 505,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 75,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 475,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 76,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 485,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 76,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "player-lost",
+      "durationSeconds": 513,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 77,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 590,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 77,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 440,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 78,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 550,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 78,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 510,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 79,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "player-won",
+      "durationSeconds": 588,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 79,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 490,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 80,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 545,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 80,
       "mirror": true,
       "playerPolicy": "headquarters",
       "enemyPolicy": "charge",
@@ -2872,157 +1812,57 @@
       "scoutReportsReceived": 1
     },
     {
-      "seed": 134,
+      "seed": 81,
       "mirror": false,
       "playerPolicy": "charge",
       "enemyPolicy": "headquarters",
       "result": "draw",
-      "durationSeconds": 610,
+      "durationSeconds": 540,
       "firstContactSeconds": 21,
       "scoutReportsReceived": 1
     },
     {
-      "seed": 134,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 575,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 135,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 665,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 135,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 545,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 136,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "player-won",
-      "durationSeconds": 633,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 136,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 560,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 137,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 610,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 137,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 560,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 138,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 585,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 138,
+      "seed": 81,
       "mirror": true,
       "playerPolicy": "headquarters",
       "enemyPolicy": "charge",
       "result": "player-lost",
-      "durationSeconds": 508,
+      "durationSeconds": 518,
       "firstContactSeconds": 21,
       "scoutReportsReceived": 1
     },
     {
-      "seed": 139,
+      "seed": 82,
       "mirror": false,
       "playerPolicy": "charge",
       "enemyPolicy": "headquarters",
       "result": "draw",
-      "durationSeconds": 635,
+      "durationSeconds": 515,
       "firstContactSeconds": 21,
       "scoutReportsReceived": 1
     },
     {
-      "seed": 139,
+      "seed": 82,
       "mirror": true,
       "playerPolicy": "headquarters",
       "enemyPolicy": "charge",
       "result": "draw",
-      "durationSeconds": 620,
+      "durationSeconds": 565,
       "firstContactSeconds": 21,
       "scoutReportsReceived": 1
     },
     {
-      "seed": 140,
+      "seed": 83,
       "mirror": false,
       "playerPolicy": "charge",
       "enemyPolicy": "headquarters",
       "result": "draw",
-      "durationSeconds": 600,
+      "durationSeconds": 540,
       "firstContactSeconds": 21,
       "scoutReportsReceived": 1
     },
     {
-      "seed": 140,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 530,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 141,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 645,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 141,
+      "seed": 83,
       "mirror": true,
       "playerPolicy": "headquarters",
       "enemyPolicy": "charge",
@@ -3032,7 +1872,827 @@
       "scoutReportsReceived": 1
     },
     {
-      "seed": 142,
+      "seed": 84,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 460,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 84,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 505,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 85,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 525,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 85,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 480,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 86,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 495,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 86,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 485,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 87,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 575,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 87,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 575,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 88,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 520,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 88,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "player-won",
+      "durationSeconds": 473,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 89,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 475,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 89,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 495,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 90,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 540,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 90,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 495,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 91,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "player-won",
+      "durationSeconds": 568,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 91,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 490,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 92,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 505,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 92,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "player-lost",
+      "durationSeconds": 478,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 93,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 575,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 93,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 550,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 94,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 480,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 94,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "player-lost",
+      "durationSeconds": 578,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 95,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 470,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 95,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "player-lost",
+      "durationSeconds": 545,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 96,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 495,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 96,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "player-lost",
+      "durationSeconds": 523,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 97,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 485,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 97,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 520,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 98,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 520,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 98,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 555,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 99,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 525,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 99,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "player-lost",
+      "durationSeconds": 498,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 100,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 470,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 100,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 500,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 101,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 575,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 101,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 515,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 102,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 465,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 102,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "player-won",
+      "durationSeconds": 473,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 103,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 580,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 103,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 530,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 104,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 485,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 104,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "player-lost",
+      "durationSeconds": 548,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 105,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 525,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 105,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 450,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 106,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 525,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 106,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 510,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 107,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 520,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 107,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "player-won",
+      "durationSeconds": 468,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 108,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 535,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 108,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 520,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 109,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 540,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 109,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 580,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 110,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "player-lost",
+      "durationSeconds": 468,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 110,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 485,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 111,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 520,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 111,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 565,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 112,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 555,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 112,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "player-lost",
+      "durationSeconds": 573,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 113,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 495,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 113,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 490,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 114,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 615,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 114,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "player-lost",
+      "durationSeconds": 583,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 115,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 645,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 115,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "player-lost",
+      "durationSeconds": 538,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 116,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 615,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 116,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 480,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 117,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "player-won",
+      "durationSeconds": 573,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 117,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 520,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 118,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 545,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 118,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "player-lost",
+      "durationSeconds": 528,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 119,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 515,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 119,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 540,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 120,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 490,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 120,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 525,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 121,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 490,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 121,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 495,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 122,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 540,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 122,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "player-lost",
+      "durationSeconds": 518,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 123,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 565,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 123,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 500,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 124,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 515,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 124,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 485,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 125,
       "mirror": false,
       "playerPolicy": "charge",
       "enemyPolicy": "headquarters",
@@ -3042,12 +2702,352 @@
       "scoutReportsReceived": 1
     },
     {
+      "seed": 125,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 450,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 126,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 540,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 126,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 520,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 127,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "player-won",
+      "durationSeconds": 528,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 127,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 510,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 128,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 470,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 128,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 495,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 129,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 565,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 129,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 485,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 130,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 500,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 130,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 490,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 131,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 495,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 131,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "player-lost",
+      "durationSeconds": 548,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 132,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 505,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 132,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 505,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 133,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 490,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 133,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 525,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 134,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 520,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 134,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 540,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 135,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 510,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 135,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 455,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 136,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 585,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 136,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 485,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 137,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 485,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 137,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "player-lost",
+      "durationSeconds": 563,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 138,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 470,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 138,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 500,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 139,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 515,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 139,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "player-lost",
+      "durationSeconds": 543,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 140,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 475,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 140,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 550,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 141,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 490,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 141,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 485,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 142,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 490,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
       "seed": 142,
       "mirror": true,
       "playerPolicy": "headquarters",
       "enemyPolicy": "charge",
       "result": "draw",
-      "durationSeconds": 600,
+      "durationSeconds": 545,
       "firstContactSeconds": 21,
       "scoutReportsReceived": 1
     },
@@ -3057,7 +3057,7 @@
       "playerPolicy": "charge",
       "enemyPolicy": "headquarters",
       "result": "draw",
-      "durationSeconds": 605,
+      "durationSeconds": 520,
       "firstContactSeconds": 21,
       "scoutReportsReceived": 1
     },
@@ -3067,7 +3067,7 @@
       "playerPolicy": "headquarters",
       "enemyPolicy": "charge",
       "result": "draw",
-      "durationSeconds": 515,
+      "durationSeconds": 475,
       "firstContactSeconds": 21,
       "scoutReportsReceived": 1
     },
@@ -3077,7 +3077,7 @@
       "playerPolicy": "charge",
       "enemyPolicy": "headquarters",
       "result": "draw",
-      "durationSeconds": 640,
+      "durationSeconds": 535,
       "firstContactSeconds": 21,
       "scoutReportsReceived": 1
     },
@@ -3086,8 +3086,8 @@
       "mirror": true,
       "playerPolicy": "headquarters",
       "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 515,
+      "result": "player-lost",
+      "durationSeconds": 538,
       "firstContactSeconds": 21,
       "scoutReportsReceived": 1
     },
@@ -3096,8 +3096,8 @@
       "mirror": false,
       "playerPolicy": "charge",
       "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 530,
+      "result": "player-lost",
+      "durationSeconds": 463,
       "firstContactSeconds": 21,
       "scoutReportsReceived": 1
     },
@@ -3107,7 +3107,7 @@
       "playerPolicy": "headquarters",
       "enemyPolicy": "charge",
       "result": "draw",
-      "durationSeconds": 530,
+      "durationSeconds": 465,
       "firstContactSeconds": 21,
       "scoutReportsReceived": 1
     },
@@ -3117,7 +3117,7 @@
       "playerPolicy": "charge",
       "enemyPolicy": "headquarters",
       "result": "draw",
-      "durationSeconds": 605,
+      "durationSeconds": 550,
       "firstContactSeconds": 21,
       "scoutReportsReceived": 1
     },
@@ -3137,7 +3137,7 @@
       "playerPolicy": "charge",
       "enemyPolicy": "headquarters",
       "result": "draw",
-      "durationSeconds": 615,
+      "durationSeconds": 510,
       "firstContactSeconds": 21,
       "scoutReportsReceived": 1
     },
@@ -3146,413 +3146,13 @@
       "mirror": true,
       "playerPolicy": "headquarters",
       "enemyPolicy": "charge",
-      "result": "player-lost",
-      "durationSeconds": 518,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 148,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 660,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 148,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 540,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 149,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 590,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 149,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 580,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 150,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 660,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 150,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 535,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 151,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 640,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 151,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 545,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 152,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 650,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 152,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
       "result": "draw",
       "durationSeconds": 530,
       "firstContactSeconds": 21,
       "scoutReportsReceived": 1
     },
     {
-      "seed": 153,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "player-won",
-      "durationSeconds": 618,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 153,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 460,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 154,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 640,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 154,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 535,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 155,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 600,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 155,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 500,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 156,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 605,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 156,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 570,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 157,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "player-won",
-      "durationSeconds": 593,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 157,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 475,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 158,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 635,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 158,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "player-lost",
-      "durationSeconds": 548,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 159,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 635,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 159,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 540,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 160,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 595,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 160,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 540,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 161,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 660,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 161,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 545,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 162,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 595,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 162,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 545,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 163,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 655,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 163,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 540,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 164,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 630,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 164,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 535,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 165,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 615,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 165,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 515,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 166,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "player-won",
-      "durationSeconds": 618,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 166,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 495,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 167,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 630,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 167,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 530,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 168,
+      "seed": 148,
       "mirror": false,
       "playerPolicy": "charge",
       "enemyPolicy": "headquarters",
@@ -3562,7 +3162,27 @@
       "scoutReportsReceived": 1
     },
     {
-      "seed": 168,
+      "seed": 148,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 485,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 149,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 545,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 149,
       "mirror": true,
       "playerPolicy": "headquarters",
       "enemyPolicy": "charge",
@@ -3572,77 +3192,37 @@
       "scoutReportsReceived": 1
     },
     {
-      "seed": 169,
+      "seed": 150,
       "mirror": false,
       "playerPolicy": "charge",
       "enemyPolicy": "headquarters",
-      "result": "player-won",
-      "durationSeconds": 643,
+      "result": "draw",
+      "durationSeconds": 510,
       "firstContactSeconds": 21,
       "scoutReportsReceived": 1
     },
     {
-      "seed": 169,
+      "seed": 150,
       "mirror": true,
       "playerPolicy": "headquarters",
       "enemyPolicy": "charge",
       "result": "draw",
-      "durationSeconds": 445,
+      "durationSeconds": 510,
       "firstContactSeconds": 21,
       "scoutReportsReceived": 1
     },
     {
-      "seed": 170,
+      "seed": 151,
       "mirror": false,
       "playerPolicy": "charge",
       "enemyPolicy": "headquarters",
       "result": "draw",
-      "durationSeconds": 605,
+      "durationSeconds": 540,
       "firstContactSeconds": 21,
       "scoutReportsReceived": 1
     },
     {
-      "seed": 170,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 535,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 171,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 610,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 171,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "player-lost",
-      "durationSeconds": 568,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 172,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 570,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 172,
+      "seed": 151,
       "mirror": true,
       "playerPolicy": "headquarters",
       "enemyPolicy": "charge",
@@ -3652,247 +3232,7 @@
       "scoutReportsReceived": 1
     },
     {
-      "seed": 173,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 595,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 173,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "player-lost",
-      "durationSeconds": 568,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 174,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "player-won",
-      "durationSeconds": 633,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 174,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 530,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 175,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 590,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 175,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 610,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 176,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "player-won",
-      "durationSeconds": 598,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 176,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 620,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 177,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 565,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 177,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 530,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 178,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "player-won",
-      "durationSeconds": 638,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 178,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 550,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 179,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 615,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 179,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "player-lost",
-      "durationSeconds": 643,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 180,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 670,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 180,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "player-lost",
-      "durationSeconds": 533,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 181,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 600,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 181,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 535,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 182,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 585,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 182,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 615,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 183,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 620,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 183,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 465,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 184,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 620,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 184,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 515,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 185,
+      "seed": 152,
       "mirror": false,
       "playerPolicy": "charge",
       "enemyPolicy": "headquarters",
@@ -3902,187 +3242,47 @@
       "scoutReportsReceived": 1
     },
     {
-      "seed": 185,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 540,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 186,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "player-won",
-      "durationSeconds": 613,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 186,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 575,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 187,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "player-won",
-      "durationSeconds": 623,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 187,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 585,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 188,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 580,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 188,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 480,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 189,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 645,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 189,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 480,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 190,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "player-won",
-      "durationSeconds": 603,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 190,
+      "seed": 152,
       "mirror": true,
       "playerPolicy": "headquarters",
       "enemyPolicy": "charge",
       "result": "player-lost",
-      "durationSeconds": 584,
+      "durationSeconds": 578,
       "firstContactSeconds": 21,
       "scoutReportsReceived": 1
     },
     {
-      "seed": 191,
+      "seed": 153,
       "mirror": false,
       "playerPolicy": "charge",
       "enemyPolicy": "headquarters",
       "result": "draw",
-      "durationSeconds": 515,
+      "durationSeconds": 525,
       "firstContactSeconds": 21,
       "scoutReportsReceived": 1
     },
     {
-      "seed": 191,
+      "seed": 153,
       "mirror": true,
       "playerPolicy": "headquarters",
       "enemyPolicy": "charge",
       "result": "draw",
-      "durationSeconds": 520,
+      "durationSeconds": 475,
       "firstContactSeconds": 21,
       "scoutReportsReceived": 1
     },
     {
-      "seed": 192,
+      "seed": 154,
       "mirror": false,
       "playerPolicy": "charge",
       "enemyPolicy": "headquarters",
       "result": "draw",
-      "durationSeconds": 540,
+      "durationSeconds": 475,
       "firstContactSeconds": 21,
       "scoutReportsReceived": 1
     },
     {
-      "seed": 192,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "player-lost",
-      "durationSeconds": 528,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 193,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 610,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 193,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "player-lost",
-      "durationSeconds": 608,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 194,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 645,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 194,
+      "seed": 154,
       "mirror": true,
       "playerPolicy": "headquarters",
       "enemyPolicy": "charge",
@@ -4092,77 +3292,277 @@
       "scoutReportsReceived": 1
     },
     {
-      "seed": 195,
+      "seed": 155,
       "mirror": false,
       "playerPolicy": "charge",
       "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 655,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 195,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 570,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 196,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 650,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 196,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
-      "result": "draw",
-      "durationSeconds": 490,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 197,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
-      "result": "draw",
-      "durationSeconds": 620,
-      "firstContactSeconds": 21,
-      "scoutReportsReceived": 1
-    },
-    {
-      "seed": 197,
-      "mirror": true,
-      "playerPolicy": "headquarters",
-      "enemyPolicy": "charge",
       "result": "draw",
       "durationSeconds": 560,
       "firstContactSeconds": 21,
       "scoutReportsReceived": 1
     },
     {
-      "seed": 198,
-      "mirror": false,
-      "playerPolicy": "charge",
-      "enemyPolicy": "headquarters",
+      "seed": 155,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
       "result": "draw",
-      "durationSeconds": 660,
+      "durationSeconds": 440,
       "firstContactSeconds": 21,
       "scoutReportsReceived": 1
     },
     {
-      "seed": 198,
+      "seed": 156,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 590,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 156,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 525,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 157,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 570,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 157,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 460,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 158,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 535,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 158,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 515,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 159,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 500,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 159,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 505,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 160,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 545,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 160,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 535,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 161,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 540,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 161,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 535,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 162,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 530,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 162,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 530,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 163,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 550,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 163,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 485,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 164,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 525,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 164,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 480,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 165,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 575,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 165,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 465,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 166,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 475,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 166,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 515,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 167,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "player-won",
+      "durationSeconds": 508,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 167,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 485,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 168,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 590,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 168,
       "mirror": true,
       "playerPolicy": "headquarters",
       "enemyPolicy": "charge",
@@ -4172,12 +3572,612 @@
       "scoutReportsReceived": 1
     },
     {
+      "seed": 169,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 565,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 169,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 535,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 170,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "player-won",
+      "durationSeconds": 598,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 170,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 480,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 171,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 540,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 171,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "player-lost",
+      "durationSeconds": 518,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 172,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 480,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 172,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "player-lost",
+      "durationSeconds": 503,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 173,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 570,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 173,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 550,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 174,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 580,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 174,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 565,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 175,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 545,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 175,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 480,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 176,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 565,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 176,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "player-lost",
+      "durationSeconds": 568,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 177,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 525,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 177,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 525,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 178,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 535,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 178,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 560,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 179,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 595,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 179,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 530,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 180,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 475,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 180,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 550,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 181,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 480,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 181,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 515,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 182,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 465,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 182,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 490,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 183,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 515,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 183,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 440,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 184,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 500,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 184,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 530,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 185,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 575,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 185,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 580,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 186,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 550,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 186,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 500,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 187,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 515,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 187,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 505,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 188,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 480,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 188,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 470,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 189,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 495,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 189,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "player-lost",
+      "durationSeconds": 558,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 190,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "player-won",
+      "durationSeconds": 563,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 190,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 485,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 191,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 520,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 191,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 475,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 192,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 570,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 192,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "player-lost",
+      "durationSeconds": 503,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 193,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 510,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 193,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 500,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 194,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 540,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 194,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 485,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 195,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 510,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 195,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "player-lost",
+      "durationSeconds": 548,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 196,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 545,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 196,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 475,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 197,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 545,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 197,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 535,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 198,
+      "mirror": false,
+      "playerPolicy": "charge",
+      "enemyPolicy": "headquarters",
+      "result": "draw",
+      "durationSeconds": 530,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
+      "seed": 198,
+      "mirror": true,
+      "playerPolicy": "headquarters",
+      "enemyPolicy": "charge",
+      "result": "draw",
+      "durationSeconds": 525,
+      "firstContactSeconds": 21,
+      "scoutReportsReceived": 1
+    },
+    {
       "seed": 199,
       "mirror": false,
       "playerPolicy": "charge",
       "enemyPolicy": "headquarters",
       "result": "draw",
-      "durationSeconds": 615,
+      "durationSeconds": 570,
       "firstContactSeconds": 21,
       "scoutReportsReceived": 1
     },
@@ -4187,7 +4187,7 @@
       "playerPolicy": "headquarters",
       "enemyPolicy": "charge",
       "result": "draw",
-      "durationSeconds": 420,
+      "durationSeconds": 470,
       "firstContactSeconds": 21,
       "scoutReportsReceived": 1
     },
@@ -4197,7 +4197,7 @@
       "playerPolicy": "charge",
       "enemyPolicy": "headquarters",
       "result": "draw",
-      "durationSeconds": 605,
+      "durationSeconds": 570,
       "firstContactSeconds": 21,
       "scoutReportsReceived": 1
     },
@@ -4207,7 +4207,7 @@
       "playerPolicy": "headquarters",
       "enemyPolicy": "charge",
       "result": "draw",
-      "durationSeconds": 620,
+      "durationSeconds": 530,
       "firstContactSeconds": 21,
       "scoutReportsReceived": 1
     }
@@ -4216,89 +4216,89 @@
     "byFaction": {
       "player": {
         "games": 400,
-        "wins": 27,
-        "losses": 47,
-        "draws": 326,
+        "wins": 13,
+        "losses": 46,
+        "draws": 341,
         "timeouts": 0,
-        "winRate": 0.0675,
-        "drawRate": 0.815
+        "winRate": 0.0325,
+        "drawRate": 0.8525
       },
       "enemy": {
         "games": 400,
-        "wins": 47,
-        "losses": 27,
-        "draws": 326,
+        "wins": 46,
+        "losses": 13,
+        "draws": 341,
         "timeouts": 0,
-        "winRate": 0.1175,
-        "drawRate": 0.815
+        "winRate": 0.115,
+        "drawRate": 0.8525
       }
     },
     "byPolicy": {
       "charge": {
         "games": 400,
-        "wins": 73,
-        "losses": 1,
-        "draws": 326,
+        "wins": 53,
+        "losses": 6,
+        "draws": 341,
         "timeouts": 0,
-        "winRate": 0.1825,
-        "drawRate": 0.815,
+        "winRate": 0.1325,
+        "drawRate": 0.8525,
         "byFaction": {
           "player": {
             "games": 200,
-            "wins": 26,
-            "losses": 0,
-            "draws": 174,
+            "wins": 9,
+            "losses": 2,
+            "draws": 189,
             "timeouts": 0,
-            "winRate": 0.13,
-            "drawRate": 0.87
+            "winRate": 0.045,
+            "drawRate": 0.945
           },
           "enemy": {
             "games": 200,
-            "wins": 47,
-            "losses": 1,
+            "wins": 44,
+            "losses": 4,
             "draws": 152,
             "timeouts": 0,
-            "winRate": 0.235,
+            "winRate": 0.22,
             "drawRate": 0.76
           }
         }
       },
       "headquarters": {
         "games": 400,
-        "wins": 1,
-        "losses": 73,
-        "draws": 326,
+        "wins": 6,
+        "losses": 53,
+        "draws": 341,
         "timeouts": 0,
-        "winRate": 0.0025,
-        "drawRate": 0.815,
+        "winRate": 0.015,
+        "drawRate": 0.8525,
         "byFaction": {
           "player": {
             "games": 200,
-            "wins": 1,
-            "losses": 47,
+            "wins": 4,
+            "losses": 44,
             "draws": 152,
             "timeouts": 0,
-            "winRate": 0.005,
+            "winRate": 0.02,
             "drawRate": 0.76
           },
           "enemy": {
             "games": 200,
-            "wins": 0,
-            "losses": 26,
-            "draws": 174,
+            "wins": 2,
+            "losses": 9,
+            "draws": 189,
             "timeouts": 0,
-            "winRate": 0,
-            "drawRate": 0.87
+            "winRate": 0.01,
+            "drawRate": 0.945
           }
         }
       }
     },
     "duration": {
-      "medianSeconds": 577.5,
-      "p25Seconds": 539.5,
-      "p75Seconds": 618.5,
-      "minimumSeconds": 420,
-      "maximumSeconds": 695,
+      "medianSeconds": 520,
+      "p25Seconds": 490,
+      "p75Seconds": 545,
+      "minimumSeconds": 415,
+      "maximumSeconds": 645,
       "longGames": 0,
       "longGameRate": 0
     },
@@ -4309,5 +4309,5 @@
       "noContactGames": 0
     }
   },
-  "executionMilliseconds": 62863.434475
+  "executionMilliseconds": 50093.240422
 }

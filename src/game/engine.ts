@@ -1040,7 +1040,7 @@ function moveMessengers(state: GameState, discoveries: ArrivedDiscovery[]): void
     );
     if (unit && unit.troops > 0 && messenger.order) {
       const superseded = state.messengers.slice(messengerIndex + 1).some((candidate) =>
-        candidate.faction === "player" &&
+        candidate.faction === messenger.faction &&
         candidate.purpose === "command" &&
         candidate.targetUnitId === unit.id &&
         candidate.order &&

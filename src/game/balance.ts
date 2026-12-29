@@ -156,6 +156,20 @@ export function getPlayerKnownState(state: GameState, faction: FactionId): Playe
   const bases = BATTLES[state.battleId].bases;
   if (faction === "player") {
     const view = getPlayerView(state);
+    const playerCommandsById = new Map(
+      state.messengers
+        .filter((messenger) => messenger.faction === "player" && messenger.purpose === "command" && messenger.order)
+        .map((messenger) => [messenger.order!.id, messenger.order!.targetUnitId]),
+    );
+    const latestPlayerCommands = new Map<string, (typeof state.messengers)[number]>();
+    for (const messenger of state.messengers) {
+      if (messenger.faction !== "player" || messenger.purpose !== "command" ||
+          !messenger.targetUnitId || !messenger.order) continue;
+      const current = latestPlayerCommands.get(messenger.targetUnitId);
+      if (!current?.order || current.order.issuedAt <= messenger.order.issuedAt) {
+        latestPlayerCommands.set(messenger.targetUnitId, messenger);
+      }
+    }
     const reports = new Map<string, number>();
     for (const report of view.reports) {
       if (report.kind !== "clear" && report.arrivedAt !== null) {
@@ -195,16 +209,25 @@ export function getPlayerKnownState(state: GameState, faction: FactionId): Playe
           ? {
             kind: unit.order.kind,
             target: clonePosition(unit.order.target),
+            ...(playerCommandsById.get(unit.order.id)
+              ? { targetUnitId: playerCommandsById.get(unit.order.id) }
+              : {}),
           }
           : null,
       })),
       pendingOrders: view.pendingOrders.flatMap((pending) =>
         pending.order.target
-          ? [{
-            unitId: pending.unitId,
-            kind: pending.order.kind,
-            target: clonePosition(pending.order.target),
-          }]
+          ? (() => {
+            const latest = latestPlayerCommands.get(pending.unitId);
+            if (!latest?.order || latest.status !== "traveling" ||
+                latest.order.issuedAt !== pending.order.issuedAt) return [];
+            return [{
+              unitId: pending.unitId,
+              kind: pending.order.kind,
+              target: clonePosition(pending.order.target),
+              ...(latest.order.targetUnitId ? { targetUnitId: latest.order.targetUnitId } : {}),
+            }];
+          })()
           : [],
       ),
       knownEnemies: mergeKnownEnemies(knownEnemies),
@@ -215,20 +238,42 @@ export function getPlayerKnownState(state: GameState, faction: FactionId): Playe
     };
   }
 
-  const ownUnits = state.units.filter((unit) => unit.faction === faction && !unit.isCommander);
+  const ownUnits = state.units.filter((unit) => unit.faction === faction && unit.troops > 0);
+  const ownFieldUnits = ownUnits.filter((unit) => !unit.isCommander);
+  const commanderIds = new Set(state.units.filter((unit) => unit.isCommander).map((unit) => unit.id));
+  const latestCommands = new Map<string, (typeof state.messengers)[number]>();
+  for (const messenger of state.messengers) {
+    if (messenger.faction !== faction || messenger.purpose !== "command" ||
+        !messenger.targetUnitId || !messenger.order) continue;
+    const current = latestCommands.get(messenger.targetUnitId);
+    if (!current?.order || current.order.issuedAt <= messenger.order.issuedAt) {
+      latestCommands.set(messenger.targetUnitId, messenger);
+    }
+  }
+  const pendingOrders = [...latestCommands].flatMap(([unitId, messenger]) =>
+    messenger.status === "traveling" && messenger.order
+      ? [{
+        unitId,
+        kind: messenger.order.kind,
+        target: clonePosition(messenger.order.target),
+        ...(messenger.order.targetUnitId ? { targetUnitId: messenger.order.targetUnitId } : {}),
+      }]
+      : [],
+  );
   const knownEnemies = [
-    ...state.knownEnemies[faction].map((observation) =>
-      toKnownEnemy(observation, observation.observedAt, "scout-report"),
-    ),
     ...ownUnits.flatMap((unit) =>
-      unit.localKnownEnemies.map((observation) =>
+      unit.localKnownEnemies
+        .filter((observation) =>
+          observation.observedAt === state.time && !commanderIds.has(observation.unitId),
+        )
+        .map((observation) =>
         toKnownEnemy(observation, observation.observedAt, "sighting"),
       ),
     ),
   ];
   return {
     time: state.time,
-    units: ownUnits.map((unit) => ({
+    units: ownFieldUnits.map((unit) => ({
       id: unit.id,
       x: unit.x,
       y: unit.y,
@@ -242,20 +287,7 @@ export function getPlayerKnownState(state: GameState, faction: FactionId): Playe
         }
         : null,
     })),
-    pendingOrders: state.messengers.flatMap((messenger) =>
-      messenger.faction === faction &&
-      messenger.purpose === "command" &&
-      messenger.status === "traveling" &&
-      messenger.targetUnitId &&
-      messenger.order
-        ? [{
-          unitId: messenger.targetUnitId,
-          kind: messenger.order.kind,
-          target: clonePosition(messenger.order.target),
-          ...(messenger.order.targetUnitId ? { targetUnitId: messenger.order.targetUnitId } : {}),
-        }]
-        : [],
-    ),
+    pendingOrders,
     knownEnemies: mergeKnownEnemies(knownEnemies),
     canScout: false,
     scoutsDispatched: 0,
@@ -292,11 +324,9 @@ export function planOrders(
     const targetUnitId = useSighting ? freshEnemy.unitId : undefined;
     if (activeOrder &&
         activeOrder.kind === kind &&
-        ((useSighting && activeOrder.kind === "attack" &&
-          (!activeOrder.targetUnitId || activeOrder.targetUnitId === targetUnitId)) ||
-          (activeOrder.target.x === target.x &&
-            activeOrder.target.y === target.y &&
-            (activeOrder.targetUnitId ?? undefined) === targetUnitId))) {
+        activeOrder.target.x === target.x &&
+        activeOrder.target.y === target.y &&
+        (activeOrder.targetUnitId ?? undefined) === targetUnitId) {
       return [];
     }
     return [{

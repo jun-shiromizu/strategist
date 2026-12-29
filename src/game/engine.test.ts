@@ -7,6 +7,7 @@ import {
   getPlayerView,
   isFieldForceExhausted,
   issueOrder,
+  issueOrderForFaction,
   isValidDestination,
   startBattle,
   tick,
@@ -209,6 +210,24 @@ describe("preparation phase and mode", () => {
 });
 
 describe("simulation", () => {
+  it("#75-2 敵陣営の古い命令は新しい伝令到着後に上書きしない", () => {
+    let state = issueOrderForFaction(createInitialState(42), "enemy", "e1", "move", { x: 15, y: 4 });
+    const oldMessengerId = state.messengers.at(-1)!.id;
+    state = issueOrderForFaction(state, "enemy", "e1", "move", { x: 15, y: 5 });
+    const latestMessenger = state.messengers.at(-1)!;
+    Object.assign(latestMessenger, { x: latestMessenger.destination.x, y: latestMessenger.destination.y });
+
+    state = tick(state, { enemyCommander: false });
+    expect(state.messengers.find((messenger) => messenger.id === latestMessenger.id)?.status).toBe("arrived");
+    expect(state.units.find((unit) => unit.id === "e1")?.order?.id).toBe(latestMessenger.order?.id);
+
+    const oldMessenger = state.messengers.find((messenger) => messenger.id === oldMessengerId)!;
+    Object.assign(oldMessenger, { x: oldMessenger.destination.x, y: oldMessenger.destination.y });
+    state = tick(state, { enemyCommander: false });
+    expect(state.messengers.find((messenger) => messenger.id === oldMessenger.id)?.status).toBe("arrived");
+    expect(state.units.find((unit) => unit.id === "e1")?.order?.id).toBe(latestMessenger.order?.id);
+  });
+
   it.each([
     ["river-three", 3],
     ["bridges-five", 5],

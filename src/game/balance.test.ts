@@ -1,13 +1,15 @@
 import { readdirSync, readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
   getPlayerKnownState,
   planOrders,
   runBalanceTournament,
 } from "./balance";
-import { createInitialState, issueOrderForFaction, tick } from "./engine";
+import { createInitialState, issueOrderForFaction, startBattle, tick } from "./engine";
 import type { BalanceSettings, PlayerKnownState } from "./balance";
-import type { EnemyIntelligenceReport } from "./model";
+import type { EnemyIntelligenceReport, EnemyObservation } from "./model";
 
 const settings = (seeds: number[]): BalanceSettings => ({
   battleId: "river-three",
@@ -66,6 +68,50 @@ describe("headless balance matches", () => {
     state.units.find((unit) => unit.id === "p1")!.x = 16;
     expect(planOrders("charge", enemyKnown)).toEqual(enemyPlan);
 
+    const sighting = (unitId: string, observedAt: number): EnemyObservation => ({
+      unitId,
+      name: unitId,
+      x: 5,
+      y: 4,
+      estimatedTroops: 500,
+      observedAt,
+      confidence: 100,
+      estimatedRange: [500, 500],
+    });
+    let visible = createInitialState(23, "river-three", "easy", "preparation");
+    visible = issueOrderForFaction(
+      visible, "player", "p1", "attack", { x: 16, y: 4 }, "e1", "attack",
+    );
+    visible = startBattle(visible);
+    visible.units.find((unit) => unit.id === "p1")!.localKnownEnemies = [sighting("e2", visible.time)];
+    const visibleKnown = getPlayerKnownState(visible, "player");
+    expect(visibleKnown.units.find((unit) => unit.id === "p1")?.order?.targetUnitId).toBe("e1");
+    expect(planOrders("charge", visibleKnown).find((order) => order.unitId === "p1"))
+      .toMatchObject({ targetUnitId: "e2", target: { x: 5, y: 4 } });
+
+    const spotted = createInitialState(24);
+    spotted.time = 10;
+    spotted.units.find((unit) => unit.id === "e1")!.troops = 0;
+    spotted.units.find((unit) => unit.id === "e1")!.localKnownEnemies = [
+      sighting("p1", 9),
+      sighting("p-commander", 10),
+    ];
+    spotted.units.find((unit) => unit.id === "e2")!.localKnownEnemies = [sighting("p2", 10)];
+    const spottedKnown = getPlayerKnownState(spotted, "enemy");
+    expect(spottedKnown.knownEnemies.map((enemy) => enemy.unitId)).toEqual(["p2"]);
+    const spottedPlan = planOrders("charge", spottedKnown);
+    spotted.units.find((unit) => unit.id === "p2")!.x = 17;
+    expect(planOrders("charge", spottedKnown)).toEqual(spottedPlan);
+
+    let queued = issueOrderForFaction(createInitialState(25), "player", "p1", "attack", { x: 16, y: 4 }, "e1");
+    queued = issueOrderForFaction(queued, "player", "p1", "attack", { x: 16, y: 6 }, "e2");
+    expect(getPlayerKnownState(queued, "player").pendingOrders).toEqual([{
+      unitId: "p1",
+      kind: "attack",
+      target: { x: 16, y: 6 },
+      targetUnitId: "e2",
+    }]);
+
     let enemyOrder = issueOrderForFaction(createInitialState(22), "enemy", "e1", "move", { x: 15, y: 4 });
     const commandId = enemyOrder.messengers[0].id;
     expect(enemyOrder.units.find((unit) => unit.id === "e1")?.order).toBeNull();
@@ -108,5 +154,15 @@ describe("headless balance matches", () => {
       .filter((file) => file.endsWith(".yml") || file.endsWith(".yaml"))
       .filter((file) => readFileSync(new URL(file, workflows), "utf8").includes("specs/balance/run.mjs"));
     expect(references).toEqual([]);
+    expect(() => execFileSync(process.execPath, [
+      "--experimental-strip-types",
+      fileURLToPath(new URL("../../specs/balance/run.mjs", import.meta.url)),
+      "--games",
+      "2",
+      "--seeds",
+      "17",
+      "--output",
+      "/tmp/issue-75-invalid.txt",
+    ], { encoding: "utf8" })).toThrow(/\.json/);
   });
 });
