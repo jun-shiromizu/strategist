@@ -1006,13 +1006,16 @@ function beginWithdrawal(state: GameState, unit: Unit, order: Order, requireImpr
   if (!choice || (requireImprovement && choice.directions >= siegeDirections(adjacent, unit))) {
     if (!requireImprovement) {
       addEvent(state, `${unit.name}は後退できる場所がなく、その場に留まります。`, audience, undefined, unit);
+      unit.order = { ...order, kind: "wait", target: { x: unit.x, y: unit.y }, encounterPolicy: undefined };
+      unit.engagement = null;
+      unit.moveProgress = 0;
     }
     return false;
   }
   unit.order = { ...order, kind: "withdraw", target: choice.cell, encounterPolicy: undefined };
   unit.engagement = null;
   unit.moveProgress = 0;
-  unit.morale = Math.max(1, unit.morale - WITHDRAW_MORALE_COST);
+  unit.morale = Math.max(0, unit.morale - WITHDRAW_MORALE_COST);
   // プレイヤー部隊の値は getPlayerView 経由で後退を悟らせるため、敵AIの間隔管理用に敵だけへ記録する。
   if (unit.faction === "enemy") unit.lastWithdrawAt = state.time;
   addEvent(state, `${unit.name}は後退を開始しました。`, audience, undefined, unit);

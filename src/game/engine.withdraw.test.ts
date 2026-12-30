@@ -153,6 +153,21 @@ describe("戦闘中の1マス後退", () => {
     expect(unit(tick(state, { enemyCommander: false }), "e1").order?.kind).toBe("wait");
   });
 
+  it("#99-4 後退先がない場合は旧命令を破棄して待機する", () => {
+    const base = engagedBattle();
+    unit(base).order = { id: "old", kind: "retreat", target: { x: 1, y: 6 }, issuedAt: 0 };
+    Object.assign(unit(base, "p2"), { x: 4, y: 4, troops: 300 });
+    Object.assign(base.units.filter((u) => u.faction === "enemy" && !u.isCommander)[2], { x: 5, y: 3 });
+    const state = tick(deliverWithdraw(base));
+    expect(unit(state).order).toMatchObject({ kind: "wait", target: { x: 5, y: 4 } });
+  });
+
+  it("#99-2 低士気でも後退の代償で士気が下がる", () => {
+    const base = engagedBattle();
+    unit(base).morale = 6;
+    expect(unit(tick(deliverWithdraw(base))).morale).toBe(0);
+  });
+
   it("開戦前は後退を命じられない", () => {
     const state = createInitialState(7, "river-three", "easy", "preparation");
     expect(() => issueOrder(state, "p1", "withdraw", unit(state))).toThrow("開戦前");
