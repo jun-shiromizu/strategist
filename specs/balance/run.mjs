@@ -13,7 +13,7 @@ registerHooks({
   },
 });
 
-const { BALANCE_POLICIES, DEFAULT_BALANCE_GAMES, renderBalanceSummary, runBalanceTournament } =
+const { BALANCE_POLICIES, DEFAULT_BALANCE_GAMES, parseBalanceFormation, renderBalanceSummary, runBalanceTournament } =
   await import("../../src/game/balance.ts");
 const { parseArguments, resolveOutputPaths } = await import("./cli-args.ts");
 const BATTLE_IDS = ["river-three", "bridges-five", "crossroads-seven"];
@@ -27,6 +27,9 @@ Options:
   --policies charge,headquarters
                             総当たりする方針（既定 ${BALANCE_POLICIES.join(",")})
   --battle ID               戦場（既定 river-three）
+  --formations 3:even,6:dispersed
+                            編成の選択肢（味方の軍団数:敵パターン。敵パターンは concentrated,even,dispersed,mixed。
+                            既定は現行の軍団数:even）。対局数は編成数の倍数にする
   --max-seconds N            1局の上限（既定 1800）
   --settings FILE            JSON設定ファイル
   --output FILE              結果JSONの保存先（既定 specs/balance/baseline.json）
@@ -57,7 +60,10 @@ function readSettings(options) {
   if (policies.some((policy) => !BALANCE_POLICIES.includes(policy))) {
     throw new Error(`方針は ${BALANCE_POLICIES.join("、")} から指定してください。`);
   }
-  const matchupCount = policies.length * (policies.length - 1);
+  const formations = options.formations
+    ? parseList(options.formations, (value) => parseBalanceFormation(value), "編成")
+    : fileSettings.formations;
+  const matchupCount = policies.length * (policies.length - 1) * (formations?.length ?? 1);
   if (matchupCount === 0) throw new Error("方針は2種類以上指定してください。");
   const explicitSeeds = options.seeds
     ? parseList(options.seeds, (value, label) => parsePositiveInteger(value, label), "シード")
@@ -66,7 +72,7 @@ function readSettings(options) {
     ? parsePositiveInteger(options.games, "対局数")
     : fileSettings.games ?? (explicitSeeds ? explicitSeeds.length * matchupCount : DEFAULT_BALANCE_GAMES);
   if (requestedGames % matchupCount !== 0) {
-    throw new Error(`対局数は鏡像を含む方針組合せ数 ${matchupCount} の倍数にしてください。`);
+    throw new Error(`対局数は鏡像を含む方針組合せ数（編成の種類数を掛けた値）${matchupCount} の倍数にしてください。`);
   }
   const seedCount = requestedGames / matchupCount;
   const seeds = explicitSeeds ?? Array.from({ length: seedCount }, (_, index) => index + 1);
@@ -87,6 +93,7 @@ function readSettings(options) {
     ),
     seeds,
     policies,
+    ...(formations ? { formations } : {}),
   };
 }
 

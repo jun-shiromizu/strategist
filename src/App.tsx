@@ -23,6 +23,17 @@ import {
   type Position,
   type Terrain,
 } from "./game/model";
+import {
+  MIN_CORPS_TROOPS,
+  TROOP_STEP,
+  chooseEnemyPattern,
+  defaultFormation,
+  enemyFormationFor,
+  equalFormation,
+  getFormationLimits,
+  validateFormation,
+} from "./game/formation";
+import { getOfficerPool, officerAbility } from "./game/officerPool";
 import { getOfficerTraits } from "./game/officerTraits";
 import { formatScoutReport, formatTime } from "./game/reportText";
 import {
@@ -166,7 +177,87 @@ function RouteGroup({ events }: { events: ReturnType<typeof getPlayerView>["even
   </li>;
 }
 
-function App() {
+interface FormationDialogProps {
+  battleId: BattleId;
+  troops: number[];
+  onChange: (troops: number[]) => void;
+  onConfirm: () => void;
+  onQuick: () => void;
+  onBack: () => void;
+  onKeyDown: (event: KeyboardEvent<HTMLElement>) => void;
+}
+
+// 開戦前の編成画面。敵の編成は表示せず、味方の軍団数と武将ごとの兵力だけを決める。
+function FormationDialog({ battleId, troops, onChange, onConfirm, onQuick, onBack, onKeyDown }: FormationDialogProps) {
+  const battle = BATTLES[battleId];
+  const limits = getFormationLimits(battleId);
+  const pool = getOfficerPool("player");
+  const error = validateFormation(battleId, troops);
+  const allocated = troops.reduce((sum, value) => sum + (Number.isFinite(value) ? value : 0), 0);
+  const remaining = limits.totalTroops - allocated;
+  const setTroops = (index: number, value: number) =>
+    onChange(troops.map((current, position) => (position === index ? value : current)));
+  const changeCorps = (corps: number) => onChange(equalFormation(battleId, corps));
+  return (
+    /* eslint-disable-next-line jsx-a11y-x/no-noninteractive-element-interactions -- The dialog handles bubbled keyboard events for focus management. */
+    <section className="modal info-modal battle-modal formation-modal" role="dialog" aria-modal="true"
+      aria-labelledby="formation-title" onKeyDown={onKeyDown}>
+      <div className="modal-heading">
+        <h2 id="formation-title">編成：{battle.name}</h2>
+      </div>
+      <p>総兵力は{limits.totalTroops}兵で固定です。軍団数を{limits.minCorps}〜{limits.maxCorps}から選び、武将ごとに{TROOP_STEP}兵単位で兵力を割り振ります（1軍団あたり最小{MIN_CORPS_TROOPS}兵）。軍団が増えるほど能力値の低い武将が加わります。敵の編成は開戦前には分かりません。斥候や報告で探ってください。</p>
+      {limits.limitedByTroops && (
+        <p className="instruction" role="status">
+          総兵力{limits.totalTroops}兵では、1軍団あたり最小{MIN_CORPS_TROOPS}兵を守ると最大{limits.maxCorps}軍団までです（現行の2倍の{limits.idealMaxCorps}軍団には編成できません）。
+        </p>
+      )}
+      <div className="formation-corps-count">
+        <span id="formation-corps-label">軍団数</span>
+        <button onClick={() => changeCorps(troops.length - 1)} disabled={troops.length <= limits.minCorps}>軍団を減らす</button>
+        <strong aria-labelledby="formation-corps-label" role="status">{troops.length}軍団</strong>
+        <button onClick={() => changeCorps(troops.length + 1)} disabled={troops.length >= limits.maxCorps}>軍団を増やす</button>
+      </div>
+      <p className="instruction">軍団数を変えると均等配分に戻ります。</p>
+      <ul className="formation-list">
+        {troops.map((amount, index) => {
+          const template = pool[index];
+          return (
+            <li key={template.name}>
+              <div className="formation-officer">
+                <strong>{template.unitName} · {template.name}</strong>
+                <small>能力値 {officerAbility(template.stats)}（武力 {template.stats.martial} / 知力 {template.stats.intelligence} / 統率 {template.stats.leadership}）</small>
+              </div>
+              <div className="formation-troops">
+                <button aria-label={`${template.name}の兵力を${TROOP_STEP}減らす`}
+                  onClick={() => setTroops(index, amount - TROOP_STEP)} disabled={amount <= MIN_CORPS_TROOPS}>−</button>
+                <input type="number" inputMode="numeric" step={TROOP_STEP} min={MIN_CORPS_TROOPS}
+                  aria-label={`${template.name}の兵力`} value={Number.isFinite(amount) ? amount : ""}
+                  onChange={(event) => setTroops(index, event.target.value === "" ? Number.NaN : Number(event.target.value))} />
+                <button aria-label={`${template.name}の兵力を${TROOP_STEP}増やす`}
+                  onClick={() => setTroops(index, amount + TROOP_STEP)}>＋</button>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="formation-total" role="status">
+        割り振り済み {allocated} / 総兵力 {limits.totalTroops}（残り {remaining}）
+      </p>
+      {error && <p className="error-message" role="alert">{error}</p>}
+      <div className="wizard-options">
+        <button className="primary-button" onClick={onConfirm} disabled={error !== null}>この編成で開戦前軍令へ</button>
+        <button onClick={onQuick}>
+          <strong>おまかせ（均等配分）</strong>
+          <span className="option-description">現行の{limits.defaultCorps}軍団・均等配分で、すぐ開戦前軍令へ進みます。</span>
+        </button>
+        <button onClick={() => onChange(defaultFormation(battleId))}>均等配分に戻す</button>
+        <button className="modal-back" onClick={onBack}>戦場選択に戻る</button>
+      </div>
+    </section>
+  );
+}
+
+function App({ formationSeed = 0 }: { formationSeed?: number } = {}) {
   const [game, setGame] = useState<GameState>(() => createInitialState(undefined, "river-three", "easy", "preparation"));
   const portrait = useIsPortrait();
   const mapCols = portrait ? MAP_HEIGHT : MAP_WIDTH;
@@ -183,6 +274,7 @@ function App() {
   const [encounterPolicy, setEncounterPolicy] = useState<EncounterPolicy>("stop");
   const [wizard, setWizard] = useState<WizardStep | null>(null);
   const [infoPanel, setInfoPanel] = useState<InfoPanel | null>("battle");
+  const [formationDraft, setFormationDraft] = useState<{ battleId: BattleId; troops: number[] } | null>(null);
   const [error, setError] = useState("");
   const [replayIndex, setReplayIndex] = useState<number | null>(null);
   const [bannerQueue, setBannerQueue] = useState<BattleBanner[]>([]);
@@ -414,7 +506,7 @@ function App() {
     }
     if (event.key !== "Tab") return;
     const focusableElements = Array.from(
-      event.currentTarget.querySelectorAll<HTMLElement>("button:not(:disabled), summary, details[open] > .route-list"),
+      event.currentTarget.querySelectorAll<HTMLElement>("button:not(:disabled), input:not(:disabled), summary, details[open] > .route-list"),
     );
     const first = focusableElements[0];
     const last = focusableElements[focusableElements.length - 1];
@@ -491,8 +583,19 @@ function App() {
     setPaused(false);
   }
 
-  function resetGame(battleId: BattleId) {
-    setGame(createInitialState(undefined, battleId, selectedMode, "preparation"));
+  function openFormation(battleId: BattleId) {
+    setFormationDraft({ battleId, troops: defaultFormation(battleId) });
+    setInfoPanel(null);
+  }
+
+  function resetGame(battleId: BattleId, playerTroops: readonly number[]) {
+    // 敵編成のパターンは開戦前に表示せず、対局ごとに変える。ゲームの乱数列は消費しない。
+    const pattern = chooseEnemyPattern(formationSeed + battleSession + 1);
+    setFormationDraft(null);
+    setGame(createInitialState(undefined, battleId, selectedMode, "preparation", {
+      player: playerTroops,
+      enemy: enemyFormationFor(battleId, pattern),
+    }));
     setBattleSession((current) => current + 1);
     setPaused(true);
     setSpeed(1);
@@ -1177,11 +1280,11 @@ function App() {
                 <p className="instruction">選んだモードは次に開始する対局に適用されます。対局中のモードは変更できません。</p>
               </fieldset>
               <h3 className="battle-choice-heading">戦場を選択</h3>
-              <p>戦場を選ぶと、その戦場で新しい対局を始めます。対局中に選び直すと現在の戦いは終了します。</p>
+              <p>戦場を選ぶと編成画面に進み、決めた編成で新しい対局を始めます。対局中に選び直すと現在の戦いは終了します。</p>
               <div className="wizard-options">
                 {Object.values(BATTLES).map((option) => (
-                  <button key={option.id} onClick={() => resetGame(option.id)}>
-                    <strong>{option.name}を開始</strong><br />{option.description}
+                  <button key={option.id} onClick={() => openFormation(option.id)}>
+                    <strong>{option.name}の編成を決める</strong><br />{option.description}
                   </button>
                 ))}
               </div>
@@ -1281,6 +1384,19 @@ function App() {
           </section>
         </div>
       )}
+    {formationDraft && (
+      <div className="modal-backdrop">
+        <FormationDialog
+          battleId={formationDraft.battleId}
+          troops={formationDraft.troops}
+          onChange={(troops) => setFormationDraft({ battleId: formationDraft.battleId, troops })}
+          onConfirm={() => resetGame(formationDraft.battleId, formationDraft.troops)}
+          onQuick={() => resetGame(formationDraft.battleId, defaultFormation(formationDraft.battleId))}
+          onBack={() => { setFormationDraft(null); setInfoPanel("battle"); }}
+          onKeyDown={(event) => handleModalKeyDown(event, () => { setFormationDraft(null); setInfoPanel("battle"); })}
+        />
+      </div>
+    )}
     {hardInterrupted && (
       /* eslint-disable-next-line jsx-a11y-x/no-noninteractive-element-interactions -- The dialog handles bubbled keyboard events for focus management. */
       <section

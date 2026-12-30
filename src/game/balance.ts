@@ -1,5 +1,13 @@
 import { BATTLES } from "./battles";
 import { createInitialState, dispatchScout, getPlayerView, issueOrderForFaction, tick } from "./engine";
+import {
+  ENEMY_PATTERN_IDS,
+  ENEMY_PATTERN_LABELS,
+  enemyFormationFor,
+  equalFormation,
+  getFormationLimits,
+  type EnemyPatternId,
+} from "./formation";
 import type {
   BattleId,
   EncounterPolicy,
@@ -51,12 +59,41 @@ export interface PlayerKnownState {
   enemyBase: Position;
 }
 
+// 編成の選択肢。味方（player陣営）は軍団数を指定した均等配分、敵は敵編成パターンで指定する。
+export interface BalanceFormation {
+  playerCorps: number;
+  enemyPattern: EnemyPatternId;
+}
+
 export interface BalanceSettings {
   battleId: BattleId;
   mode: GameMode;
   maxDurationSeconds: number;
   seeds: number[];
   policies: BalancePolicyId[];
+  // 省略時は従来の編成（現行の軍団数の均等配分どうし）だけを測る。
+  formations?: BalanceFormation[];
+}
+
+export function formationKey(formation: BalanceFormation): string {
+  return `${formation.playerCorps}:${formation.enemyPattern}`;
+}
+
+export function formationLabel(formation: BalanceFormation): string {
+  return `味方${formation.playerCorps}軍団（均等）対 敵${ENEMY_PATTERN_LABELS[formation.enemyPattern]}`;
+}
+
+export function defaultBalanceFormation(battleId: BattleId): BalanceFormation {
+  return { playerCorps: getFormationLimits(battleId).defaultCorps, enemyPattern: "even" };
+}
+
+export function parseBalanceFormation(text: string): BalanceFormation {
+  const [corps, pattern, ...rest] = text.split(":");
+  const playerCorps = Number(corps);
+  if (rest.length > 0 || !Number.isInteger(playerCorps) || !ENEMY_PATTERN_IDS.includes(pattern as EnemyPatternId)) {
+    throw new Error(`編成は「軍団数:敵パターン」（敵パターンは ${ENEMY_PATTERN_IDS.join("、")}）で指定してください: ${text}`);
+  }
+  return { playerCorps, enemyPattern: pattern as EnemyPatternId };
 }
 
 export interface BalanceGameResult {
@@ -68,6 +105,7 @@ export interface BalanceGameResult {
   durationSeconds: number;
   firstContactSeconds: number | null;
   scoutReportsReceived: number;
+  formation: string;
 }
 
 export interface BalanceCounts {
@@ -82,6 +120,8 @@ export interface BalanceCounts {
 
 export interface BalanceMetrics {
   byFaction: Record<FactionId, BalanceCounts>;
+  // 編成ごとの成績。編成は陣営（player＝味方の軍団数、enemy＝敵パターン）に付くため、player陣営の勝敗で集計する。
+  byFormation: Record<string, BalanceCounts>;
   byPolicy: Record<BalancePolicyId, BalanceCounts & {
     byFaction: Record<FactionId, BalanceCounts>;
   }>;
@@ -391,8 +431,12 @@ export function runBalanceGame(
   enemyPolicy: BalancePolicyId,
   settings: Pick<BalanceSettings, "battleId" | "mode" | "maxDurationSeconds">,
   mirror = false,
+  formation: BalanceFormation = defaultBalanceFormation(settings.battleId),
 ): BalanceGameResult {
-  let state = createInitialState(seed, settings.battleId, settings.mode);
+  let state = createInitialState(seed, settings.battleId, settings.mode, "battle", {
+    player: equalFormation(settings.battleId, formation.playerCorps),
+    enemy: enemyFormationFor(settings.battleId, formation.enemyPattern),
+  });
   let firstContactSeconds: number | null = null;
   clearPresentationHistory(state);
   while (state.status === "playing" && state.time < settings.maxDurationSeconds) {
@@ -414,6 +458,7 @@ export function runBalanceGame(
     durationSeconds: state.time,
     firstContactSeconds,
     scoutReportsReceived: state.reports.filter((report) => report.kind !== "clear").length,
+    formation: formationKey(formation),
   };
 }
 
@@ -461,6 +506,7 @@ function summarize(
     charge: { ...emptyCounts(), byFaction: { player: emptyCounts(), enemy: emptyCounts() } },
     headquarters: { ...emptyCounts(), byFaction: { player: emptyCounts(), enemy: emptyCounts() } },
   };
+  const byFormation: BalanceMetrics["byFormation"] = {};
   const durations = games
     .filter((game) => game.result !== "timeout")
     .map((game) => game.durationSeconds);
@@ -475,6 +521,7 @@ function summarize(
     game.firstContactSeconds === null ? [] : [game.firstContactSeconds],
   );
   for (const game of games) {
+    addCount(byFormation[game.formation] ??= emptyCounts(), game.result, "player");
     const winnerFaction: FactionId | null = game.result === "player-won"
       ? "player"
       : game.result === "player-lost"
@@ -494,6 +541,7 @@ function summarize(
   }
   return {
     byFaction,
+    byFormation,
     byPolicy,
     duration: {
       decidedGames: durations.length,
@@ -553,15 +601,31 @@ export function runBalanceTournament(
       new Set(settings.seeds).size !== settings.seeds.length) {
     throw new Error("シード集合は1〜4294967295の重複しない整数にしてください。");
   }
+  const formations = settings.formations ?? [defaultBalanceFormation(settings.battleId)];
+  if (formations.length === 0 || new Set(formations.map(formationKey)).size !== formations.length) {
+    throw new Error("編成は重複なしで1種類以上指定してください。");
+  }
+  const limits = getFormationLimits(settings.battleId);
+  for (const formation of formations) {
+    if (!Number.isInteger(formation.playerCorps) ||
+        formation.playerCorps < limits.minCorps || formation.playerCorps > limits.maxCorps) {
+      throw new Error(`味方の軍団数は${limits.minCorps}〜${limits.maxCorps}で指定してください。`);
+    }
+    if (!ENEMY_PATTERN_IDS.includes(formation.enemyPattern)) {
+      throw new Error(`敵パターンは ${ENEMY_PATTERN_IDS.join("、")} から指定してください。`);
+    }
+  }
   const games: BalanceGameResult[] = [];
-  for (const seed of settings.seeds) {
-    for (const [firstPolicy, secondPolicy] of policyMatchups(settings.policies)) {
-      games.push(runBalanceGame(
-        seed, firstPolicy, secondPolicy, settings,
-      ));
-      games.push(runBalanceGame(
-        seed, secondPolicy, firstPolicy, settings, true,
-      ));
+  for (const formation of formations) {
+    for (const seed of settings.seeds) {
+      for (const [firstPolicy, secondPolicy] of policyMatchups(settings.policies)) {
+        games.push(runBalanceGame(
+          seed, firstPolicy, secondPolicy, settings, false, formation,
+        ));
+        games.push(runBalanceGame(
+          seed, secondPolicy, firstPolicy, settings, true, formation,
+        ));
+      }
     }
   }
   return {
@@ -602,6 +666,11 @@ export function renderBalanceSummary(result: BalanceResult): string {
     const stats = metrics.byFaction[faction];
     return `| ${faction === "player" ? "先手（player）" : "後手（enemy）"} | ${stats.wins} | ${stats.losses} | ${stats.draws} | ${stats.timeouts} | ${percent(stats.winRate)} | ${percent(stats.drawRate)} |`;
   });
+  const formationRows = Object.entries(metrics.byFormation).map(([key, stats]) => {
+    const [corps, pattern] = key.split(":");
+    const label = formationLabel({ playerCorps: Number(corps), enemyPattern: pattern as EnemyPatternId });
+    return `| ${label} | ${stats.wins} | ${stats.losses} | ${stats.draws} | ${stats.timeouts} | ${percent(stats.winRate)} | ${percent(stats.drawRate)} |`;
+  });
   return [
     "# ヘッドレス対局の基準線",
     "",
@@ -624,6 +693,14 @@ export function renderBalanceSummary(result: BalanceResult): string {
     "| 陣営 | 勝 | 敗 | 引分 | 時間切れ | 勝率 | 引分率 |",
     "| --- | ---: | ---: | ---: | ---: | ---: | ---: |",
     ...factionRows,
+    "",
+    "## 編成別成績（player陣営）",
+    "",
+    "| 編成 | 勝 | 敗 | 引分 | 時間切れ | 勝率 | 引分率 |",
+    "| --- | ---: | ---: | ---: | ---: | ---: | ---: |",
+    ...formationRows,
+    "",
+    "味方は軍団数を指定した均等配分、敵は敵編成パターンで指定する。両陣営は同じ方針で鏡像対局するため、編成の差は player 陣営の勝率に現れる。",
     "",
     "## 対局時間・初接触",
     "",

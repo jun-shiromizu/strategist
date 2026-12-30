@@ -541,5 +541,243 @@ export const traceData = {
         }
       ]
     }
+  ],
+  "formationTraces": [
+    {
+      "id": "scenario-formation-hidden-before-battle",
+      "source": "specs/quint/formation-test.qnt:noFormationVisibleBeforeBattleTest",
+      "actions": [
+        {
+          "kind": "init",
+          "pattern": 0
+        }
+      ]
+    },
+    {
+      "id": "scenario-formation-dispersed",
+      "source": "specs/quint/formation-test.qnt:noFormationVisibleForDispersedTest",
+      "actions": [
+        {
+          "kind": "init",
+          "pattern": 2
+        },
+        {
+          "kind": "advancePhase"
+        },
+        {
+          "kind": "advancePhase"
+        }
+      ]
+    },
+    {
+      "id": "scenario-formation-pending-report",
+      "source": "specs/quint/formation-test.qnt:pendingReportRevealsNothingTest",
+      "actions": [
+        {
+          "kind": "init",
+          "pattern": 1
+        },
+        {
+          "kind": "advancePhase"
+        },
+        {
+          "kind": "advancePhase"
+        },
+        {
+          "kind": "dispatchReport",
+          "corps": 0
+        },
+        {
+          "kind": "dispatchReport",
+          "corps": 2
+        }
+      ]
+    },
+    {
+      "id": "scenario-formation-delivered-report",
+      "source": "specs/quint/formation-test.qnt:deliveredReportRevealsOnlyThatCorpsTest",
+      "actions": [
+        {
+          "kind": "init",
+          "pattern": 0
+        },
+        {
+          "kind": "advancePhase"
+        },
+        {
+          "kind": "advancePhase"
+        },
+        {
+          "kind": "dispatchReport",
+          "corps": 0
+        },
+        {
+          "kind": "deliverReport",
+          "corps": 0
+        }
+      ]
+    },
+    {
+      "id": "scenario-formation-same-rows",
+      "source": "specs/quint/formation-test.qnt:sameRowsForDifferentCorpsCountTest",
+      "actions": [
+        {
+          "kind": "init",
+          "pattern": 2
+        },
+        {
+          "kind": "advancePhase"
+        },
+        {
+          "kind": "advancePhase"
+        },
+        {
+          "kind": "dispatchReport",
+          "corps": 0
+        },
+        {
+          "kind": "deliverReport",
+          "corps": 0
+        },
+        {
+          "kind": "init",
+          "pattern": 1
+        },
+        {
+          "kind": "advancePhase"
+        },
+        {
+          "kind": "advancePhase"
+        },
+        {
+          "kind": "dispatchReport",
+          "corps": 0
+        },
+        {
+          "kind": "deliverReport",
+          "corps": 0
+        }
+      ]
+    },
+    {
+      "id": "formation-random-seed-61",
+      "source": "specs/quint/formation.qnt:step (seed 61)",
+      "actions": [
+        {
+          "kind": "init",
+          "pattern": 3
+        },
+        {
+          "kind": "advancePhase"
+        },
+        {
+          "kind": "advancePhase"
+        },
+        {
+          "kind": "dispatchReport",
+          "corps": 4
+        },
+        {
+          "kind": "dispatchReport",
+          "corps": 2
+        },
+        {
+          "kind": "deliverReport",
+          "corps": 4
+        },
+        {
+          "kind": "dispatchReport",
+          "corps": 3
+        },
+        {
+          "kind": "deliverReport",
+          "corps": 2
+        },
+        {
+          "kind": "dispatchReport",
+          "corps": 0
+        },
+        {
+          "kind": "dispatchReport",
+          "corps": 1
+        },
+        {
+          "kind": "deliverReport",
+          "corps": 3
+        }
+      ]
+    },
+    {
+      "id": "formation-random-seed-62",
+      "source": "specs/quint/formation.qnt:step (seed 62)",
+      "actions": [
+        {
+          "kind": "init",
+          "pattern": 1
+        },
+        {
+          "kind": "advancePhase"
+        },
+        {
+          "kind": "advancePhase"
+        },
+        {
+          "kind": "dispatchReport",
+          "corps": 0
+        },
+        {
+          "kind": "dispatchReport",
+          "corps": 2
+        },
+        {
+          "kind": "deliverReport",
+          "corps": 0
+        },
+        {
+          "kind": "dispatchReport",
+          "corps": 1
+        },
+        {
+          "kind": "deliverReport",
+          "corps": 1
+        },
+        {
+          "kind": "deliverReport",
+          "corps": 2
+        }
+      ]
+    },
+    {
+      "id": "formation-random-seed-63",
+      "source": "specs/quint/formation.qnt:step (seed 63)",
+      "actions": [
+        {
+          "kind": "init",
+          "pattern": 0
+        },
+        {
+          "kind": "advancePhase"
+        },
+        {
+          "kind": "advancePhase"
+        },
+        {
+          "kind": "dispatchReport",
+          "corps": 0
+        },
+        {
+          "kind": "dispatchReport",
+          "corps": 1
+        },
+        {
+          "kind": "deliverReport",
+          "corps": 1
+        },
+        {
+          "kind": "deliverReport",
+          "corps": 0
+        }
+      ]
+    }
   ]
 } as const;

@@ -7,6 +7,7 @@ const VALUE_OPTIONS = new Set([
   "seeds",
   "policies",
   "battle",
+  "formations",
   "max-seconds",
   "settings",
   "output",

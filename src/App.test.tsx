@@ -427,7 +427,8 @@ describe("battlefield interface", () => {
     expect(within(dialog).getByText(/命令は伝令が届けて初めて有効/)).toBeTruthy();
     expect(within(dialog).getByText(/命令が届くまでは、武将が状況に応じて独自に行動/)).toBeTruthy();
 
-    await user.click(within(dialog).getByRole("button", { name: /田字路の戦いを開始/ }));
+    await user.click(within(dialog).getByRole("button", { name: /田字路の戦いの編成を決める/ }));
+    await user.click(screen.getByRole("button", { name: /おまかせ/ }));
     expect(screen.queryByRole("dialog", { name: "新しい軍議" })).toBeNull();
     expect(screen.getByRole("heading", { name: /田字路の戦い/ })).toBeTruthy();
   });
@@ -437,7 +438,8 @@ describe("battlefield interface", () => {
     render(<App />);
 
     const initialDialog = screen.getByRole("dialog", { name: "新しい軍議" });
-    await user.click(within(initialDialog).getByRole("button", { name: /田字路の戦いを開始/ }));
+    await user.click(within(initialDialog).getByRole("button", { name: /田字路の戦いの編成を決める/ }));
+    await user.click(screen.getByRole("button", { name: /おまかせ/ }));
     await user.click(screen.getByRole("button", { name: "4x" }));
     await user.click(screen.getByRole("button", { name: "ヘルプ" }));
 
@@ -552,7 +554,8 @@ describe("battlefield interface", () => {
     try {
       bannerScenario.forceDraw = true;
       render(<App />);
-      fireEvent.click(within(screen.getByRole("dialog", { name: "新しい軍議" })).getByRole("button", { name: /田字路の戦いを開始/ }));
+      fireEvent.click(within(screen.getByRole("dialog", { name: "新しい軍議" })).getByRole("button", { name: /田字路の戦いの編成を決める/ }));
+      fireEvent.click(screen.getByRole("button", { name: /おまかせ/ }));
       fireEvent.click(screen.getByRole("button", { name: /再開|開戦/ }));
       act(() => { vi.advanceTimersByTime(1000); });
 
@@ -568,7 +571,8 @@ describe("battlefield interface", () => {
     vi.useFakeTimers();
     try {
       render(<App />);
-      fireEvent.click(within(screen.getByRole("dialog", { name: "新しい軍議" })).getByRole("button", { name: /田字路の戦いを開始/ }));
+      fireEvent.click(within(screen.getByRole("dialog", { name: "新しい軍議" })).getByRole("button", { name: /田字路の戦いの編成を決める/ }));
+      fireEvent.click(screen.getByRole("button", { name: /おまかせ/ }));
       fireEvent.click(screen.getByRole("button", { name: /再開|開戦/ }));
       act(() => { vi.advanceTimersByTime(3000); });
       expect(screen.getByText("06:00:03")).toBeTruthy();
@@ -589,7 +593,8 @@ describe("battlefield interface", () => {
     vi.useFakeTimers();
     try {
       render(<App />);
-      fireEvent.click(within(screen.getByRole("dialog", { name: "新しい軍議" })).getByRole("button", { name: /田字路の戦いを開始/ }));
+      fireEvent.click(within(screen.getByRole("dialog", { name: "新しい軍議" })).getByRole("button", { name: /田字路の戦いの編成を決める/ }));
+      fireEvent.click(screen.getByRole("button", { name: /おまかせ/ }));
       fireEvent.click(screen.getByRole("button", { name: /再開|開戦/ }));
       act(() => { vi.advanceTimersByTime(2000); });
       fireEvent.click(screen.getByRole("button", { name: "Ⅱ 停止" }));
@@ -615,7 +620,8 @@ describe("battlefield interface", () => {
       render(<App />);
       const briefing = screen.getByRole("dialog", { name: "新しい軍議" });
       fireEvent.click(within(briefing).getByRole("radio", { name: /ハード/ }));
-      fireEvent.click(within(briefing).getByRole("button", { name: /田字路の戦いを開始/ }));
+      fireEvent.click(within(briefing).getByRole("button", { name: /田字路の戦いの編成を決める/ }));
+      fireEvent.click(screen.getByRole("button", { name: /おまかせ/ }));
       beginBattle();
       act(() => { vi.advanceTimersByTime(2000); });
       fireEvent.click(screen.getByRole("button", { name: "Ⅱ 停止" }));
@@ -647,7 +653,8 @@ describe("battlefield interface", () => {
     render(<App />);
     const briefing = screen.getByRole("dialog", { name: "新しい軍議" });
     await user.click(within(briefing).getByRole("radio", { name: /ハード/ }));
-    await user.click(within(briefing).getByRole("button", { name: /田字路の戦いを開始/ }));
+    await user.click(within(briefing).getByRole("button", { name: /田字路の戦いの編成を決める/ }));
+    await user.click(screen.getByRole("button", { name: /おまかせ/ }));
     beginBattle();
     fireEvent.click(screen.getByRole("button", { name: "Ⅱ 停止" }));
 
@@ -664,7 +671,8 @@ describe("battlefield interface", () => {
       render(<App />);
       const briefing = screen.getByRole("dialog", { name: "新しい軍議" });
       fireEvent.click(within(briefing).getByRole("radio", { name: /ハード/ }));
-      fireEvent.click(within(briefing).getByRole("button", { name: /田字路の戦いを開始/ }));
+      fireEvent.click(within(briefing).getByRole("button", { name: /田字路の戦いの編成を決める/ }));
+      fireEvent.click(screen.getByRole("button", { name: /おまかせ/ }));
       beginBattle();
       act(() => { vi.advanceTimersByTime(3000); });
 
@@ -678,7 +686,8 @@ describe("battlefield interface", () => {
     render(<App />);
     const briefing = screen.getByRole("dialog", { name: "新しい軍議" });
     fireEvent.click(within(briefing).getByRole("radio", { name: /ハード/ }));
-    fireEvent.click(within(briefing).getByRole("button", { name: /田字路の戦いを開始/ }));
+    fireEvent.click(within(briefing).getByRole("button", { name: /田字路の戦いの編成を決める/ }));
+    fireEvent.click(screen.getByRole("button", { name: /おまかせ/ }));
     expect(screen.queryByText("斥候", { selector: ".legend span" })).toBeNull();
     expect(screen.queryByText("伝令", { selector: ".legend span" })).toBeNull();
     expect(screen.getByText("味方", { selector: ".legend span" })).toBeTruthy();
@@ -691,7 +700,8 @@ describe("battlefield interface", () => {
       render(<App />);
       const briefing = screen.getByRole("dialog", { name: "新しい軍議" });
       fireEvent.click(within(briefing).getByRole("radio", { name: /ハード/ }));
-      fireEvent.click(within(briefing).getByRole("button", { name: /田字路の戦いを開始/ }));
+      fireEvent.click(within(briefing).getByRole("button", { name: /田字路の戦いの編成を決める/ }));
+      fireEvent.click(screen.getByRole("button", { name: /おまかせ/ }));
       beginBattle();
       act(() => { vi.advanceTimersByTime(3000); });
 
@@ -710,7 +720,8 @@ describe("battlefield interface", () => {
       render(<App />);
       const briefing = screen.getByRole("dialog", { name: "新しい軍議" });
       fireEvent.click(within(briefing).getByRole("radio", { name: /ハード/ }));
-      fireEvent.click(within(briefing).getByRole("button", { name: /田字路の戦いを開始/ }));
+      fireEvent.click(within(briefing).getByRole("button", { name: /田字路の戦いの編成を決める/ }));
+      fireEvent.click(screen.getByRole("button", { name: /おまかせ/ }));
       beginBattle();
       act(() => { vi.advanceTimersByTime(2000); });
       fireEvent.click(screen.getByRole("button", { name: "ヘルプ" }));
@@ -738,7 +749,8 @@ describe("battlefield interface", () => {
       render(<App />);
       const briefing = screen.getByRole("dialog", { name: "新しい軍議" });
       fireEvent.click(within(briefing).getByRole("radio", { name: /ハード/ }));
-      fireEvent.click(within(briefing).getByRole("button", { name: /田字路の戦いを開始/ }));
+      fireEvent.click(within(briefing).getByRole("button", { name: /田字路の戦いの編成を決める/ }));
+      fireEvent.click(screen.getByRole("button", { name: /おまかせ/ }));
       fireEvent.click(screen.getByRole("button", { name: "4x" }));
       beginBattle();
       act(() => { vi.advanceTimersByTime(250); });
@@ -823,7 +835,8 @@ describe("battlefield interface", () => {
     expect(within(dialog).getByText(/敵が強くなるわけではありません/)).toBeTruthy();
 
     await user.click(within(dialog).getByRole("radio", { name: /ハード/ }));
-    await user.click(within(dialog).getByRole("button", { name: /河畔の戦いを開始/ }));
+    await user.click(within(dialog).getByRole("button", { name: /河畔の戦いの編成を決める/ }));
+    await user.click(screen.getByRole("button", { name: /おまかせ/ }));
     expect(screen.getByText("モード：ハード")).toBeTruthy();
     expect(screen.queryByRole("radio")).toBeNull();
   });
@@ -833,7 +846,8 @@ describe("battlefield interface", () => {
     render(<App />);
     const dialog = screen.getByRole("dialog", { name: "新しい軍議" });
     await user.click(within(dialog).getByRole("radio", { name: /ハード/ }));
-    await user.click(within(dialog).getByRole("button", { name: /河畔の戦いを開始/ }));
+    await user.click(within(dialog).getByRole("button", { name: /河畔の戦いの編成を決める/ }));
+    await user.click(screen.getByRole("button", { name: /おまかせ/ }));
     beginBattle();
 
     await user.click(screen.getByRole("button", { name: /新規軍令/ }));
@@ -888,7 +902,8 @@ describe("battlefield interface", () => {
     await user.click(screen.getByRole("button", { name: "4x" }));
     await user.click(screen.getByRole("button", { name: "新しい軍議" }));
     const dialog = screen.getByRole("dialog", { name: "新しい軍議" });
-    await user.click(within(dialog).getByRole("button", { name: /田字路の戦いを開始/ }));
+    await user.click(within(dialog).getByRole("button", { name: /田字路の戦いの編成を決める/ }));
+    await user.click(screen.getByRole("button", { name: /おまかせ/ }));
 
     expect(screen.getByRole("heading", { name: /田字路の戦い/ })).toBeTruthy();
     expect(within(screen.getByRole("banner")).getByText("06:00:00")).toBeTruthy();
@@ -988,7 +1003,8 @@ describe("battlefield interface", () => {
     vi.useFakeTimers();
     try {
       render(<App />);
-      fireEvent.click(within(screen.getByRole("dialog", { name: "新しい軍議" })).getByRole("button", { name: /田字路の戦いを開始/ }));
+      fireEvent.click(within(screen.getByRole("dialog", { name: "新しい軍議" })).getByRole("button", { name: /田字路の戦いの編成を決める/ }));
+      fireEvent.click(screen.getByRole("button", { name: /おまかせ/ }));
       const battlefield = screen.getByRole("img", { name: "情報制限付き戦場マップ" });
       expect(battlefield.querySelector('[aria-label="先鋒隊・夏侯明を選択"]')).toBeTruthy();
 
@@ -1006,7 +1022,8 @@ describe("battlefield interface", () => {
     vi.useFakeTimers();
     try {
       render(<App />);
-      fireEvent.click(within(screen.getByRole("dialog", { name: "新しい軍議" })).getByRole("button", { name: /田字路の戦いを開始/ }));
+      fireEvent.click(within(screen.getByRole("dialog", { name: "新しい軍議" })).getByRole("button", { name: /田字路の戦いの編成を決める/ }));
+      fireEvent.click(screen.getByRole("button", { name: /おまかせ/ }));
       fireEvent.click(screen.getByRole("button", { name: /再開|開戦/ }));
       act(() => { vi.advanceTimersByTime(1000); });
 
@@ -1032,7 +1049,8 @@ describe("battlefield interface", () => {
     render(<App />);
     const briefing = screen.getByRole("dialog", { name: "新しい軍議" });
     await user.click(within(briefing).getByRole("radio", { name: /^ハード/ }));
-    await user.click(within(briefing).getByRole("button", { name: /河畔の戦いを開始/ }));
+    await user.click(within(briefing).getByRole("button", { name: /河畔の戦いの編成を決める/ }));
+    await user.click(screen.getByRole("button", { name: /おまかせ/ }));
     const map = screen.getByRole("img", { name: "情報制限付き戦場マップ" });
     const arrow = map.querySelector(".combat-arrow.reported");
     expect(arrow?.getAttribute("aria-label")).toBe("先鋒隊から敵先鋒への攻撃 · 10秒前の報告");
@@ -1051,12 +1069,14 @@ describe("battlefield interface", () => {
     render(<App />);
     const briefing = screen.getByRole("dialog", { name: "新しい軍議" });
     await user.click(within(briefing).getByRole("radio", { name: /^ハード/ }));
-    await user.click(within(briefing).getByRole("button", { name: /河畔の戦いを開始/ }));
+    await user.click(within(briefing).getByRole("button", { name: /河畔の戦いの編成を決める/ }));
+    await user.click(screen.getByRole("button", { name: /おまかせ/ }));
     await user.click(screen.getByText("過去の戦闘報告（0件）"));
     expect(screen.getByText("過去の戦闘報告（0件）").parentElement?.hasAttribute("open")).toBe(true);
 
     await user.click(screen.getByRole("button", { name: "新しい軍議" }));
-    await user.click(within(screen.getByRole("dialog", { name: "新しい軍議" })).getByRole("button", { name: /河畔の戦いを開始/ }));
+    await user.click(within(screen.getByRole("dialog", { name: "新しい軍議" })).getByRole("button", { name: /河畔の戦いの編成を決める/ }));
+    await user.click(screen.getByRole("button", { name: /おまかせ/ }));
     expect(screen.getByText("過去の戦闘報告（0件）").parentElement?.hasAttribute("open")).toBe(false);
   });
 
@@ -1115,7 +1135,8 @@ describe("battlefield interface", () => {
 
       fireEvent.click(screen.getByRole("button", { name: "新しい軍議" }));
       const dialog = screen.getByRole("dialog", { name: "新しい軍議" });
-      fireEvent.click(within(dialog).getByRole("button", { name: /田字路の戦いを開始/ }));
+      fireEvent.click(within(dialog).getByRole("button", { name: /田字路の戦いの編成を決める/ }));
+      fireEvent.click(screen.getByRole("button", { name: /おまかせ/ }));
       fireEvent.click(screen.getByRole("button", { name: "4x" }));
       fireEvent.click(screen.getByRole("button", { name: /▶ 再開|⚔ 開戦/ }));
       act(() => { vi.advanceTimersByTime(250); });
@@ -1275,7 +1296,8 @@ describe("portrait map rotation", () => {
     try {
       const { container } = render(<App />);
       fireEvent.click(within(screen.getByRole("dialog", { name: "新しい軍議" }))
-        .getByRole("button", { name: /田字路の戦いを開始/ }));
+        .getByRole("button", { name: /田字路の戦いの編成を決める/ }));
+      fireEvent.click(screen.getByRole("button", { name: /おまかせ/ }));
       beginBattle();
       act(() => { vi.advanceTimersByTime(1000); });
 
@@ -1341,7 +1363,8 @@ describe("portrait map rotation", () => {
     try {
       const { container } = render(<App />);
       fireEvent.click(within(screen.getByRole("dialog", { name: "新しい軍議" }))
-        .getByRole("button", { name: /河畔の戦いを開始/ }));
+        .getByRole("button", { name: /河畔の戦いの編成を決める/ }));
+      fireEvent.click(screen.getByRole("button", { name: /おまかせ/ }));
       beginBattle();
       fireEvent.click(screen.getByRole("button", { name: /新規軍令/ }));
       fireEvent.click(screen.getByRole("button", { name: "斥候を派遣" }));
@@ -1433,7 +1456,8 @@ describe("portrait map rotation", () => {
     const { container } = render(<App />);
     const dialog = screen.getByRole("dialog", { name: "新しい軍議" });
     fireEvent.click(within(dialog).getByRole("radio", { name: /ハード/ }));
-    fireEvent.click(within(dialog).getByRole("button", { name: /田字路の戦いを開始/ }));
+    fireEvent.click(within(dialog).getByRole("button", { name: /田字路の戦いの編成を決める/ }));
+    fireEvent.click(screen.getByRole("button", { name: /おまかせ/ }));
 
     const reports = container.querySelector("details.combat-reports");
     expect(reports).toBeTruthy();
@@ -1446,7 +1470,8 @@ describe("portrait map rotation", () => {
     vi.useFakeTimers();
     try {
       const { container } = render(<App />);
-      fireEvent.click(within(screen.getByRole("dialog", { name: "新しい軍議" })).getByRole("button", { name: /田字路の戦いを開始/ }));
+      fireEvent.click(within(screen.getByRole("dialog", { name: "新しい軍議" })).getByRole("button", { name: /田字路の戦いの編成を決める/ }));
+      fireEvent.click(screen.getByRole("button", { name: /おまかせ/ }));
       const mapBefore = container.querySelector("svg.battlefield")!;
       const before = [mapBefore.getAttribute("viewBox"), mapBefore.getAttribute("class"), mapBefore.parentElement?.className];
       expect(screen.queryByLabelText("時刻を選択")).toBeNull();

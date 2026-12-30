@@ -4,9 +4,18 @@
   "battleId": "river-three",
   "mode": "hard",
   "zones": {
-    "base": { "x": 1, "y": 6 },
-    "middle": { "x": 10, "y": 6 },
-    "enemy": { "x": 16, "y": 6 }
+    "base": {
+      "x": 1,
+      "y": 6
+    },
+    "middle": {
+      "x": 10,
+      "y": 6
+    },
+    "enemy": {
+      "x": 16,
+      "y": 6
+    }
   },
   "scenarioTests": {
     "scenarioATest": "scenario-A-unreported-enemy",
@@ -24,22 +33,52 @@
   "scenarioAdapters": {
     "scenarioATest": {
       "suffix": [
-        { "kind": "waitScout", "id": "one", "phase": "unreported" }
+        {
+          "kind": "waitScout",
+          "id": "one",
+          "phase": "unreported"
+        }
       ]
     },
     "scenarioBTest": {
       "suffix": [
-        { "kind": "waitOrder", "phase": "delivered" },
-        { "kind": "waitOrder", "phase": "returned" }
+        {
+          "kind": "waitOrder",
+          "phase": "delivered"
+        },
+        {
+          "kind": "waitOrder",
+          "phase": "returned"
+        }
       ]
     },
     "scenarioCTest": {
       "prefix": [
-        { "kind": "issueOrder", "zone": "enemy" }
+        {
+          "kind": "issueOrder",
+          "zone": "enemy"
+        }
       ],
       "ticksPerModelTick": 24
     }
   },
-  "randomSeeds": [51, 52, 53],
-  "randomMaxSteps": 8
+  "randomSeeds": [
+    51,
+    52,
+    53
+  ],
+  "randomMaxSteps": 8,
+  "formationScenarioTests": {
+    "noFormationVisibleBeforeBattleTest": "scenario-formation-hidden-before-battle",
+    "noFormationVisibleForDispersedTest": "scenario-formation-dispersed",
+    "pendingReportRevealsNothingTest": "scenario-formation-pending-report",
+    "deliveredReportRevealsOnlyThatCorpsTest": "scenario-formation-delivered-report",
+    "sameRowsForDifferentCorpsCountTest": "scenario-formation-same-rows"
+  },
+  "formationRandomSeeds": [
+    61,
+    62,
+    63
+  ],
+  "formationRandomMaxSteps": 10
 }

@@ -24,10 +24,15 @@ node --experimental-strip-types specs/balance/run.mjs
 node --experimental-strip-types specs/balance/run.mjs --games 40
 node --experimental-strip-types specs/balance/run.mjs --seeds 11,22 --max-seconds 900
 node --experimental-strip-types specs/balance/run.mjs --policies charge,headquarters --battle bridges-five
+node --experimental-strip-types specs/balance/run.mjs --formations 3:even,6:dispersed
 node --experimental-strip-types specs/balance/run.mjs --settings specs/balance/custom.json --output /tmp/balance.json
 ```
 
 `--games` は鏡像対局を含む方針組合せ数の倍数にします。2方針では1シードにつき2局です。現時点で対称な Player Known State を使えるイージーモードのみ計測対象です。結果JSONには局ごとのシード・陣営割当・勝敗・所要時間・初接触時刻と、測定全体の実行時間を保存します。要約MarkdownはJSONと同じ場所・同じベース名で生成されます。計測用のイベント・リプレイ履歴は保持せず、状態遷移の負荷を抑えています。
+
+## 編成の選択肢（#95）
+
+`--formations 軍団数:敵パターン,…`（例 `3:even,6:dispersed`）で、player陣営の軍団数（均等配分）と敵編成パターン（`concentrated` / `even` / `dispersed` / `mixed`）の組合せを指定します。編成ごとにシード×方針の総当たりを繰り返し、要約に「編成別成績（player陣営）」の勝率表を出します。省略時は現行の編成（河畔なら `3:even`）だけを測るため、従来の測定結果と互換です。軍団数は戦場ごとの範囲（2〜現行の2倍）内で指定します。`--games` は編成数も含めた局数の倍数にします。
 
 ## 指標の定義
 

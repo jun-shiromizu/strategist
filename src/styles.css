@@ -1712,3 +1712,55 @@ select {
 .portrait-menu .replay-heading h2 {
   font-size: 14px;
 }
+
+.formation-modal {
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+}
+
+.formation-corps-count {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.formation-list {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0.5rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.formation-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.4rem 0.5rem;
+  border: 1px solid #4a5568;
+  border-radius: 6px;
+}
+
+.formation-officer {
+  display: grid;
+  min-width: 0;
+}
+
+.formation-troops {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.formation-troops input {
+  width: 5.5rem;
+  min-height: 2.25rem;
+  text-align: right;
+}
+
+.formation-total {
+  font-weight: 700;
+}
