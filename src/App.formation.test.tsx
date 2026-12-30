@@ -12,6 +12,17 @@ function openFormation(name: RegExp) {
 }
 
 describe("編成画面 (#95)", () => {
+  it("#95-1 「均等配分に戻す」は現在の軍団数のまま配分だけを均等にする", () => {
+    const dialog = openFormation(/河畔の戦いの編成を決める/);
+    for (let i = 0; i < 3; i += 1) fireEvent.click(within(dialog).getByRole("button", { name: "軍団を増やす" }));
+    expect(within(dialog).getByText("6軍団")).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole("button", { name: "夏侯明の兵力を100増やす" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "均等配分に戻す" }));
+    expect(within(dialog).getByText("6軍団")).toBeTruthy();
+    expect(within(dialog).getByText(/割り振り済み 1500 \/ 総兵力 1500/)).toBeTruthy();
+    expect(within(dialog).getByRole<HTMLInputElement>("spinbutton", { name: "夏侯明の兵力" }).value).toBe("300");
+  });
+
   it("#95-1 開いたときに編成ダイアログ内へフォーカスが移り、兵力入力では移動しない", () => {
     const dialog = openFormation(/河畔の戦いの編成を決める/);
     expect(dialog.contains(document.activeElement)).toBe(true);

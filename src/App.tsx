@@ -250,7 +250,7 @@ function FormationDialog({ battleId, troops, onChange, onConfirm, onQuick, onBac
           <strong>おまかせ（均等配分）</strong>
           <span className="option-description">現行の{limits.defaultCorps}軍団・均等配分で、すぐ開戦前軍令へ進みます。</span>
         </button>
-        <button onClick={() => onChange(defaultFormation(battleId))}>均等配分に戻す</button>
+        <button onClick={() => onChange(equalFormation(battleId, troops.length))}>均等配分に戻す</button>
         <button className="modal-back" onClick={onBack}>戦場選択に戻る</button>
       </div>
     </section>
@@ -296,7 +296,7 @@ function App({ formationSeed = 0 }: { formationSeed?: number } = {}) {
   const timeStopped = paused || preparing || infoPanel === "help";
   const portraitMapSelection = portrait && view.status === "playing" &&
     (wizard === "unit" || wizard === "scout-target" || wizard === "order-target");
-  const mapCovered = infoPanel !== null || wizard === "type" || wizard === "order" ||
+  const mapCovered = infoPanel !== null || formationDraft !== null || wizard === "type" || wizard === "order" ||
     wizard === "policy" || portraitMapSelection || hardInterrupted;
   const currentBannerId = bannerQueue[0]?.id;
   const currentBannerWasDisplayed = currentBannerId !== undefined && displayedBannerId === currentBannerId;
