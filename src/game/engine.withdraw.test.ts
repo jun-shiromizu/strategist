@@ -129,6 +129,30 @@ describe("戦闘中の1マス後退", () => {
     expect(unit(build(10), "e1").order?.kind).toBe("wait");
   });
 
+  it("#99-5 プレイヤー部隊の後退時刻は公開される部隊情報に含めない", () => {
+    const state = tick(deliverWithdraw(engagedBattle("hard")));
+    expect(unit(state).order?.kind).toBe("withdraw");
+    expect(JSON.stringify(getPlayerView(state).units)).not.toContain("lastWithdrawAt");
+    expect(unit(state).lastWithdrawAt).toBeUndefined();
+  });
+
+  it("#99-2 後退中の部隊は攻撃表示に出ず、攻撃を受ける表示は残る", () => {
+    const state = tick(deliverWithdraw(engagedBattle()));
+    const pairs = getPlayerView(state).visibleAttacks;
+    expect(pairs.some((pair) => pair.attackerUnitId === "p1")).toBe(false);
+    expect(pairs.some((pair) => pair.targetUnitId === "p1")).toBe(true);
+  });
+
+  it("#99-6 enemyCommander:false では敵AIの後退判断を行わない", () => {
+    const state = startBattle(createInitialState(7, "river-three", "easy", "preparation"));
+    for (const u of state.units) if (!u.isCommander && u.id !== "e1" && u.id !== "p1" && u.id !== "p2") u.troops = 0;
+    Object.assign(unit(state, "e1"), { x: 12, y: 4, troops: 500, order: HOLD("hold", 12, 4) });
+    Object.assign(unit(state, "p1"), { x: 11, y: 4, order: HOLD("h1", 11, 4) });
+    Object.assign(unit(state, "p2"), { x: 12, y: 5, order: HOLD("h2", 12, 5) });
+    state.officers.find((officer) => officer.id === unit(state, "e1").officerId)!.caution = 90;
+    expect(unit(tick(state, { enemyCommander: false }), "e1").order?.kind).toBe("wait");
+  });
+
   it("開戦前は後退を命じられない", () => {
     const state = createInitialState(7, "river-three", "easy", "preparation");
     expect(() => issueOrder(state, "p1", "withdraw", unit(state))).toThrow("開戦前");

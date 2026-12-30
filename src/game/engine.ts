@@ -199,10 +199,12 @@ function replayFrame(state: GameState): ReplayFrame {
 }
 
 function findAttackPairs(
-  units: Array<Pick<Unit, "id" | "faction" | "x" | "y" | "troops">>,
+  units: Array<Pick<Unit, "id" | "faction" | "x" | "y" | "troops"> & { order?: Pick<Order, "kind"> | null }>,
 ): AttackPair[] {
   const activeUnits = units.filter((unit) => unit.troops > 0);
   return activeUnits.flatMap((unit) => {
+    // 後退中の部隊は攻撃しない。攻撃を受ける側としては残る。
+    if (unit.order?.kind === "withdraw") return [];
     const target = activeUnits.find(
       (other) =>
         other.faction !== unit.faction &&
@@ -1011,7 +1013,8 @@ function beginWithdrawal(state: GameState, unit: Unit, order: Order, requireImpr
   unit.engagement = null;
   unit.moveProgress = 0;
   unit.morale = Math.max(1, unit.morale - WITHDRAW_MORALE_COST);
-  unit.lastWithdrawAt = state.time;
+  // プレイヤー部隊の値は getPlayerView 経由で後退を悟らせるため、敵AIの間隔管理用に敵だけへ記録する。
+  if (unit.faction === "enemy") unit.lastWithdrawAt = state.time;
   addEvent(state, `${unit.name}は後退を開始しました。`, audience, undefined, unit);
   return true;
 }
@@ -1619,7 +1622,7 @@ export function tick(
   recordArrivedDiscoveries(state, discoveries);
   updateLocalObservations(state);
   updateEncounters(state);
-  updateEnemyWithdrawals(state);
+  if (options.enemyCommander !== false) updateEnemyWithdrawals(state);
   moveUnits(state);
   updateLocalObservations(state);
   updateOfficerAutonomy(state);
