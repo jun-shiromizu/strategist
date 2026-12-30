@@ -46,9 +46,6 @@ module formation {
       .union(arrived.map(c => strengthOf(c, alloc.get(c))))
       .union(arrived.map(c => generalOf(c)))
 
-  pure def allowedFacts(arrived: Set[int], alloc: int -> int): Set[Fact] =
-    reportedFacts(arrived, alloc).union(Set(battleStartFact))
-
   // 正しい描画：到着済み報告だけから作る。allocは到着済みの軍団の値を引くためだけに使う。
   pure def renderKnown(arrived: Set[int], alloc: int -> int): Set[Fact] =
     reportedFacts(arrived, alloc)
@@ -76,16 +73,19 @@ module formation {
     initWith(p)
   }
 
-  action advancePhase: bool = all {
+  action advancePhase: bool = {
+    val nextPhase = if (phase == "formation") "orders" else "battle"
+    all {
     phase != "battle",
-    phase' = if (phase == "formation") "orders" else "battle",
+    phase' = nextPhase,
     enemyAlloc' = enemyAlloc,
     pendingReports' = pendingReports,
     arrivedReports' = arrivedReports,
     knownState' = knownState,
     unitListEnemyRows' = unitListEnemyRows,
     startScreen' = renderStartScreen,
-    battleLog' = renderLog(arrivedReports, enemyAlloc, if (phase == "orders") "battle" else phase)
+    battleLog' = renderLog(arrivedReports, enemyAlloc, nextPhase)
+    }
   }
 
   // 戦闘中の斥候・伝令の派遣。実在する軍団の観測だけが報告になる。
@@ -125,8 +125,9 @@ module formation {
   }
 
   // 不変条件9（ハード）。面ごとに分けて、反例がどの経路の漏れか分かるようにする。
+  // 包含ではなく描画結果との一致で拘束する。表示の有無・内容が未報告の編成で変わる実装も検出する。
   val I9a_knownStateOnlyReported: bool =
-    knownState.forall(f => allowedFacts(arrivedReports, enemyAlloc).contains(f))
+    knownState == renderKnown(arrivedReports, enemyAlloc)
 
   // 部隊一覧の敵の件数は到着済み報告の軍団数に等しい。未発見分の枠や総数を含めない。
   val I9b_unitListOnlyReported: bool =
@@ -134,10 +135,10 @@ module formation {
 
   // 開始画面（説明文を含む）は敵の軍団数・兵力配分・武将に触れない。
   val I9c_startScreenHidesFormation: bool =
-    startScreen.forall(f => allowedFacts(arrivedReports, enemyAlloc).contains(f))
+    startScreen == renderStartScreen
 
   val I9d_battleLogOnlyReported: bool =
-    battleLog.forall(f => allowedFacts(arrivedReports, enemyAlloc).contains(f))
+    battleLog == renderLog(arrivedReports, enemyAlloc, phase)
 
   val I9_enemyFormationWaitsForReport: bool = and {
     I9a_knownStateOnlyReported,

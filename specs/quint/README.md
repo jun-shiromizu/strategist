@@ -57,7 +57,7 @@ npx --yes @informalsystems/quint@0.35.0 verify specs/quint/info-separation.qnt \
   --temporal I5_couriersEventuallyReturn
 ```
 
-不変条件9は、敵編成（`enemyAlloc`：軍団番号→兵力、4パターンから開始時に選択）と、プレイヤーの面（既知状態`knownState`、部隊一覧の敵の行数`unitListEnemyRows`、開始画面`startScreen`、戦況記録`battleLog`）を分けた `formation.qnt` で検査する。面は到着済み報告（`arrivedReports`）だけから描画し、軍団数・総兵力の事実（`corpsCount`・`totalStrength`）はどの面にも許可しない。部隊一覧の件数は到着済み報告の軍団数と一致しなければならない。報告対象の軍団の存在・兵力・武将だけが報告の根拠になる。兵力は100を1単位とし、総兵力6、軍団数2〜6のパターンに縮約する。具体例J〜Nに対応する。直接視認、斥候の経路・上限、イージーは対象外。
+不変条件9は、敵編成（`enemyAlloc`：軍団番号→兵力、4パターンから開始時に選択）と、プレイヤーの面（既知状態`knownState`、部隊一覧の敵の行数`unitListEnemyRows`、開始画面`startScreen`、戦況記録`battleLog`）を分けた `formation.qnt` で検査する。面は到着済み報告（`arrivedReports`）だけから描画し、各面が描画関数（`renderKnown`・`renderStartScreen`・`renderLog`）の結果と厳密に一致することを検査する（包含判定では、未報告の編成によって表示の有無が変わる漏れを見逃すため）。部隊一覧の件数は到着済み報告の軍団数と一致しなければならない。報告対象の軍団の存在・兵力・武将だけが報告の根拠になる。兵力は100を1単位とし、総兵力6、軍団数2〜6のパターンに縮約する。具体例J〜Nに対応する。直接視認、斥候の経路・上限、イージーは対象外。
 
 ```sh
 npx --yes @informalsystems/quint@0.35.0 typecheck specs/quint/formation-test.qnt
@@ -107,7 +107,7 @@ npx --yes @informalsystems/quint@0.35.0 verify specs/quint/info-separation-test.
   --step buggyArrivalSkipStep --temporal I5_couriersEventuallyReturn
 ```
 
-不変条件9の誤実装（`formation-test.qnt`）：`leakStartScreenCountStep`（開始画面に軍団数）はI9c、`leakUnitListRowsStep`（部隊一覧に未発見分の枠）はI9b、`leakBattleLogCountStep`（戦況記録に総軍団数）はI9d、`leakKnownFormationStep`（既知状態へ実編成をコピー）・`leakAllocationOnReportStep`（一部報告で全軍団の兵力配分が出る）・`leakGeneralOnDispatchStep`（報告移動中に武将が出る）はI9aの反例を返さなければならない。
+不変条件9の誤実装（`formation-test.qnt`）：`leakStartScreenCountStep`（開始画面に軍団数）はI9c、`leakUnitListRowsStep`（部隊一覧に未発見分の枠）はI9b、`leakBattleLogCountStep`（戦況記録に総軍団数）はI9d、`leakKnownFormationStep`（既知状態へ実編成をコピー）・`leakAllocationOnReportStep`（一部報告で全軍団の兵力配分が出る）・`leakGeneralOnDispatchStep`（報告移動中に武将が出る）・`leakVisibilityByCorpsCountStep`（同じ報告でも軍団数によって表示の有無が変わる）はI9aの反例を返さなければならない。
 
 ```sh
 npx --yes @informalsystems/quint@0.35.0 verify specs/quint/formation-test.qnt \

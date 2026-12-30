@@ -191,4 +191,23 @@ module formation_test {
     nondet c = 0.to(MAX_CORPS - 1).oneOf()
     deliverReport(c)
   }
+
+  // 同じ報告でも未報告の編成（軍団数）によって表示の有無を変える。包含判定では検出できない漏れ。
+  action leakVisibilityByCorpsCountStep: bool = any {
+    advancePhase,
+    nondet c = 0.to(MAX_CORPS - 1).oneOf()
+    dispatchReport(c),
+    nondet c = 0.to(MAX_CORPS - 1).oneOf()
+    all {
+      pendingReports.contains(c),
+      pendingReports' = pendingReports.exclude(Set(c)),
+      arrivedReports' = arrivedReports.union(Set(c)),
+      enemyAlloc' = enemyAlloc,
+      phase' = phase,
+      knownState' = if (enemyAlloc.keys().size() == 3) renderKnown(arrivedReports.union(Set(c)), enemyAlloc) else Set(),
+      unitListEnemyRows' = renderRows(arrivedReports.union(Set(c))),
+      startScreen' = renderStartScreen,
+      battleLog' = renderLog(arrivedReports.union(Set(c)), enemyAlloc, phase)
+    }
+  }
 }

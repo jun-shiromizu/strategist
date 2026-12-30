@@ -70,6 +70,7 @@ const checks = {
     { name: "誤実装 leakKnownFormationStep → I9a", cmd: formationMutant("leakKnownFormationStep", "I9a_knownStateOnlyReported", 1), mustFail: true },
     { name: "誤実装 leakAllocationOnReportStep → I9a", cmd: formationMutant("leakAllocationOnReportStep", "I9a_knownStateOnlyReported", 5), mustFail: true },
     { name: "誤実装 leakGeneralOnDispatchStep → I9a", cmd: formationMutant("leakGeneralOnDispatchStep", "I9a_knownStateOnlyReported", 5), mustFail: true },
+    { name: "誤実装 leakVisibilityByCorpsCountStep → I9a", cmd: formationMutant("leakVisibilityByCorpsCountStep", "I9a_knownStateOnlyReported", 5), mustFail: true },
     {
       name: "誤実装 buggyArrivalSkipStep → I5",
       cmd: quint("verify", TEST, "--backend", "tlc", "--main", "info_separation_test", "--init", "courierLivenessInit", "--step", "buggyArrivalSkipStep", "--temporal", "I5_couriersEventuallyReturn"),
