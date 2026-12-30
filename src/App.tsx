@@ -499,6 +499,11 @@ function App({ formationSeed = 0 }: { formationSeed?: number } = {}) {
     wasHardInterruptedRef.current = hardInterrupted;
   }, [wizard, infoPanel, hardInterrupted, preparing, view.status]);
 
+  const formationOpen = formationDraft !== null;
+  useEffect(() => {
+    if (formationOpen) document.querySelector<HTMLElement>(".formation-modal button:not(:disabled)")?.focus();
+  }, [formationOpen]);
+
   function handleModalKeyDown(event: KeyboardEvent<HTMLElement>, close: () => void) {
     if (event.key === "Escape") {
       close();

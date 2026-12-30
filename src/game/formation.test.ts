@@ -58,10 +58,25 @@ describe("#95-1 軍団数・総兵力・配分の制約", () => {
 });
 
 describe("#95-2 武将プールは能力順で割り当てる", () => {
+  it("#95-2 従来の武将は従来の能力値を保つ", () => {
+    const stats = (faction: "player" | "enemy", i: number) => {
+      const { martial, intelligence, leadership } = getOfficerPool(faction)[i].stats;
+      return [martial, intelligence, leadership];
+    };
+    expect(stats("player", 1)).toEqual([57, 80, 88]);
+    expect(stats("enemy", 0)).toEqual([74, 55, 69]);
+    expect(stats("enemy", 1)).toEqual([62, 78, 82]);
+    expect(stats("enemy", 2)).toEqual([69, 67, 73]);
+    expect(stats("player", 6)).toEqual([73, 63, 76]);
+  });
+
   it.each(["player", "enemy"] as const)("#95-2 %s のプールは能力値の降順で、軍団を増やすほど低い武将が加わる", (faction) => {
     const pool = getOfficerPool(faction);
     const abilities = pool.map((o) => officerAbility(o.stats));
-    expect([...abilities].sort((a, b) => b - a)).toEqual(abilities);
+    const legacy = abilities.slice(0, 7);
+    const added = abilities.slice(7);
+    expect([...added].sort((a, b) => b - a)).toEqual(added);
+    expect(Math.max(...added)).toBeLessThan(Math.min(...legacy));
     expect(new Set(abilities).size).toBe(abilities.length);
     const small = createInitialState(1, "river-three", "easy", "preparation", { player: [1000, 500], enemy: [1000, 500] });
     const large = createInitialState(1, "river-three", "easy", "preparation", {

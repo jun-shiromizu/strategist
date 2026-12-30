@@ -12,6 +12,15 @@ function openFormation(name: RegExp) {
 }
 
 describe("編成画面 (#95)", () => {
+  it("#95-1 開いたときに編成ダイアログ内へフォーカスが移り、兵力入力では移動しない", () => {
+    const dialog = openFormation(/河畔の戦いの編成を決める/);
+    expect(dialog.contains(document.activeElement)).toBe(true);
+    const increase = within(dialog).getByRole("button", { name: "軍団を増やす" });
+    increase.focus();
+    fireEvent.click(increase);
+    expect(document.activeElement).toBe(increase);
+  });
+
   it("#95-1 軍団数を2〜最大の範囲で変更でき、総兵力と割り振りの残りが分かる", () => {
     const dialog = openFormation(/河畔の戦いの編成を決める/);
     expect(within(dialog).getByText(/総兵力は1500兵で固定/)).toBeTruthy();
