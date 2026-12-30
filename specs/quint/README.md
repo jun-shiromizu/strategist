@@ -18,6 +18,7 @@
 | 6. 斥候は最大2隊、派遣先重複なし | `I6_scoutLimitAndUniqueTargets` | `scenarioDLimitTest`, `duplicateScoutTargetTest` |
 | 7. 斥候・伝令の位置と命令到達は帰還報告まで既知状態に現れない | `I7_scoutAndOrderFactsWaitForReport` | `scenarioETest`, `scenarioFTest`, `redispatchClearsScoutViewTest` |
 | 8. 敵の初発見イベントは到着済み情報だけで判定する | `I8_firstDiscoveryUsesArrivedInformation`（`first-discovery.qnt`） | `scenarioGTest`, `scenarioHTest`, `scenarioDirectSightTest`, `scenarioITest`, `scenarioNoSkippingPendingReportsTest`（`first-discovery-test.qnt`） |
+| 9. 敵の編成は報告到着まで現れない（ハード） | `I9a_knownStateOnlyReported`, `I9b_unitListOnlyReported`, `I9c_startScreenHidesFormation`, `I9d_battleLogOnlyReported`（`formation.qnt`、合成は`I9_enemyFormationWaitsForReport`） | `noFormationVisibleBeforeBattleTest`, `noFormationVisibleForDispersedTest`, `pendingReportRevealsNothingTest`, `deliveredReportRevealsOnlyThatCorpsTest`, `sameRowsForDifferentCorpsCountTest`（`formation-test.qnt`） |
 
 不変条件1の例外は、自総大将の直接視認だけである。イージー固有の味方視認共有、敵伝令、斥候の捕獲、実際の経路移動はこの段階の対象外。具体例Cの09:55／10:00は順序関係を検査するための離散時刻0／1に対応する。
 
@@ -54,6 +55,16 @@ npx --yes @informalsystems/quint@0.35.0 verify specs/quint/first-discovery.qnt \
 npx --yes @informalsystems/quint@0.35.0 verify specs/quint/info-separation.qnt \
   --backend tlc --init courierLivenessInit --step step \
   --temporal I5_couriersEventuallyReturn
+```
+
+不変条件9は、敵編成（`enemyAlloc`：軍団番号→兵力、4パターンから開始時に選択）と、プレイヤーの面（既知状態`knownState`、部隊一覧の敵の行数`unitListEnemyRows`、開始画面`startScreen`、戦況記録`battleLog`）を分けた `formation.qnt` で検査する。面は到着済み報告（`arrivedReports`）だけから描画し、軍団数・総兵力の事実（`corpsCount`・`totalStrength`）はどの面にも許可しない。部隊一覧の件数は到着済み報告の軍団数と一致しなければならない。報告対象の軍団の存在・兵力・武将だけが報告の根拠になる。兵力は100を1単位とし、総兵力6、軍団数2〜6のパターンに縮約する。具体例J〜Nに対応する。直接視認、斥候の経路・上限、イージーは対象外。
+
+```sh
+npx --yes @informalsystems/quint@0.35.0 typecheck specs/quint/formation-test.qnt
+npx --yes @informalsystems/quint@0.35.0 test specs/quint/formation-test.qnt
+npx --yes @informalsystems/quint@0.35.0 verify specs/quint/formation.qnt \
+  --invariants I9a_knownStateOnlyReported,I9b_unitListOnlyReported,I9c_startScreenHidesFormation,I9d_battleLogOnlyReported,formationIsValid \
+  --max-steps=8
 ```
 
 ## 空虚でないことの確認
@@ -95,3 +106,12 @@ npx --yes @informalsystems/quint@0.35.0 verify specs/quint/info-separation-test.
   --backend tlc --main info_separation_test --init courierLivenessInit \
   --step buggyArrivalSkipStep --temporal I5_couriersEventuallyReturn
 ```
+
+不変条件9の誤実装（`formation-test.qnt`）：`leakStartScreenCountStep`（開始画面に軍団数）はI9c、`leakUnitListRowsStep`（部隊一覧に未発見分の枠）はI9b、`leakBattleLogCountStep`（戦況記録に総軍団数）はI9d、`leakKnownFormationStep`（既知状態へ実編成をコピー）・`leakAllocationOnReportStep`（一部報告で全軍団の兵力配分が出る）・`leakGeneralOnDispatchStep`（報告移動中に武将が出る）はI9aの反例を返さなければならない。
+
+```sh
+npx --yes @informalsystems/quint@0.35.0 verify specs/quint/formation-test.qnt \
+  --main formation_test --step leakStartScreenCountStep \
+  --invariants I9c_startScreenHidesFormation --max-steps=1
+```
+（他の変種も同じ形式で、`check.mjs bounded`が全件を実行する。）

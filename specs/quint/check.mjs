@@ -11,11 +11,18 @@ const DISCOVERY_MODEL = "specs/quint/first-discovery.qnt";
 const DISCOVERY_TEST = "specs/quint/first-discovery-test.qnt";
 const SAFETY =
   "I1_unreportedEnemyHidden,I2_friendlyDisplayNotAheadOfReport,I3_staleReportsDoNotRollback,I4_orderWaitsForCourier,I6_scoutLimitAndUniqueTargets,I7_scoutAndOrderFactsWaitForReport";
+const FORMATION_MODEL = "specs/quint/formation.qnt";
+const FORMATION_TEST = "specs/quint/formation-test.qnt";
+const FORMATION_SAFETY =
+  "I9a_knownStateOnlyReported,I9b_unitListOnlyReported,I9c_startScreenHidesFormation,I9d_battleLogOnlyReported,formationIsValid";
 const LIVENESS = ["--backend", "tlc", "--init", "courierLivenessInit", "--step", "step"];
 
 const quint = (...args) => ["npx", ...QUINT, ...args];
 const mutant = (step, invariant, maxSteps) =>
   quint("verify", TEST, "--main", "info_separation_test", "--step", step, "--invariants", invariant, `--max-steps=${maxSteps}`);
+
+const formationMutant = (step, invariant, maxSteps) =>
+  quint("verify", FORMATION_TEST, "--main", "formation_test", "--step", step, "--invariants", invariant, `--max-steps=${maxSteps}`);
 
 const checks = {
   static: [
@@ -25,6 +32,9 @@ const checks = {
     { name: "型チェック（初発見モデル）", cmd: quint("typecheck", DISCOVERY_MODEL) },
     { name: "型チェック（初発見シナリオ）", cmd: quint("typecheck", DISCOVERY_TEST) },
     { name: "初発見シナリオ", cmd: quint("test", "--backend", "typescript", DISCOVERY_TEST) },
+    { name: "型チェック（編成モデル）", cmd: quint("typecheck", FORMATION_MODEL) },
+    { name: "型チェック（編成シナリオ）", cmd: quint("typecheck", FORMATION_TEST) },
+    { name: "編成シナリオ", cmd: quint("test", "--backend", "typescript", FORMATION_TEST) },
   ],
   bounded: [
     { name: "有界探索 I1〜I4・I6・I7", cmd: quint("verify", MODEL, "--invariants", SAFETY, "--max-steps=5") },
@@ -32,6 +42,7 @@ const checks = {
       name: "有界探索 I8（初発見判定）",
       cmd: quint("verify", DISCOVERY_MODEL, "--invariants", "I8_firstDiscoveryUsesArrivedInformation", "--max-steps=5"),
     },
+    { name: "有界探索 I9（敵編成の情報分離）", cmd: quint("verify", FORMATION_MODEL, "--invariants", FORMATION_SAFETY, "--max-steps=8") },
     { name: "TLC I5", cmd: quint("verify", MODEL, ...LIVENESS, "--temporal", "I5_couriersEventuallyReturn") },
     // 誤実装は反例が見つかって失敗しなければならない（検査が空虚でないことの確認）。
     { name: "誤実装 leakStep → I1", cmd: mutant("leakStep", "I1_unreportedEnemyHidden", 1), mustFail: true },
@@ -53,6 +64,12 @@ const checks = {
       cmd: quint("verify", DISCOVERY_MODEL, "--step", "stepWithLatestObservationBug", "--invariants", "I8_firstDiscoveryUsesArrivedInformation", "--max-steps=5"),
       mustFail: true,
     },
+    { name: "誤実装 leakStartScreenCountStep → I9c", cmd: formationMutant("leakStartScreenCountStep", "I9c_startScreenHidesFormation", 1), mustFail: true },
+    { name: "誤実装 leakUnitListRowsStep → I9b", cmd: formationMutant("leakUnitListRowsStep", "I9b_unitListOnlyReported", 1), mustFail: true },
+    { name: "誤実装 leakBattleLogCountStep → I9d", cmd: formationMutant("leakBattleLogCountStep", "I9d_battleLogOnlyReported", 1), mustFail: true },
+    { name: "誤実装 leakKnownFormationStep → I9a", cmd: formationMutant("leakKnownFormationStep", "I9a_knownStateOnlyReported", 1), mustFail: true },
+    { name: "誤実装 leakAllocationOnReportStep → I9a", cmd: formationMutant("leakAllocationOnReportStep", "I9a_knownStateOnlyReported", 5), mustFail: true },
+    { name: "誤実装 leakGeneralOnDispatchStep → I9a", cmd: formationMutant("leakGeneralOnDispatchStep", "I9a_knownStateOnlyReported", 5), mustFail: true },
     {
       name: "誤実装 buggyArrivalSkipStep → I5",
       cmd: quint("verify", TEST, "--backend", "tlc", "--main", "info_separation_test", "--init", "courierLivenessInit", "--step", "buggyArrivalSkipStep", "--temporal", "I5_couriersEventuallyReturn"),
