@@ -160,6 +160,39 @@ function discoveryActions(states) {
   });
 }
 
+const FORMATION_PATTERN_BY_CORPS = { 2: 0, 3: 1, 6: 2, 5: 3 };
+
+function formationPattern(alloc) {
+  const pattern = FORMATION_PATTERN_BY_CORPS[alloc["#map"].length];
+  if (pattern === undefined) throw new Error(`Unknown formation pattern: ${JSON.stringify(alloc)}`);
+  return pattern;
+}
+
+// 不変条件9のモデル状態の差分から、編成の選択・フェーズ進行・報告の派遣と到着を復元する。
+function formationActions(states) {
+  const actions = [{ kind: "init", pattern: formationPattern(states[0].enemyAlloc) }];
+  for (let index = 1; index < states.length; index += 1) {
+    const before = states[index - 1];
+    const after = states[index];
+    const oldPending = unwrap(before.pendingReports);
+    const pending = unwrap(after.pendingReports);
+    const oldArrived = unwrap(before.arrivedReports);
+    const arrived = unwrap(after.arrivedReports);
+    const delivered = arrived.filter((corps) => !oldArrived.includes(corps));
+    const dispatched = pending.filter((corps) => !oldPending.includes(corps));
+    if (after.phase === "formation" && before.phase !== "formation") {
+      actions.push({ kind: "init", pattern: formationPattern(after.enemyAlloc) });
+    } else if (before.phase !== after.phase) {
+      actions.push({ kind: "advancePhase" });
+    } else if (delivered.length > 0) {
+      actions.push(...delivered.map((corps) => ({ kind: "deliverReport", corps })));
+    } else if (dispatched.length > 0) {
+      actions.push(...dispatched.map((corps) => ({ kind: "dispatchReport", corps })));
+    }
+  }
+  return actions;
+}
+
 try {
   const scenarioNames = Object.keys(config.scenarioTests);
   runQuint([
@@ -237,6 +270,52 @@ try {
     };
   });
 
+  const formationNames = Object.keys(config.formationScenarioTests);
+  runQuint([
+    "test",
+    "specs/quint/formation-test.qnt",
+    "--out-itf",
+    join(tempDir, "formation-{test}_{seq}.itf.json"),
+    "--match",
+    formationNames.join("|"),
+    "--seed",
+    "51",
+    "--verbosity",
+    "0",
+  ]);
+  const formationTraces = formationNames.map((testName) => {
+    const path = readdirSync(tempDir)
+      .map((name) => join(tempDir, name))
+      .find((name) => name.includes(`formation-${testName}_`));
+    if (!path) throw new Error(`Quint did not write an ITF trace for ${testName}`);
+    return {
+      id: config.formationScenarioTests[testName],
+      source: `specs/quint/formation-test.qnt:${testName}`,
+      actions: formationActions(readStates(path)),
+    };
+  });
+  for (const seed of config.formationRandomSeeds) {
+    runQuint([
+      "run",
+      "specs/quint/formation.qnt",
+      "--out-itf",
+      join(tempDir, `formation-random-${seed}-{seq}.itf.json`),
+      "--seed",
+      String(seed),
+      "--max-steps",
+      String(config.formationRandomMaxSteps),
+      "--verbosity",
+      "0",
+    ]);
+    const path = readdirSync(tempDir).find((name) => name.startsWith(`formation-random-${seed}-`));
+    if (!path) throw new Error(`Quint did not write a formation ITF trace for seed ${seed}`);
+    formationTraces.push({
+      id: `formation-random-seed-${seed}`,
+      source: `specs/quint/formation.qnt:step (seed ${seed})`,
+      actions: formationActions(readStates(join(tempDir, path))),
+    });
+  }
+
   const generated = {
     config: {
       initialSeed: config.initialSeed,
@@ -246,6 +325,7 @@ try {
     },
     traces,
     discoveryTraces,
+    formationTraces,
   };
   const output = `export const traceData = ${JSON.stringify(generated, null, 2)} as const;\n`;
   writeFileSync(new URL("./traces.generated.ts", import.meta.url), output);

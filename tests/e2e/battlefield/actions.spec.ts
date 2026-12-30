@@ -4,12 +4,14 @@ test("BATTLE-025: #44-1 同じ戦場を選び直すと戦闘報告一覧が折�
   await page.goto("/");
   const briefing = page.getByRole("dialog", { name: "新しい軍議" });
   await briefing.getByRole("radio", { name: /^ハード/ }).check();
-  await briefing.getByRole("button", { name: /河畔の戦いを開始/ }).click();
+  await briefing.getByRole("button", { name: /河畔の戦いの編成を決める/ }).click();
+  await page.getByRole("button", { name: /おまかせ/ }).click();
   const details = page.locator(".combat-reports");
   await details.locator("summary").click();
   await expect(details).toHaveAttribute("open", "");
   await page.getByRole("button", { name: "新しい軍議" }).click();
-  await briefing.getByRole("button", { name: /河畔の戦いを開始/ }).click();
+  await briefing.getByRole("button", { name: /河畔の戦いの編成を決める/ }).click();
+  await page.getByRole("button", { name: /おまかせ/ }).click();
   await expect(details).not.toHaveAttribute("open", "");
   await expect(details.locator("summary")).toHaveText("過去の戦闘報告（0件）");
 });
@@ -22,7 +24,8 @@ for (const [id, width, height] of [["BATTLE-023", 443, 960], ["BATTLE-024", 960,
     await page.clock.pauseAt(new Date("2026-01-02T00:00:00Z"));
     const briefing = page.getByRole("dialog", { name: "新しい軍議" });
     await briefing.getByRole("radio", { name: /^ハード/ }).check();
-    await briefing.getByRole("button", { name: /河畔の戦いを開始/ }).click();
+    await briefing.getByRole("button", { name: /河畔の戦いの編成を決める/ }).click();
+    await page.getByRole("button", { name: /おまかせ/ }).click();
     await page.getByRole("button", { name: "⚔ 開戦" }).click();
 
     const map = page.getByRole("img", { name: "情報制限付き戦場マップ" });
@@ -134,7 +137,8 @@ test("BATTLE-005: 新しい戦場を選ぶと時間と速度を初期化する",
   await expect(page.locator("header").getByText("06:00:04")).toBeVisible();
   await page.getByRole("button", { name: "新しい軍議" }).click();
   await page.getByRole("dialog", { name: "新しい軍議" })
-    .getByRole("button", { name: /田字路の戦いを開始/ }).click();
+    .getByRole("button", { name: /田字路の戦いの編成を決める/ }).click();
+  await page.getByRole("button", { name: /おまかせ/ }).click();
   await expect(page.getByRole("heading", { name: /田字路の戦い/ })).toBeVisible();
   await expect(page.locator("header").getByText("06:00:00")).toBeVisible();
   await expect(page.getByText("開戦前", { exact: true })).toBeVisible();
@@ -201,7 +205,8 @@ test("BATTLE-027: #73-1 縦長の案内と実際の戦闘バナーでマップ�
   await page.goto("/");
   await page.clock.pauseAt(new Date("2026-01-02T00:00:00Z"));
   await page.getByRole("dialog", { name: "新しい軍議" })
-    .getByRole("button", { name: /河畔の戦いを開始/ }).click();
+    .getByRole("button", { name: /河畔の戦いの編成を決める/ }).click();
+  await page.getByRole("button", { name: /おまかせ/ }).click();
   await page.getByRole("button", { name: "⚔ 開戦" }).click();
   await page.getByRole("button", { name: "Ⅱ 停止" }).click();
 
@@ -257,7 +262,8 @@ test("BATTLE-028: #73-1 小画面で見えるマスにフォーカスし選択�
   await page.clock.pauseAt(new Date("2026-01-02T00:00:00Z"));
   const briefing = page.getByRole("dialog", { name: "新しい軍議" });
   await briefing.getByRole("radio", { name: /^ハード/ }).check();
-  await briefing.getByRole("button", { name: /河畔の戦いを開始/ }).click();
+  await briefing.getByRole("button", { name: /河畔の戦いの編成を決める/ }).click();
+  await page.getByRole("button", { name: /おまかせ/ }).click();
   await page.getByRole("button", { name: "⚔ 開戦" }).click();
 
   const statusArea = page.locator(".portrait-status-area");
@@ -474,7 +480,8 @@ test("BATTLE-018: ハードモードの中断中は戦況を隠しヘルプ後�
 
   const briefing = page.getByRole("dialog", { name: "新しい軍議" });
   await briefing.getByRole("radio", { name: /ハード/ }).click();
-  await briefing.getByRole("button", { name: /河畔の戦いを開始/ }).click();
+  await briefing.getByRole("button", { name: /河畔の戦いの編成を決める/ }).click();
+  await page.getByRole("button", { name: /おまかせ/ }).click();
   await expect(page.getByText("モード：ハード")).toBeVisible();
   await expect(page.getByText("開戦前", { exact: true })).toBeVisible();
   await issueWaitOrder(page, "中軍");
@@ -523,7 +530,8 @@ for (const [id, mode] of [["BATTLE-019", "イージー"], ["BATTLE-020", "ハー
     await page.clock.pauseAt(new Date("2026-01-02T00:00:00Z"));
     const briefing = page.getByRole("dialog", { name: "新しい軍議" });
     await briefing.getByRole("radio", { name: new RegExp(`^${mode}`) }).check();
-    await briefing.getByRole("button", { name: /河畔の戦いを開始/ }).click();
+    await briefing.getByRole("button", { name: /河畔の戦いの編成を決める/ }).click();
+    await page.getByRole("button", { name: /おまかせ/ }).click();
     await page.getByRole("button", { name: "⚔ 開戦" }).click();
     for (const target of ["16,5 平地", "4,7 街道"]) {
       await page.getByRole("button", { name: /新規軍令/ }).click();
@@ -569,7 +577,8 @@ test("BATTLE-021: ハードで斥候の経路観測を帰還後に地図へ反�
   await page.clock.pauseAt(new Date("2026-01-02T00:00:00Z"));
   const briefing = page.getByRole("dialog", { name: "新しい軍議" });
   await briefing.getByRole("radio", { name: /^ハード/ }).check();
-  await briefing.getByRole("button", { name: /河畔の戦いを開始/ }).click();
+  await briefing.getByRole("button", { name: /河畔の戦いの編成を決める/ }).click();
+  await page.getByRole("button", { name: /おまかせ/ }).click();
   await page.getByRole("button", { name: "⚔ 開戦" }).click();
   await page.getByRole("button", { name: /新規軍令/ }).click();
   await page.getByRole("button", { name: /^斥候を派遣/ }).click();
@@ -605,7 +614,8 @@ test("BATTLE-022: ハードで定期報告が到着後に部隊の行動と鮮�
   await page.clock.pauseAt(new Date("2026-01-02T00:00:00Z"));
   const briefing = page.getByRole("dialog", { name: "新しい軍議" });
   await briefing.getByRole("radio", { name: /^ハード/ }).check();
-  await briefing.getByRole("button", { name: /田字路の戦いを開始/ }).click();
+  await briefing.getByRole("button", { name: /田字路の戦いの編成を決める/ }).click();
+  await page.getByRole("button", { name: /おまかせ/ }).click();
   await page.getByRole("button", { name: "⚔ 開戦" }).click();
   await page.clock.runFor(60_000);
   await page.getByRole("button", { name: "部隊", exact: true }).click();

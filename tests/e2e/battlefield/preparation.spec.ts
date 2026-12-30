@@ -8,7 +8,8 @@ test("MODE-001: 開始画面でモードを選び、対局中に現在モード�
   await expect(briefing).toContainText("停止中は戦況を隠し");
 
   await briefing.getByRole("radio", { name: /^ハード/ }).check();
-  await briefing.getByRole("button", { name: /河畔の戦いを開始/ }).click();
+  await briefing.getByRole("button", { name: /河畔の戦いの編成を決める/ }).click();
+  await page.getByRole("button", { name: /おまかせ/ }).click();
   await expect(page.getByText("モード：ハード")).toBeVisible();
   await expect(page.getByRole("radio")).toHaveCount(0);
 });
@@ -41,7 +42,8 @@ test("MODE-003: ハードモードでは斥候を同時に2隊までしか派遣
   await page.goto("/");
   const briefing = page.getByRole("dialog", { name: "新しい軍議" });
   await briefing.getByRole("radio", { name: /^ハード/ }).check();
-  await briefing.getByRole("button", { name: /河畔の戦いを開始/ }).click();
+  await briefing.getByRole("button", { name: /河畔の戦いの編成を決める/ }).click();
+  await page.getByRole("button", { name: /おまかせ/ }).click();
   await page.getByRole("button", { name: "⚔ 開戦" }).click();
 
   await page.getByRole("button", { name: /新規軍令/ }).click();

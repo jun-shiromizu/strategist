@@ -186,6 +186,22 @@ describe("headless balance matches", () => {
     expect(result.games.reduce((count, game) => count + game.scoutReportsReceived, 0)).toBeGreaterThan(0);
   });
 
+  it("#95-7 編成の選択肢ごとに勝率を測り、既定は従来の編成で測る", () => {
+    const base = { ...settings([33]), maxDurationSeconds: 600 };
+    const result = runBalanceTournament({
+      ...base,
+      formations: [{ playerCorps: 3, enemyPattern: "even" }, { playerCorps: 6, enemyPattern: "dispersed" }],
+    });
+    expect(result.games).toHaveLength(4);
+    expect(result.games.map((game) => game.formation)).toEqual(["3:even", "3:even", "6:dispersed", "6:dispersed"]);
+    expect(Object.keys(result.metrics.byFormation).sort()).toEqual(["3:even", "6:dispersed"]);
+    expect(result.metrics.byFormation["6:dispersed"].games).toBe(2);
+    expect(renderBalanceSummary(result)).toContain("編成別成績");
+    const legacy = runBalanceTournament(base);
+    expect(legacy.games.every((game) => game.formation === "3:even")).toBe(true);
+    expect(() => runBalanceTournament({ ...base, formations: [{ playerCorps: 99, enemyPattern: "even" }] })).toThrow();
+  });
+
   it("#75-3 時間切れ局を決着時間から除外し、全局所要時間を別に集計する", () => {
     const result = runBalanceTournament({ ...settings([32]), maxDurationSeconds: 1 });
     expect(result.games.every((game) => game.result === "timeout")).toBe(true);

@@ -1,4 +1,6 @@
-import { BATTLES, terrainFor } from "./battles";
+import { BATTLES, startPositions, terrainFor } from "./battles";
+import { defaultFormation, validateFormation } from "./formation";
+import { getOfficerPool } from "./officerPool";
 import { getOfficerTendency } from "./officerTraits";
 import { formatScoutReport, formatTime } from "./reportText";
 import {
@@ -81,13 +83,43 @@ function makeOfficer(
   return { id, name, ...stats };
 }
 
+export interface FormationSetup {
+  player: readonly number[];
+  enemy: readonly number[];
+}
+
+function buildForce(
+  faction: FactionId,
+  battleId: BattleId,
+  troops: readonly number[],
+): { units: Unit[]; officers: Officer[] } {
+  const error = validateFormation(battleId, troops);
+  if (error) throw new Error(`${faction === "player" ? "味方" : "敵"}の編成が不正です。${error}`);
+  const prefix = faction === "player" ? "p" : "e";
+  const pool = getOfficerPool(faction);
+  const positions = startPositions(battleId, faction, troops.length);
+  const units: Unit[] = [];
+  const officers: Officer[] = [];
+  troops.forEach((amount, index) => {
+    const template = pool[index];
+    const officerId = `${prefix}-officer-${index + 1}`;
+    units.push(makeUnit(`${prefix}${index + 1}`, faction, officerId, template.unitName, positions[index].x, positions[index].y, amount));
+    officers.push(makeOfficer(officerId, template.name, template.stats));
+  });
+  return { units, officers };
+}
+
 export function createInitialState(
   seed = 20261130,
   battleId: BattleId = "river-three",
   mode: GameMode = "easy",
   phase: GamePhase = "battle",
+  formation?: FormationSetup,
 ): GameState {
   const battle = BATTLES[battleId];
+  const even = defaultFormation(battleId);
+  const player = buildForce("player", battleId, formation?.player ?? even);
+  const enemy = buildForce("enemy", battleId, formation?.enemy ?? even);
   const state: GameState = {
     battleId,
     mode,
@@ -96,69 +128,18 @@ export function createInitialState(
     rng: seed >>> 0 || 1,
     nextId: 1,
     status: "playing",
+    // 従来の並び（双方の先頭3軍団、続いて残りの軍団）を保ち、処理順を変えない。
     units: [
-      makeUnit("p1", "player", "p-officer-1", "先鋒隊", 3, 4),
-      makeUnit("p2", "player", "p-officer-2", "中軍", 3, 6),
-      makeUnit("p3", "player", "p-officer-3", "後軍", 3, 8),
-      makeUnit("e1", "enemy", "e-officer-1", "敵先鋒", 16, 4),
-      makeUnit("e2", "enemy", "e-officer-2", "敵中軍", 16, 6),
-      makeUnit("e3", "enemy", "e-officer-3", "敵後軍", 16, 8),
+      ...player.units.slice(0, 3),
+      ...enemy.units.slice(0, 3),
+      ...player.units.slice(3),
+      ...enemy.units.slice(3),
     ],
     officers: [
-      makeOfficer("p-officer-1", "夏侯明", {
-        martial: 78,
-        intelligence: 61,
-        leadership: 72,
-        caution: 24,
-        aggression: 82,
-        loyalty: 85,
-        independence: 45,
-      }),
-      makeOfficer("p-officer-2", "周文", {
-        martial: 57,
-        intelligence: 80,
-        leadership: 88,
-        caution: 66,
-        aggression: 43,
-        loyalty: 92,
-        independence: 25,
-      }),
-      makeOfficer("p-officer-3", "陳季", {
-        martial: 65,
-        intelligence: 72,
-        leadership: 67,
-        caution: 78,
-        aggression: 35,
-        loyalty: 78,
-        independence: 58,
-      }),
-      makeOfficer("e-officer-1", "韓烈", {
-        martial: 74,
-        intelligence: 55,
-        leadership: 69,
-        caution: 30,
-        aggression: 76,
-        loyalty: 70,
-        independence: 42,
-      }),
-      makeOfficer("e-officer-2", "曹湛", {
-        martial: 62,
-        intelligence: 78,
-        leadership: 82,
-        caution: 60,
-        aggression: 50,
-        loyalty: 82,
-        independence: 28,
-      }),
-      makeOfficer("e-officer-3", "秦越", {
-        martial: 69,
-        intelligence: 67,
-        leadership: 73,
-        caution: 72,
-        aggression: 38,
-        loyalty: 76,
-        independence: 60,
-      }),
+      ...player.officers.slice(0, 3),
+      ...enemy.officers.slice(0, 3),
+      ...player.officers.slice(3),
+      ...enemy.officers.slice(3),
     ],
     scouts: [],
     messengers: [],
@@ -186,33 +167,6 @@ export function createInitialState(
     engagedUnitIds: [],
     replay: { frames: [], events: [], outcome: null },
   };
-  const extraNames = ["左翼隊", "右翼隊", "遊撃隊", "親衛隊"];
-  const extraOfficers = ["李仁", "王景", "趙安", "張季"];
-  const extraEnemyOfficers = ["魏寧", "高武", "沈策", "鄧良"];
-  for (const faction of ["player", "enemy"] as const) {
-    const prefix = faction === "player" ? "p" : "e";
-    battle.starts[faction].forEach((position, index) => {
-      const id = `${prefix}${index + 1}`;
-      const existing = state.units.find((unit) => unit.id === id);
-      if (existing) {
-        Object.assign(existing, position);
-        return;
-      }
-      const extraIndex = index - 3;
-      const officerId = `${prefix}-officer-${index + 1}`;
-      const name = extraNames[extraIndex];
-      state.units.push(makeUnit(id, faction, officerId, faction === "enemy" ? `敵${name}` : name, position.x, position.y));
-      state.officers.push(makeOfficer(officerId, faction === "enemy" ? extraEnemyOfficers[extraIndex] : extraOfficers[extraIndex], {
-        martial: 64 + extraIndex * 3,
-        intelligence: 72 - extraIndex * 3,
-        leadership: 70 + extraIndex * 2,
-        caution: 45 + extraIndex * 8,
-        aggression: 65 - extraIndex * 6,
-        loyalty: 85,
-        independence: 35 + extraIndex * 5,
-      }));
-    });
-  }
   const commanders = {
     player: { name: "総大将", officer: "劉烈", stats: { martial: 70, intelligence: 68, leadership: 90, caution: 70, aggression: 40, loyalty: 100, independence: 10 } },
     enemy: { name: "敵総大将", officer: "敵将・董厳", stats: { martial: 68, intelligence: 66, leadership: 88, caution: 68, aggression: 42, loyalty: 100, independence: 10 } },

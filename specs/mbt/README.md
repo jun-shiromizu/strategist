@@ -1,6 +1,6 @@
 # Quint モデルベーステスト
 
-`traces.generated.ts` は Quint モデル／シナリオから変換した、Vitest が再生するトレースである。具体例A〜Iと固定シード51・52・53のランダムトレースを含む。`src/game/engine.mbt.test.ts` は公開関数でゲーム状態を進め、`src/game/engine.discovery.mbt.test.ts` は初発見モデルの報告を到着待ちの伝令に対応させて再生する。
+`traces.generated.ts` は Quint モデル／シナリオから変換した、Vitest が再生するトレースである。具体例A〜I・編成の具体例（不変条件9）と固定シード51・52・53（編成は61・62・63）のランダムトレースを含む。`src/game/engine.mbt.test.ts` は公開関数でゲーム状態を進め、`src/game/engine.discovery.mbt.test.ts` は初発見モデルの報告を到着待ちの伝令に対応させて再生する。
 
 ## 再生成
 
@@ -39,3 +39,16 @@ git diff --exit-code -- specs/mbt/traces.generated.ts
 | 具体例E（`scoutTurnBack`、報告未着） | 斥候を敵地へ派遣し、報告伝令が本陣へ向かっている間（`waitScout unreported`）も斥候・伝令の位置が表示されず、「報告を作成し、伝令を送りました」の通知も戦況記録・ティッカーに現れないこと。 |
 | 具体例F・`knownOrderDelivered` | 命令が実部隊へ到着した時点（`waitOrder delivered`）では戦況記録に「命令が到着」が出ず、命令一覧に残ること。帰還報告の到着時点（`waitOrder returned`）で記録され、一覧から消えること。 |
 | `moveScout` / `scoutTurnBack`（ランダムトレース） | 実装の斥候は自律的に動くため、環境選択（`environment`）として扱う。 |
+
+## 不変条件9（敵編成の情報分離）の対応
+
+`formation-test.qnt` の具体例と `formation.qnt` のランダム実行（シード61・62・63）のITF状態差分から、`init`（敵編成パターン）・`advancePhase`・`dispatchReport`・`deliverReport` の列を復元して `formationTraces` に出力する。`src/game/engine.formation.mbt.test.ts` が実エンジン（河畔・ハード）で再生する。
+
+| Quintの抽象 | 実ゲームへの対応 |
+| --- | --- |
+| 敵パターン0〜3 | `ENEMY_PATTERN_IDS` の集中型・均等型・分散型・混合型。`createInitialState` の敵編成として渡す。 |
+| `advancePhase`（編成→命令→戦闘） | 2回目で `startBattle`。 |
+| `dispatchReport(c)` / `deliverReport(c)` | 軍団 `c` の初期位置へ `dispatchScout` し、`getPlayerView().reports` が増えるまで `tick`。実装の斥候上限・目的地重複で拒否される派遣は行わなかったものとする。 |
+| `knownState` / `unitListEnemyRows` / `battleLog` が報告済み軍団だけ | 各tickで、報告・既知状態・視界・初発見で現れていない敵軍団のID・部隊名・武将名がPlayerView全体（部隊一覧・戦況記録を含む）に出ないこと、敵部隊が部隊一覧に出ないこと、報告前は総大将の視界内以外の敵が現れないこと。 |
+
+総大将の視界内の敵軍団は例外として即時に現れてよいため、Quintに無い視界を実部隊の位置（総大将から縦横2マス以内）で検証する。
