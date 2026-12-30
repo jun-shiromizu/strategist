@@ -199,10 +199,12 @@ function replayFrame(state: GameState): ReplayFrame {
 }
 
 function findAttackPairs(
-  units: Array<Pick<Unit, "id" | "faction" | "x" | "y" | "troops">>,
+  units: Array<Pick<Unit, "id" | "faction" | "x" | "y" | "troops"> & { order?: Pick<Order, "kind"> | null }>,
 ): AttackPair[] {
   const activeUnits = units.filter((unit) => unit.troops > 0);
   return activeUnits.flatMap((unit) => {
+    // 後退中の部隊は攻撃しない。攻撃を受ける側としては残る。
+    if (unit.order?.kind === "withdraw") return [];
     const target = activeUnits.find(
       (other) =>
         other.faction !== unit.faction &&
@@ -766,6 +768,9 @@ export function issueOrderForFaction(
   if (!isValidDestination(target, original.battleId)) {
     throw new Error("その地点には命令を出せません。");
   }
+  if (kind === "withdraw" && original.phase === "preparation") {
+    throw new Error("開戦前は後退を命じられません。");
+  }
   const state = cloneState(original);
   const unit = state.units.find(
     (candidate) => candidate.id === unitId && candidate.faction === faction && !candidate.isCommander,
@@ -781,7 +786,8 @@ export function issueOrderForFaction(
     target: { ...target },
     issuer: faction,
     targetUnitId,
-    encounterPolicy,
+    // 後退は行き先も遭遇時行動も持たず、方角は伝令到着時に武将が決める。
+    encounterPolicy: kind === "withdraw" ? undefined : encounterPolicy,
     issuedAt: state.time,
   };
   if (state.phase === "preparation") {
@@ -934,6 +940,115 @@ function moveScouts(state: GameState, discoveries: ArrivedDiscovery[]): void {
   }
 }
 
+export const WITHDRAW_MORALE_COST = 10;
+// 敵AIは慎重さがこの値以上で包囲2方向から後退を検討し、包囲が1方向増えるごとに基準が20下がる。
+const ENEMY_WITHDRAW_CAUTION = 70;
+// 敵AIが後退と再突入を繰り返して士気を失い続けないための間隔。プレイヤーの命令には適用しない。
+const ENEMY_WITHDRAW_INTERVAL = 30;
+
+const CARDINALS: readonly Position[] = [
+  { x: 0, y: -1 },
+  { x: 1, y: 0 },
+  { x: 0, y: 1 },
+  { x: -1, y: 0 },
+];
+
+function adjacentEnemies(state: GameState, faction: FactionId, position: Position): Unit[] {
+  return state.units.filter((other) =>
+    other.faction !== faction && other.troops > 0 &&
+    Math.abs(other.x - position.x) + Math.abs(other.y - position.y) === 1);
+}
+
+function siegeDirections(enemies: readonly Unit[], position: Position): number {
+  return new Set(enemies.map((enemy) => `${enemy.x - position.x},${enemy.y - position.y}`)).size;
+}
+
+// 包囲方向数の減少、隣接敵の少なさ、敵からの距離、本陣への近さの順に選び、同点だけ武将の個性で決める。
+function chooseWithdrawalCell(state: GameState, unit: Unit): { cell: Position; directions: number } | null {
+  const base = BATTLES[state.battleId].bases[unit.faction];
+  const enemyBase = BATTLES[state.battleId].bases[unit.faction === "player" ? "enemy" : "player"];
+  const officer = getOfficer(state, unit.officerId);
+  const enemies = state.units.filter((other) => other.faction !== unit.faction && other.troops > 0);
+  const distance = (a: Position, b: Position) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
+  const candidates = CARDINALS
+    .map((direction) => ({ x: unit.x + direction.x, y: unit.y + direction.y }))
+    .filter((cell) => isValidDestination(cell, state.battleId) &&
+      !state.units.some((other) => other.troops > 0 && samePosition(other, cell)))
+    .map((cell) => {
+      const adjacent = adjacentEnemies(state, unit.faction, cell);
+      return {
+        cell,
+        directions: siegeDirections(adjacent, cell),
+        adjacent: adjacent.length,
+        enemyDistance: Math.min(...enemies.map((enemy) => distance(enemy, cell)), Number.POSITIVE_INFINITY),
+        baseDistance: distance(base, cell),
+      };
+    });
+  const cautious = officer.caution >= officer.aggression;
+  candidates.sort((a, b) =>
+    a.directions - b.directions ||
+    a.adjacent - b.adjacent ||
+    b.enemyDistance - a.enemyDistance ||
+    a.baseDistance - b.baseDistance ||
+    (cautious ? 0 : distance(a.cell, enemyBase) - distance(b.cell, enemyBase)));
+  return candidates[0] ?? null;
+}
+
+// 交戦中の部隊を1マス後退させる。伝令到着時（プレイヤー命令）と敵AIの判断の両方から呼ぶ。
+function beginWithdrawal(state: GameState, unit: Unit, order: Order, requireImprovement = false): boolean {
+  const adjacent = adjacentEnemies(state, unit.faction, unit);
+  const audience = unit.faction === "player" ? "player" : "internal";
+  if (adjacent.length === 0) {
+    addEvent(state, `${unit.name}は交戦しておらず、後退は行われませんでした。`, audience, undefined, unit);
+    return false;
+  }
+  const choice = chooseWithdrawalCell(state, unit);
+  if (!choice || (requireImprovement && choice.directions >= siegeDirections(adjacent, unit))) {
+    if (!requireImprovement) {
+      addEvent(state, `${unit.name}は後退できる場所がなく、その場に留まります。`, audience, undefined, unit);
+      unit.order = { ...order, kind: "wait", target: { x: unit.x, y: unit.y }, encounterPolicy: undefined };
+      unit.engagement = null;
+      unit.moveProgress = 0;
+    }
+    return false;
+  }
+  unit.order = { ...order, kind: "withdraw", target: choice.cell, encounterPolicy: undefined };
+  unit.engagement = null;
+  unit.moveProgress = 0;
+  unit.morale = Math.max(0, unit.morale - WITHDRAW_MORALE_COST);
+  // プレイヤー部隊の値は getPlayerView 経由で後退を悟らせるため、敵AIの間隔管理用に敵だけへ記録する。
+  if (unit.faction === "enemy") unit.lastWithdrawAt = state.time;
+  addEvent(state, `${unit.name}は後退を開始しました。`, audience, undefined, unit);
+  return true;
+}
+
+function finishWithdrawal(state: GameState, unit: Unit, text: string): void {
+  addEvent(state, text, unit.faction === "player" ? "player" : "internal", undefined, unit);
+  // 後退後に自律行動で再び突出しないよう、プレイヤーの部隊はその場で待機する。
+  unit.order = unit.order?.issuer === "player"
+    ? { ...unit.order, kind: "wait", target: { x: unit.x, y: unit.y }, encounterPolicy: undefined }
+    : null;
+  unit.moveProgress = 0;
+}
+
+function updateEnemyWithdrawals(state: GameState): void {
+  for (const unit of state.units) {
+    if (unit.faction !== "enemy" || unit.isCommander || unit.troops <= 0 || unit.order?.kind === "withdraw") continue;
+    if (unit.lastWithdrawAt !== undefined && state.time - unit.lastWithdrawAt < ENEMY_WITHDRAW_INTERVAL) continue;
+    const directions = siegeDirections(adjacentEnemies(state, unit.faction, unit), unit);
+    if (directions < 2) continue;
+    const officer = getOfficer(state, unit.officerId);
+    if (officer.caution < ENEMY_WITHDRAW_CAUTION - (directions - 2) * 20) continue;
+    beginWithdrawal(state, unit, {
+      id: nextId(state, "enemy-order"),
+      kind: "withdraw",
+      target: { x: unit.x, y: unit.y },
+      issuer: "enemy",
+      issuedAt: state.time,
+    }, true);
+  }
+}
+
 function moveMessengers(state: GameState, discoveries: ArrivedDiscovery[]): void {
   for (const [messengerIndex, messenger] of state.messengers.entries()) {
     if (messenger.status !== "traveling") continue;
@@ -1006,6 +1121,10 @@ function moveMessengers(state: GameState, discoveries: ArrivedDiscovery[]): void
         mergeRoute(box.routeObservations ??= {}, messenger.routeObservations);
       }
       if (superseded) continue;
+      if (messenger.order.kind === "withdraw") {
+        beginWithdrawal(state, unit, messenger.order);
+        continue;
+      }
       unit.order = messenger.order.kind === "wait" || messenger.order.kind === "defend"
         ? { ...messenger.order, target: { x: unit.x, y: unit.y } }
         : messenger.order;
@@ -1032,6 +1151,13 @@ function moveUnits(state: GameState): void {
     if (unit.troops <= 0 || !unit.order) continue;
     if ((unit.order.kind === "wait" || unit.order.kind === "defend") &&
         !unit.engagement && samePosition(unit, unit.order.target)) continue;
+    if (unit.order.kind === "withdraw") {
+      const destination = unit.order.target;
+      if (state.units.some((other) => other.id !== unit.id && other.troops > 0 && samePosition(other, destination))) {
+        finishWithdrawal(state, unit, `${unit.name}は後退先が塞がれ、その場に留まります。`);
+        continue;
+      }
+    }
     const target = unit.engagement?.lastKnownPosition ?? unit.order.target;
     const occupied = (position: Position) =>
       state.units.some((other) =>
@@ -1056,7 +1182,9 @@ function moveUnits(state: GameState): void {
     updateLocalObservations(state);
     updateEncounters(state);
     if (arrived) {
-      if (!unit.engagement && (unit.order.kind === "move" || unit.order.kind === "retreat")) {
+      if (unit.order.kind === "withdraw") {
+        finishWithdrawal(state, unit, `${unit.name}が1マス後退しました。`);
+      } else if (!unit.engagement && (unit.order.kind === "move" || unit.order.kind === "retreat")) {
         addEvent(state, `${unit.name}が指定地点に到着しました。`, unit.faction, undefined, unit);
         unit.order = null;
       }
@@ -1314,6 +1442,7 @@ function resolveCombat(state: GameState): void {
     if (!opponent) continue;
     engaged.add(unit.id);
     engaged.add(opponent.id);
+    if (unit.order?.kind === "withdraw") continue;
     const baseDamage = 8 + Math.floor(random(state) * 13);
     const attackerOfficer = getOfficer(state, unit.officerId);
     const defenderOfficer = getOfficer(state, opponent.officerId);
@@ -1496,6 +1625,7 @@ export function tick(
   recordArrivedDiscoveries(state, discoveries);
   updateLocalObservations(state);
   updateEncounters(state);
+  if (options.enemyCommander !== false) updateEnemyWithdrawals(state);
   moveUnits(state);
   updateLocalObservations(state);
   updateOfficerAutonomy(state);
@@ -1637,7 +1767,7 @@ export function getPlayerView(state: GameState): PlayerView {
           unitId: messenger.targetUnitId,
           order: {
             kind: messenger.order.kind,
-            target: messenger.order.kind === "wait" || messenger.order.kind === "defend"
+            target: messenger.order.kind === "wait" || messenger.order.kind === "defend" || messenger.order.kind === "withdraw"
               ? null
               : structuredClone(messenger.order.target),
             issuedAt: messenger.order.issuedAt,

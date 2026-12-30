@@ -89,6 +89,7 @@ const orderLabels: Record<OrderKind, string> = {
   defend: "防御せよ",
   retreat: "撤退せよ",
   wait: "待機せよ",
+  withdraw: "後退（1マス）",
 };
 
 const orderDescriptions: Record<OrderKind, string> = {
@@ -97,6 +98,7 @@ const orderDescriptions: Record<OrderKind, string> = {
   defend: "命令が届いた時点の場所を守ります。",
   retreat: "選んだ地点へ後退します。敵を発見した時の行動は、次の画面で選びます。",
   wait: "命令が届いた時点の場所で待機します。",
+  withdraw: "交戦中のとき、包囲を避けて1マス下がります。方角は武将が判断し、士気が下がります。行き先と敵を見た時の行動は選びません。",
 };
 
 const encounterLabels: Record<EncounterPolicy, string> = {
@@ -567,6 +569,19 @@ function App({ formationSeed = 0 }: { formationSeed?: number } = {}) {
     }
     try {
       setGame(issueOrder(game, selectedUnit.id, orderKind, selectedUnit, undefined, policy));
+      setWizard(null);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "命令に失敗しました。");
+    }
+  }
+
+  function orderWithdraw() {
+    if (!selectedUnit || selectedUnit.troops <= 0) {
+      setError("対象部隊が存在しないか、潰走しました。軍令をやり直してください。");
+      return;
+    }
+    try {
+      setGame(issueOrder(game, selectedUnit.id, "withdraw", selectedUnit));
       setWizard(null);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "命令に失敗しました。");
@@ -1229,7 +1244,11 @@ function App({ formationSeed = 0 }: { formationSeed?: number } = {}) {
                 <button onClick={() => setWizard("unit")}>武将に命令</button>
               </>}
               {wizard === "order" && (Object.entries(orderLabels) as [OrderKind, string][]).map(([kind, label]) => (
-                <button key={kind} onClick={() => { setOrderKind(kind); setWizard("policy"); }}>
+                <button key={kind} disabled={kind === "withdraw" && preparing}
+                  onClick={() => {
+                    if (kind === "withdraw") { orderWithdraw(); return; }
+                    setOrderKind(kind); setWizard("policy");
+                  }}>
                   <strong>{label}</strong>
                   <span className="option-description">{orderDescriptions[kind]}</span>
                 </button>
