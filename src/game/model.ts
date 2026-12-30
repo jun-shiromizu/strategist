@@ -4,7 +4,7 @@ export const MAP_HEIGHT = 12;
 export type BattleId = "river-three" | "bridges-five" | "crossroads-seven";
 export type FactionId = "player" | "enemy";
 export type Terrain = "plain" | "forest" | "hill" | "water" | "road" | "impassable";
-export type OrderKind = "move" | "attack" | "defend" | "wait" | "retreat";
+export type OrderKind = "move" | "attack" | "defend" | "wait" | "retreat" | "withdraw";
 export type EncounterPolicy = "stop" | "attack" | "avoid" | "retreat";
 export type GameStatus = "playing" | "player-won" | "player-lost" | "draw";
 export type GameMode = "easy" | "hard";
@@ -55,6 +55,7 @@ export interface Unit {
   localKnownEnemies: EnemyObservation[];
   moveProgress: number;
   lastCombatAt: number;
+  lastWithdrawAt?: number;
   isCommander?: boolean;
 }
 

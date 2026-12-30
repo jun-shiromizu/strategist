@@ -894,6 +894,25 @@ describe("battlefield interface", () => {
     }
   });
 
+  it("#99-1 軍令に後退（1マス）があり、行き先と遭遇時行動を選ばず開戦後だけ発令できる", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await dismissBattleBriefing(user);
+    await user.click(screen.getByRole("button", { name: /新規軍令/ }));
+    await user.click(screen.getByRole("button", { name: "武将に命令" }));
+    await user.click(screen.getAllByRole("button", { name: /を選択$/ })[0]);
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: /後退（1マス）/ }).disabled).toBe(true);
+    await user.click(screen.getByRole("button", { name: "取消" }));
+
+    beginBattle();
+    await user.click(screen.getByRole("button", { name: /新規軍令/ }));
+    await user.click(screen.getByRole("button", { name: "武将に命令" }));
+    await user.click(screen.getAllByRole("button", { name: /を選択$/ })[0]);
+    await user.click(screen.getByRole("button", { name: /後退（1マス）/ }));
+    expect(screen.queryByRole("button", { name: /敵を見たらこちらから仕掛けるな/ })).toBeNull();
+    expect(screen.getByText(/伝令を.*へ派遣/)).toBeTruthy();
+  });
+
   it("starts a different battle with reset time and controls", async () => {
     const user = userEvent.setup();
     render(<App />);
