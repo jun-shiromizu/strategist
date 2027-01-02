@@ -1184,6 +1184,20 @@ describe("battlefield interface", () => {
   });
 });
 
+describe("matchMedia がない環境", () => {
+  it("横長の戦場を表示し、購読を解除できる", () => {
+    vi.stubGlobal("matchMedia", undefined);
+    try {
+      const { container, unmount } = render(<App />);
+      expect(container.querySelector("svg.battlefield")?.getAttribute("data-orientation")).toBe("landscape");
+      unmount();
+    } finally {
+      cleanup();
+      vi.unstubAllGlobals();
+    }
+  });
+});
+
 describe("portrait map rotation", () => {
   const listeners = new Set<(event: MediaQueryListEvent) => void>();
   let portrait = false;
