@@ -1507,6 +1507,27 @@ function resolveCombat(state: GameState): void {
     if (unit.troops === 0 || unit.morale === 0) {
       const lostMorale = unit.troops > 0;
       unit.troops = 0;
+      for (const observer of attackers) {
+        const order = observer.order;
+        if (
+          observer.faction === unit.faction ||
+          order?.kind !== "attack" ||
+          order.targetUnitId !== unit.id ||
+          samePosition(order.target, BATTLES[state.battleId].bases[unit.faction]) ||
+          !observer.localKnownEnemies.some((enemy) =>
+            enemy.unitId === unit.id && enemy.observedAt === state.time)
+        ) continue;
+        observer.order = {
+          ...order,
+          kind: "wait",
+          target: { x: observer.x, y: observer.y },
+          completed: true,
+        };
+        observer.engagement = null;
+        observer.moveProgress = 0;
+        addEvent(state, `${unit.name}が戦場を離れ、${observer.name}はその場で待機します。`,
+          observer.faction, undefined, observer);
+      }
       const text = unit.isCommander
         ? `${unit.name}が討ち取られました。`
         : lostMorale ? `${unit.name}は士気を失い、潰走しました。` : `${unit.name}は潰走しました。`;

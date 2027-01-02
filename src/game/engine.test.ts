@@ -359,6 +359,37 @@ describe("simulation", () => {
     });
     expect(tick(baseAttack).units.find((unit) => unit.id === "p1")?.order?.kind).toBe("attack");
 
+    const targetDefeated = createInitialState(102);
+    for (const unit of targetDefeated.units) {
+      if (!["p1", "e1", "e2"].includes(unit.id)) unit.troops = 0;
+    }
+    targetDefeated.time = 4;
+    Object.assign(targetDefeated.units.find((unit) => unit.id === "p1")!, {
+      x: 4, y: 4, troops: 1000,
+      order: {
+        id: "attack-moving-target", kind: "attack", target: { x: 6, y: 4 },
+        targetUnitId: "e1", encounterPolicy: "attack", issuedAt: 0,
+      },
+    });
+    Object.assign(targetDefeated.units.find((unit) => unit.id === "e1")!, {
+      x: 5, y: 4, troops: 1,
+      order: { id: "hold-e1", kind: "wait", target: { x: 5, y: 4 }, issuedAt: 0 },
+    });
+    Object.assign(targetDefeated.units.find((unit) => unit.id === "e2")!, {
+      x: 5, y: 5, troops: 500,
+      order: { id: "hold-e2", kind: "wait", target: { x: 5, y: 5 }, issuedAt: 0 },
+    });
+    const confirmed = tick(targetDefeated);
+    expect(confirmed.units.find((unit) => unit.id === "e1")?.troops).toBe(0);
+    expect(confirmed.units.find((unit) => unit.id === "e2")?.troops).toBeGreaterThan(0);
+    expect(confirmed.units.find((unit) => unit.id === "p1")).toMatchObject({
+      x: 4, y: 4,
+      order: {
+        kind: "wait", target: { x: 4, y: 4 }, targetUnitId: "e1",
+        encounterPolicy: "attack", completed: true,
+      },
+    });
+
     const retreat = createInitialState(102);
     Object.assign(retreat.units.find((unit) => unit.id === "p1")!, {
       x: 5, y: 4, order: { id: "retreat", kind: "retreat", target: { x: 5, y: 4 }, issuedAt: 0 },
