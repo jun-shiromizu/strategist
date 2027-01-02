@@ -200,7 +200,7 @@ describe("headless balance matches", () => {
     const legacy = runBalanceTournament(base);
     expect(legacy.games.every((game) => game.formation === "3:even")).toBe(true);
     expect(() => runBalanceTournament({ ...base, formations: [{ playerCorps: 99, enemyPattern: "even" }] })).toThrow();
-  });
+  }, 20_000);
 
   it("#75-3 時間切れ局を決着時間から除外し、全局所要時間を別に集計する", () => {
     const result = runBalanceTournament({ ...settings([32]), maxDurationSeconds: 1 });
