@@ -75,8 +75,8 @@ test("GUIDE-003: 命令選択時に移動・攻撃・防御の違いを説明す
   await page.locator('g[aria-label^="中軍・"]').click();
 
   const orders = page.getByRole("dialog", { name: "命令を選択" });
-  await expect(orders).toContainText("指定地点へ進みます。敵を発見した時の行動は、次の画面で選びます。");
-  await expect(orders).toContainText(/「敵を見たら撃破」を選ぶと、見つけた敵に接近して攻撃します/);
+  await expect(orders).toContainText("指定地点へ進み、着いたらその場に留まります。敵を見た時の行動は次の画面で選び、到着後もその方針が続きます。");
+  await expect(orders).toContainText("指定地点（または敵）へ進み、敵を撃破するまで追います。終わったらその場に留まります。");
   await expect(orders).toContainText("命令が届いた時点の場所を守ります。");
   await expect(orders).toContainText("選んだ地点へ後退します。");
 });

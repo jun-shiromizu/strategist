@@ -121,6 +121,7 @@ describe("戦闘中の1マス後退", () => {
       Object.assign(unit(state, "p1"), { x: 11, y: 4, order: HOLD("h1", 11, 4) });
       Object.assign(unit(state, "p2"), { x: 12, y: 5, order: HOLD("h2", 12, 5) });
       state.officers.find((officer) => officer.id === unit(state, "e1").officerId)!.caution = caution;
+      state.officers.find((officer) => officer.id === unit(state, "e1").officerId)!.independence = 50;
       return tick(state);
     };
     const cautious = build(90);

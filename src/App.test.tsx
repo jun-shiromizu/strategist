@@ -930,7 +930,7 @@ describe("battlefield interface", () => {
     expect(screen.getByText("開戦前")).toBeTruthy();
   });
 
-  it("explains movement, attack, and defense when choosing an order", async () => {
+  it("#102-7 到着後の動作を含めて移動・攻撃・防御を説明する", async () => {
     const user = userEvent.setup();
     render(<App />);
     await dismissBattleBriefing(user);
@@ -943,8 +943,8 @@ describe("battlefield interface", () => {
     await user.click(firstUnit);
 
     const dialog = screen.getByRole("dialog", { name: "命令を選択" });
-    expect(within(dialog).getByText(/指定地点へ進みます。敵を発見した時の行動/)).toBeTruthy();
-    expect(within(dialog).getByText(/「敵を見たら撃破」を選ぶと、見つけた敵に接近して攻撃/)).toBeTruthy();
+    expect(within(dialog).getByText(/指定地点へ進み、着いたらその場に留まります。敵を見た時の行動は次の画面で選び、到着後もその方針が続きます。/)).toBeTruthy();
+    expect(within(dialog).getByText(/指定地点（または敵）へ進み、敵を撃破するまで追います。終わったらその場に留まります。/)).toBeTruthy();
     expect(within(dialog).getByText(/命令が届いた時点の場所を守ります/)).toBeTruthy();
     expect(within(dialog).getByText(/選んだ地点へ後退します/)).toBeTruthy();
   });

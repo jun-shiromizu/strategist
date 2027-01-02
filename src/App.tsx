@@ -93,8 +93,8 @@ const orderLabels: Record<OrderKind, string> = {
 };
 
 const orderDescriptions: Record<OrderKind, string> = {
-  move: "指定地点へ進みます。敵を発見した時の行動は、次の画面で選びます。",
-  attack: "指定地点へ進みます。敵を発見した時は、次の画面で選ぶ方針に従います（「敵を見たら撃破」を選ぶと、見つけた敵に接近して攻撃します）。",
+  move: "指定地点へ進み、着いたらその場に留まります。敵を見た時の行動は次の画面で選び、到着後もその方針が続きます。",
+  attack: "指定地点（または敵）へ進み、敵を撃破するまで追います。終わったらその場に留まります。",
   defend: "命令が届いた時点の場所を守ります。",
   retreat: "選んだ地点へ後退します。敵を発見した時の行動は、次の画面で選びます。",
   wait: "命令が届いた時点の場所で待機します。",
@@ -419,6 +419,7 @@ function App({ formationSeed = 0 }: { formationSeed?: number } = {}) {
     return [{
       unitId: unit.id,
       unitName: unit.name,
+      kind: order.kind,
       target: order.target,
       colorIndex: index % 7,
       pending: usePending ? pending : undefined,
@@ -427,7 +428,7 @@ function App({ formationSeed = 0 }: { formationSeed?: number } = {}) {
   const commandMarkersByUnit = new Map(commandMarkers.map((marker) => [marker.unitId, marker]));
   const commandMarkersByDestination = new Map<string, typeof commandMarkers>();
   for (const marker of commandMarkers) {
-    if (!marker.target) continue;
+    if (!marker.target || marker.kind === "wait" || marker.kind === "defend") continue;
     const key = `${marker.target.x},${marker.target.y}`;
     const group = commandMarkersByDestination.get(key);
     if (group) group.push(marker);
@@ -1257,7 +1258,7 @@ function App({ formationSeed = 0 }: { formationSeed?: number } = {}) {
                 <button key={policy} onClick={() => choosePolicy(policy)}>{label}</button>
               ))}
             </div>
-            {wizard === "policy" && <p className="instruction">「仕掛けるな」は停止し、攻撃を受ければ反撃します。迂回できない場合は待機します。</p>}
+            {wizard === "policy" && <p className="instruction">「仕掛けるな」は敵を追いかけず、その場で待機します。隣接した敵には攻撃します。迂回できない場合は待機します。</p>}
             {error && <p className="error-message" role="alert">{error}</p>}
             {wizard !== "type" && <button className="modal-back" onClick={() => { setError(""); setWizard(wizard === "policy" ? "order" : "unit"); }}>戻る</button>}
             {wizard !== "type" && <button className="modal-back" onClick={() => { setWizard(null); setSelectedUnitId(null); setError(""); }}>取消</button>}

@@ -21,6 +21,7 @@ export interface Order {
   kind: OrderKind;
   target: Position;
   issuer?: "player" | "autonomy" | "enemy";
+  completed?: boolean;
   targetUnitId?: string;
   encounterPolicy?: EncounterPolicy;
   issuedAt: number;
