@@ -1512,7 +1512,7 @@ function resolveCombat(state: GameState): void {
         if (
           observer.faction === unit.faction ||
           order?.kind !== "attack" ||
-          order.targetUnitId !== unit.id ||
+          (order.targetUnitId ?? observer.engagement?.targetUnitId) !== unit.id ||
           samePosition(order.target, BATTLES[state.battleId].bases[unit.faction]) ||
           !observer.localKnownEnemies.some((enemy) =>
             enemy.unitId === unit.id && enemy.observedAt === state.time)

@@ -390,6 +390,32 @@ describe("simulation", () => {
       },
     });
 
+    const locationAttack = createInitialState(102);
+    for (const unit of locationAttack.units) {
+      if (unit.id !== "p1" && unit.id !== "e1") unit.troops = 0;
+    }
+    locationAttack.time = 4;
+    Object.assign(locationAttack.units.find((unit) => unit.id === "p1")!, {
+      x: 4, y: 4, troops: 1000,
+      order: {
+        id: "attack-location", kind: "attack", target: { x: 6, y: 4 },
+        encounterPolicy: "attack", issuedAt: 0,
+      },
+    });
+    Object.assign(locationAttack.units.find((unit) => unit.id === "e1")!, {
+      x: 5, y: 4, troops: 1,
+      order: { id: "hold-e1", kind: "wait", target: { x: 5, y: 4 }, issuedAt: 0 },
+    });
+    const locationTargetDefeated = tick(locationAttack);
+    expect(locationTargetDefeated.units.find((unit) => unit.id === "e1")?.troops).toBe(0);
+    expect(locationTargetDefeated.units.find((unit) => unit.id === "p1")).toMatchObject({
+      x: 4, y: 4,
+      order: {
+        kind: "wait", target: { x: 4, y: 4 },
+        encounterPolicy: "attack", completed: true,
+      },
+    });
+
     const retreat = createInitialState(102);
     Object.assign(retreat.units.find((unit) => unit.id === "p1")!, {
       x: 5, y: 4, order: { id: "retreat", kind: "retreat", target: { x: 5, y: 4 }, issuedAt: 0 },
