@@ -1038,7 +1038,10 @@ function updateEnemyWithdrawals(state: GameState): void {
     const directions = siegeDirections(adjacentEnemies(state, unit.faction, unit), unit);
     if (directions < 2) continue;
     const officer = getOfficer(state, unit.officerId);
-    if (officer.caution < ENEMY_WITHDRAW_CAUTION - (directions - 2) * 20) continue;
+    if (
+      officer.caution < Math.max(60, ENEMY_WITHDRAW_CAUTION - (directions - 2) * 20) ||
+      officer.independence < 50
+    ) continue;
     beginWithdrawal(state, unit, {
       id: nextId(state, "enemy-order"),
       kind: "withdraw",
@@ -1149,6 +1152,18 @@ function moveMessengers(state: GameState, discoveries: ArrivedDiscovery[]): void
 function moveUnits(state: GameState): void {
   for (const unit of state.units) {
     if (unit.troops <= 0 || !unit.order) continue;
+    const enemyBase = BATTLES[state.battleId].bases[unit.faction === "player" ? "enemy" : "player"];
+    if (
+      unit.order.kind === "attack" &&
+      !samePosition(unit.order.target, enemyBase) &&
+      unit.order.targetUnitId &&
+      !state.units.some((other) => other.id === unit.order?.targetUnitId && other.troops > 0)
+    ) {
+      unit.order = { ...unit.order, kind: "wait", target: { x: unit.x, y: unit.y } };
+      unit.engagement = null;
+      unit.moveProgress = 0;
+      continue;
+    }
     if ((unit.order.kind === "wait" || unit.order.kind === "defend") &&
         !unit.engagement && samePosition(unit, unit.order.target)) continue;
     if (unit.order.kind === "withdraw") {
@@ -1184,9 +1199,16 @@ function moveUnits(state: GameState): void {
     if (arrived) {
       if (unit.order.kind === "withdraw") {
         finishWithdrawal(state, unit, `${unit.name}が1マス後退しました。`);
-      } else if (!unit.engagement && (unit.order.kind === "move" || unit.order.kind === "retreat")) {
+      } else if (!unit.engagement && unit.order.kind === "move") {
         addEvent(state, `${unit.name}が指定地点に到着しました。`, unit.faction, undefined, unit);
-        unit.order = null;
+        unit.order = { ...unit.order, kind: "wait", target: { x: unit.x, y: unit.y } };
+      } else if (
+        !unit.engagement &&
+        unit.order.kind === "attack" &&
+        !samePosition(unit.order.target, enemyBase) &&
+        !unit.localKnownEnemies.some((enemy) => enemy.observedAt === state.time)
+      ) {
+        unit.order = { ...unit.order, kind: "wait", target: { x: unit.x, y: unit.y } };
       }
     }
   }
@@ -1310,7 +1332,7 @@ function updateOfficerAutonomy(state: GameState): void {
     const officer = getOfficer(state, unit.officerId);
     const retreatThreshold = 20 + Math.round(officer.caution / 10);
     if (
-      unit.morale <= retreatThreshold &&
+      unit.morale < retreatThreshold &&
       !samePosition(unit, bases[unit.faction])
     ) {
       unit.order = {
@@ -1335,11 +1357,11 @@ function updateOfficerAutonomy(state: GameState): void {
       )[0];
     if (!enemy) continue;
     const relativeStrength = unit.troops / enemy.estimatedTroops;
-    const attackThreshold =
-      0.8 + officer.caution / 250 - officer.aggression / 500;
+    const attackThreshold = 0.8 + officer.caution / 250 - officer.aggression / 500;
     if (
       relativeStrength < attackThreshold &&
       officer.caution >= 60 &&
+      officer.independence >= 50 &&
       !samePosition(unit, bases[unit.faction])
     ) {
       unit.order = {
@@ -1354,7 +1376,7 @@ function updateOfficerAutonomy(state: GameState): void {
         `${officer.name}、${reason}独自判断で後退！`, unit);
       continue;
     }
-    if (relativeStrength < attackThreshold && officer.aggression < 70) continue;
+    if (officer.aggression < 70 || officer.independence < 40) continue;
     unit.order = {
       id: nextId(state, "autonomy"),
       kind: "attack",

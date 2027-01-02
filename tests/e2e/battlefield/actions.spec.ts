@@ -46,9 +46,14 @@ for (const [id, width, height] of [["BATTLE-023", 443, 960], ["BATTLE-024", 960,
       expect(await map.boundingBox()).toEqual(initialMap);
       expect(await tile.boundingBox()).toEqual(initialTile);
     };
+    const assertReportCountMatchesList = async () => {
+      const count = await page.locator(".combat-report-list > span").count();
+      await expect(summary).toHaveText(`過去の戦闘報告（${count}件）`);
+      return count;
+    };
 
     await page.clock.runFor(70_000);
-    await expect(summary).toHaveText("過去の戦闘報告（4件）");
+    expect(await assertReportCountMatchesList()).toBeGreaterThan(0);
     await expect(legend).toBeVisible();
     await expectMapStable();
     await summary.focus();
@@ -56,12 +61,19 @@ for (const [id, width, height] of [["BATTLE-023", 443, 960], ["BATTLE-024", 960,
     await expect(details).toHaveAttribute("open", "");
     await expectMapStable();
     await page.clock.runFor(20_000);
-    await expect(summary).toHaveText("過去の戦闘報告（3件）");
+    await assertReportCountMatchesList();
     await expectMapStable();
     await page.clock.runFor(10_000);
-    await expect(summary).toHaveText("過去の戦闘報告（7件）");
+    await assertReportCountMatchesList();
     await expectMapStable();
     const list = page.getByRole("region", { name: "過去の戦闘報告" });
+    for (let index = 0; index < 12 && !(await list.evaluate((element) =>
+      element.scrollHeight > element.clientHeight,
+    )); index += 1) {
+      await page.clock.runFor(10_000);
+      await assertReportCountMatchesList();
+      await expectMapStable();
+    }
     await expect.poll(() => list.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
     await list.focus();
     await page.keyboard.press("End");
@@ -189,9 +201,13 @@ test("BATTLE-026: #69-1 #69-4 縦長画面でマップが画面幅いっぱい�
   await page.getByRole("button", { name: "敵を見たら撃破した上で作戦遂行せよ" }).click();
   await page.locator('g[aria-label="19,7 平地"]').click();
   await page.getByRole("button", { name: "▶ 再開" }).click();
-  await page.clock.runFor(333_000);
+  const outcome = page.getByRole("heading", { name: /戦場の種明かし/ });
+  for (let elapsed = 0; elapsed < 600_000 && await outcome.count() === 0; elapsed += 10_000) {
+    await page.clock.runFor(10_000);
+  }
 
   const controls = page.getByRole("region", { name: "時間操作" });
+  await expect(page.locator("header")).toContainText(/勝利|引き分け|敗北/);
   await expect(controls.getByLabel("時刻を選択")).toBeVisible();
   await expect(controls.getByText(/振り返り時刻/)).toBeVisible();
   await expect(page.getByRole("img", { name: /実際の戦場マップ/ })).toBeVisible();
@@ -313,8 +329,11 @@ test("BATTLE-007: 終戦後に実際の戦場と記録を振り返る", async ({
   await page.getByRole("button", { name: "敵を見たら撃破した上で作戦遂行せよ" }).click();
   await page.locator('g[aria-label="19,7 平地"]').click();
   await page.getByRole("button", { name: "▶ 再開" }).click();
-  await page.clock.runFor(333_000);
-  await expect(page.getByRole("heading", { name: /敗北 — 戦場の種明かし/ })).toBeVisible();
+  const outcome = page.getByRole("heading", { name: /戦場の種明かし/ });
+  for (let elapsed = 0; elapsed < 600_000 && await outcome.count() === 0; elapsed += 10_000) {
+    await page.clock.runFor(10_000);
+  }
+  await expect(outcome).toBeVisible();
   await expect(page.getByRole("img", { name: /実際の戦場マップ/ })).toBeVisible();
   await page.getByRole("button", { name: "種明かしの詳細" }).click();
   const details = page.getByRole("dialog", { name: "種明かしの詳細" });

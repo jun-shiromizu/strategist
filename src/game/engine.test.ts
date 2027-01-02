@@ -210,6 +210,184 @@ describe("preparation phase and mode", () => {
 });
 
 describe("simulation", () => {
+  function autonomyOrder(
+    faction: "player" | "enemy",
+    traits: { aggression: number; caution: number; independence: number },
+    ownTroops = 500,
+    enemyTroops = 400,
+    morale = 80,
+  ) {
+    const state = createInitialState(102);
+    const actorId = faction === "player" ? "p1" : "e1";
+    const opponentId = faction === "player" ? "e1" : "p1";
+    for (const unit of state.units) {
+      if (unit.id !== actorId && unit.id !== opponentId) unit.troops = 0;
+    }
+    const actor = state.units.find((unit) => unit.id === actorId)!;
+    const opponent = state.units.find((unit) => unit.id === opponentId)!;
+    Object.assign(actor, { x: 5, y: 4, troops: ownTroops, morale, order: null });
+    Object.assign(opponent, {
+      x: 7, y: 4, troops: enemyTroops,
+      order: { id: "hold", kind: "wait", target: { x: 7, y: 4 }, issuedAt: 0 },
+    });
+    Object.assign(state.officers.find((officer) => officer.id === actor.officerId)!, traits);
+    return tick(state).units.find((unit) => unit.id === actorId)!.order;
+  }
+
+  it("#102-1 移動後は仕掛けず待機し、隣接した敵には攻撃する", () => {
+    let state = createInitialState(102);
+    for (const unit of state.units) if (unit.id !== "p1" && unit.id !== "e1") unit.troops = 0;
+    const friendly = state.units.find((unit) => unit.id === "p1")!;
+    let enemy = state.units.find((unit) => unit.id === "e1")!;
+    Object.assign(friendly, {
+      x: 3, y: 4,
+      order: { id: "move", kind: "move", target: { x: 5, y: 4 }, encounterPolicy: "stop", issuedAt: 0 },
+    });
+    Object.assign(enemy, {
+      x: 10, y: 4,
+      order: { id: "hold", kind: "wait", target: { x: 10, y: 4 }, issuedAt: 0 },
+    });
+    state = advance(state, 30);
+    enemy = state.units.find((unit) => unit.id === "e1")!;
+    expect(state.units.find((unit) => unit.id === "p1")).toMatchObject({
+      x: 5, y: 4, order: { kind: "wait", target: { x: 5, y: 4 }, encounterPolicy: "stop" },
+    });
+
+    Object.assign(enemy, { x: 7, y: 4 });
+    state = tick(state);
+    expect(state.units.find((unit) => unit.id === "p1")).toMatchObject({
+      x: 5, y: 4, order: { kind: "wait", encounterPolicy: "stop" }, engagement: null,
+    });
+
+    enemy = state.units.find((unit) => unit.id === "e1")!;
+    Object.assign(enemy, { x: 6, y: 4 });
+    state = advance(state, 5);
+    expect(state.units.find((unit) => unit.id === "p1")?.x).toBe(5);
+    expect(state.units.find((unit) => unit.id === "e1")!.troops).toBeLessThan(500);
+  });
+
+  it("#102-2 移動到着後も撃破方針を引き継ぎ、見えている敵を攻撃する", () => {
+    let state = createInitialState(102);
+    for (const unit of state.units) if (unit.id !== "p1" && unit.id !== "e1") unit.troops = 0;
+    const friendly = state.units.find((unit) => unit.id === "p1")!;
+    let enemy = state.units.find((unit) => unit.id === "e1")!;
+    Object.assign(friendly, {
+      x: 3, y: 4,
+      order: { id: "move", kind: "move", target: { x: 5, y: 4 }, encounterPolicy: "attack", issuedAt: 0 },
+    });
+    Object.assign(enemy, {
+      x: 10, y: 4,
+      order: { id: "hold", kind: "wait", target: { x: 10, y: 4 }, issuedAt: 0 },
+    });
+    state = advance(state, 30);
+    enemy = state.units.find((unit) => unit.id === "e1")!;
+    expect(state.units.find((unit) => unit.id === "p1")).toMatchObject({
+      x: 5, y: 4, order: { kind: "wait", encounterPolicy: "attack" },
+    });
+
+    Object.assign(enemy, { x: 7, y: 4 });
+    state = tick(state);
+    expect(state.units.find((unit) => unit.id === "p1")).toMatchObject({
+      x: 5, y: 4, order: { kind: "wait", encounterPolicy: "attack" },
+      engagement: { targetUnitId: "e1" },
+    });
+    state = advance(state, 5);
+    expect(state.units.find((unit) => unit.id === "p1")).toMatchObject({
+      x: 6, y: 4, order: { kind: "wait", encounterPolicy: "attack" },
+      engagement: { targetUnitId: "e1" },
+    });
+  });
+
+  it("#102-3 独自出撃には攻撃性70以上と独立性40以上が必要", () => {
+    expect(autonomyOrder("player", { aggression: 70, caution: 20, independence: 40 }))
+      .toMatchObject({ kind: "attack", issuer: "autonomy" });
+    expect(autonomyOrder("player", { aggression: 69, caution: 20, independence: 100 })).toBeNull();
+    expect(autonomyOrder("player", { aggression: 100, caution: 20, independence: 39 })).toBeNull();
+  });
+
+  it("#102-3 敵の優勢による独自撤退には慎重さ60以上と独立性50以上が必要", () => {
+    expect(autonomyOrder("player", { aggression: 40, caution: 60, independence: 50 }, 500, 1000))
+      .toMatchObject({ kind: "retreat", issuer: "autonomy" });
+    expect(autonomyOrder("player", { aggression: 40, caution: 59, independence: 100 }, 500, 1000)).toBeNull();
+    expect(autonomyOrder("player", { aggression: 40, caution: 100, independence: 49 }, 500, 1000)).toBeNull();
+  });
+
+  it("#102-4 低士気による撤退は個性の閾値を問わず両軍で起きる", () => {
+    for (const faction of ["player", "enemy"] as const) {
+      expect(autonomyOrder(faction, { aggression: 0, caution: 0, independence: 0 }, 500, 400, 19))
+        .toMatchObject({ kind: "retreat", issuer: "autonomy" });
+      expect(autonomyOrder(faction, { aggression: 0, caution: 0, independence: 0 }, 500, 400, 20))
+        .toBeNull();
+    }
+  });
+
+  it("#102-5 攻撃目標の撃破または敵なし到着で待機し、敵本陣攻撃は継続する", () => {
+    let state = createInitialState(102);
+    for (const unit of state.units) if (unit.id !== "p1" && unit.id !== "e1") unit.troops = 0;
+    const friendly = state.units.find((unit) => unit.id === "p1")!;
+    const enemy = state.units.find((unit) => unit.id === "e1")!;
+    Object.assign(friendly, {
+      x: 5, y: 4,
+      order: { id: "attack", kind: "attack", target: { x: 7, y: 4 }, targetUnitId: "e1", encounterPolicy: "attack", issuedAt: 0 },
+    });
+    enemy.troops = 0;
+    state = tick(state);
+    expect(state.units.find((unit) => unit.id === "p1")).toMatchObject({
+      x: 5, y: 4, order: { kind: "wait", encounterPolicy: "attack" },
+    });
+
+    const emptyTarget = createInitialState(102);
+    for (const unit of emptyTarget.units) if (unit.id !== "p1") unit.troops = 0;
+    Object.assign(emptyTarget.units.find((unit) => unit.id === "p1")!, {
+      order: { id: "attack", kind: "attack", target: { x: 3, y: 4 }, encounterPolicy: "attack", issuedAt: 0 },
+    });
+    expect(tick(emptyTarget).units.find((unit) => unit.id === "p1")?.order)
+      .toMatchObject({ kind: "wait", encounterPolicy: "attack" });
+
+    const baseAttack = createInitialState(102);
+    for (const unit of baseAttack.units) {
+      if (unit.id !== "p1" && unit.id !== "e-commander") unit.troops = 0;
+    }
+    Object.assign(baseAttack.units.find((unit) => unit.id === "p1")!, {
+      x: 17, y: 6,
+      order: {
+        id: "attack-base", kind: "attack", target: { ...BATTLES[baseAttack.battleId].bases.enemy },
+        encounterPolicy: "attack", issuedAt: 0,
+      },
+    });
+    expect(tick(baseAttack).units.find((unit) => unit.id === "p1")?.order?.kind).toBe("attack");
+  });
+
+  it("#102-6 敵AIにも独自出撃・撤退の個性条件を適用する", () => {
+    expect(autonomyOrder("enemy", { aggression: 70, caution: 20, independence: 40 }))
+      .toMatchObject({ kind: "attack", issuer: "autonomy" });
+    expect(autonomyOrder("enemy", { aggression: 69, caution: 20, independence: 100 })).toBeNull();
+    expect(autonomyOrder("enemy", { aggression: 40, caution: 60, independence: 50 }, 500, 1000))
+      .toMatchObject({ kind: "retreat", issuer: "autonomy" });
+    expect(autonomyOrder("enemy", { aggression: 40, caution: 60, independence: 49 }, 500, 1000)).toBeNull();
+
+    const siegeOrder = (independence: number) => {
+      const state = createInitialState(102);
+      for (const unit of state.units) {
+        if (!["p1", "p2", "e1"].includes(unit.id)) unit.troops = 0;
+      }
+      Object.assign(state.units.find((unit) => unit.id === "p1")!, {
+        x: 4, y: 4, order: { id: "hold-p1", kind: "wait", target: { x: 4, y: 4 }, issuedAt: 0 },
+      });
+      Object.assign(state.units.find((unit) => unit.id === "p2")!, {
+        x: 6, y: 4, order: { id: "hold-p2", kind: "wait", target: { x: 6, y: 4 }, issuedAt: 0 },
+      });
+      const enemy = state.units.find((unit) => unit.id === "e1")!;
+      Object.assign(enemy, { x: 5, y: 4, order: null });
+      Object.assign(state.officers.find((officer) => officer.id === enemy.officerId)!, {
+        aggression: 0, caution: 70, independence,
+      });
+      return tick(state).units.find((unit) => unit.id === "e1")?.order?.kind;
+    };
+    expect(siegeOrder(50)).toBe("withdraw");
+    expect(siegeOrder(49)).toBeUndefined();
+  });
+
   it("#75-2 敵陣営の古い命令は新しい伝令到着後に上書きしない", () => {
     let state = issueOrderForFaction(createInitialState(42), "enemy", "e1", "move", { x: 15, y: 4 });
     const oldMessengerId = state.messengers.at(-1)!.id;
@@ -821,6 +999,7 @@ describe("simulation", () => {
     )!;
     cautiousOfficer.aggression = 10;
     cautiousOfficer.caution = 90;
+    cautiousOfficer.independence = 50;
     expect(tick(cautious).units.find((unit) => unit.id === "p1")?.order?.kind)
       .toBe("retreat");
 
@@ -1267,6 +1446,7 @@ describe("battle banners and combat log", () => {
     const friendly = state.units.find((unit) => unit.id === "p2")!;
     const enemy = state.units.find((unit) => unit.id === "e1")!;
     Object.assign(enemy, { x: 5, y: 6, troops: 1000 });
+    state.officers.find((officer) => officer.id === friendly.officerId)!.independence = 50;
 
     const view = getPlayerView(tick(state));
 
