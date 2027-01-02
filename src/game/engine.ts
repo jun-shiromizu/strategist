@@ -1153,17 +1153,6 @@ function moveUnits(state: GameState): void {
   for (const unit of state.units) {
     if (unit.troops <= 0 || !unit.order) continue;
     const enemyBase = BATTLES[state.battleId].bases[unit.faction === "player" ? "enemy" : "player"];
-    if (
-      unit.order.kind === "attack" &&
-      !samePosition(unit.order.target, enemyBase) &&
-      unit.order.targetUnitId &&
-      !state.units.some((other) => other.id === unit.order?.targetUnitId && other.troops > 0)
-    ) {
-      unit.order = { ...unit.order, kind: "wait", target: { x: unit.x, y: unit.y } };
-      unit.engagement = null;
-      unit.moveProgress = 0;
-      continue;
-    }
     if ((unit.order.kind === "wait" || unit.order.kind === "defend") &&
         !unit.engagement && samePosition(unit, unit.order.target)) continue;
     if (unit.order.kind === "withdraw") {
@@ -1199,16 +1188,20 @@ function moveUnits(state: GameState): void {
     if (arrived) {
       if (unit.order.kind === "withdraw") {
         finishWithdrawal(state, unit, `${unit.name}が1マス後退しました。`);
+      } else if (!unit.engagement && unit.order.kind === "retreat") {
+        addEvent(state, `${unit.name}が指定地点に到着しました。`, unit.faction, undefined, unit);
+        unit.order = null;
       } else if (!unit.engagement && unit.order.kind === "move") {
         addEvent(state, `${unit.name}が指定地点に到着しました。`, unit.faction, undefined, unit);
-        unit.order = { ...unit.order, kind: "wait", target: { x: unit.x, y: unit.y } };
+        unit.order = { ...unit.order, kind: "wait", target: { x: unit.x, y: unit.y }, completed: true };
       } else if (
         !unit.engagement &&
         unit.order.kind === "attack" &&
         !samePosition(unit.order.target, enemyBase) &&
         !unit.localKnownEnemies.some((enemy) => enemy.observedAt === state.time)
       ) {
-        unit.order = { ...unit.order, kind: "wait", target: { x: unit.x, y: unit.y } };
+        addEvent(state, `${unit.name}が指定地点に到着し、待機します。`, unit.faction, undefined, unit);
+        unit.order = { ...unit.order, kind: "wait", target: { x: unit.x, y: unit.y }, completed: true };
       }
     }
   }
@@ -1399,7 +1392,8 @@ function updateEnemyCommander(state: GameState): void {
   if (state.time % 20 !== 0) return;
   const bases = BATTLES[state.battleId].bases;
   for (const unit of state.units) {
-    if (unit.faction !== "enemy" || unit.troops <= 0 || unit.order || unit.isCommander) continue;
+    if (unit.faction !== "enemy" || unit.troops <= 0 || unit.isCommander ||
+        (unit.order && !unit.order.completed)) continue;
     const order: Order = {
       id: nextId(state, "enemy-order"),
       kind: "attack",

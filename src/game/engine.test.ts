@@ -332,8 +332,10 @@ describe("simulation", () => {
     });
     enemy.troops = 0;
     state = tick(state);
+    expect(state.units.find((unit) => unit.id === "p1")?.order?.kind).toBe("attack");
+    state = advance(state, 30);
     expect(state.units.find((unit) => unit.id === "p1")).toMatchObject({
-      x: 5, y: 4, order: { kind: "wait", encounterPolicy: "attack" },
+      x: 7, y: 4, order: { kind: "wait", encounterPolicy: "attack", completed: true },
     });
 
     const emptyTarget = createInitialState(102);
@@ -342,7 +344,7 @@ describe("simulation", () => {
       order: { id: "attack", kind: "attack", target: { x: 3, y: 4 }, encounterPolicy: "attack", issuedAt: 0 },
     });
     expect(tick(emptyTarget).units.find((unit) => unit.id === "p1")?.order)
-      .toMatchObject({ kind: "wait", encounterPolicy: "attack" });
+      .toMatchObject({ kind: "wait", encounterPolicy: "attack", completed: true });
 
     const baseAttack = createInitialState(102);
     for (const unit of baseAttack.units) {
@@ -356,6 +358,12 @@ describe("simulation", () => {
       },
     });
     expect(tick(baseAttack).units.find((unit) => unit.id === "p1")?.order?.kind).toBe("attack");
+
+    const retreat = createInitialState(102);
+    Object.assign(retreat.units.find((unit) => unit.id === "p1")!, {
+      x: 5, y: 4, order: { id: "retreat", kind: "retreat", target: { x: 5, y: 4 }, issuedAt: 0 },
+    });
+    expect(tick(retreat).units.find((unit) => unit.id === "p1")?.order).toBeNull();
   });
 
   it("#102-6 敵AIにも独自出撃・撤退の個性条件を適用する", () => {
@@ -386,6 +394,21 @@ describe("simulation", () => {
     };
     expect(siegeOrder(50)).toBe("withdraw");
     expect(siegeOrder(49)).toBeUndefined();
+
+    const commanderOrder = (completed: boolean) => {
+      const state = createInitialState(102);
+      const enemy = state.units.find((unit) => unit.id === "e1")!;
+      enemy.order = {
+        id: "finished", kind: "wait", target: { x: enemy.x, y: enemy.y },
+        issuer: "enemy", completed, issuedAt: 0,
+      };
+      state.time = 19;
+      return tick(state).messengers.some((messenger) =>
+        messenger.purpose === "command" && messenger.targetUnitId === "e1",
+      );
+    };
+    expect(commanderOrder(true)).toBe(true);
+    expect(commanderOrder(false)).toBe(false);
   });
 
   it("#75-2 敵陣営の古い命令は新しい伝令到着後に上書きしない", () => {
@@ -1971,9 +1994,30 @@ describe("hard mode messenger reports", () => {
       };
       state.time = 59;
       state = tick(state);
-      expect(state.messengers.find((messenger) => messenger.periodic && messenger.targetUnitId === "p1")
-        ?.unitReport?.activity).toBe(activity);
+      expect(state.messengers.find((messenger) =>
+        messenger.purpose === "status" && messenger.targetUnitId === "p1",
+      )?.unitReport?.activity).toBe(activity);
     }
+  });
+
+  it("reports an empty attack destination immediately in hard mode", () => {
+    let state = hardDuel("hard");
+    Object.assign(state.units.find((unit) => unit.id === "e1")!, {
+      x: 16, y: 4, order: { id: "hold", kind: "wait", target: { x: 16, y: 4 }, issuedAt: 0 },
+    });
+    Object.assign(state.units.find((unit) => unit.id === "p1")!, {
+      order: { id: "attack", kind: "attack", target: { x: 5, y: 4 }, issuer: "player", issuedAt: 0 },
+    });
+
+    state = tick(state);
+
+    expect(state.units.find((unit) => unit.id === "p1")?.order)
+      .toMatchObject({ kind: "wait", completed: true });
+    expect(state.messengers.find((messenger) =>
+      messenger.purpose === "status" && messenger.targetUnitId === "p1",
+    )?.events).toContainEqual(expect.objectContaining({
+      text: "先鋒隊が指定地点に到着し、待機します。",
+    }));
   });
 
   it("shows ally units as of their last report in hard mode but live in easy mode", () => {
