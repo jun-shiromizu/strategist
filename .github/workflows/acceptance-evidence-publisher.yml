@@ -23,7 +23,7 @@ jobs:
           persist-credentials: false
       - id: pull-requests
         name: Find the current pull request and report artifact
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         with:
           script: |
             const { owner, repo } = context.repo;
@@ -58,7 +58,7 @@ jobs:
           path: acceptance-evidence-artifact
       - name: Publish acceptance evidence comments
         if: steps.pull-requests.outputs.pull-request-numbers != ''
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         env:
           PULL_REQUEST_NUMBERS: ${{ steps.pull-requests.outputs.pull-request-numbers }}
           HAS_REPORT: ${{ steps.pull-requests.outputs.has-report }}
