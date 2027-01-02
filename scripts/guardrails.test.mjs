@@ -278,7 +278,9 @@ describe("PR本文ガード", () => {
 
 describe("Development欄の警告", () => {
   const workflow = parse(readFileSync(".github/workflows/development-link-warning.yml", "utf8"));
-  const script = workflow.jobs["check-link"].steps[0].with.script;
+  const scriptStep = workflow.jobs["check-link"].steps.find((step) =>
+    step.uses?.startsWith("actions/github-script@"));
+  const script = scriptStep?.with?.script ?? "";
   const run = new Function("github", "context", "core", `return (async () => { ${script} })()`); // GitHub Script の実行環境を再現する
 
   it("未関連付けで警告を一度だけ作成し、関連付け後に削除する", async () => {
@@ -328,7 +330,12 @@ describe("Development欄の警告", () => {
     expect(workflow.on.workflow_run).toEqual({ workflows: ["Deterministic guardrails"], types: ["completed"] });
     expect(workflow.permissions).toEqual({ "pull-requests": "write" });
     expect(workflow.jobs["check-link"].if).toBe("github.event.workflow_run.event == 'pull_request'");
-    expect(workflow.jobs["check-link"].steps.map((step) => step.uses)).toEqual(["actions/github-script@v7"]);
+    expect(scriptStep).toMatchObject({
+      uses: "actions/github-script@v9",
+      with: { script: expect.stringContaining("github.rest.issues.createComment") },
+    });
+    expect(scriptStep.with.script).toContain("const body = `${marker}");
+    expect(scriptStep.with.script).toContain("Development欄にIssueが関連付けられていません");
   });
 
   it("同じheadを使う複数のPRにそれぞれ警告する", async () => {
